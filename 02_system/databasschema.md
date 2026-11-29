@@ -1002,7 +1002,12 @@ kostnad vid sälj, respektive inklusive kostnad vid köp, redovisas som
 fordran respektive skuld till likviddagen. Likviddagen sparas som
 `execution_basis.settlement_date` i ISO-format. Köpskulder och
 köpreservationer minskar fri kassa. Försäljningslikvid ökar fri kassa
-först när den avvecklas.
+först när den avvecklas. För historiska fondkurser innehåller
+`proposal_price_basis` och `execution_price_basis` även kurstyp och beräknad
+tillgänglighetstid. `execution_basis.recorded_at` anger när avslutet får
+kvitteras med fondkursen. `market_data_sha256` följer scenariot, förslaget,
+godkännandet och avslutet i respektive JSON-underlag.
+[Historisk demokörning](../projekt/05_kapitalförvaltning/PROJEKTPLAN.md#spela-upp-oktober-2025-med-historiska-fondkurser)
 
 **Senare premieinsättningar:** separat planerad kassaflödesjournal med avstämda,
 mänskligt godkända batcher. Bara faktiskt betalda och tilldelade premieflöden,

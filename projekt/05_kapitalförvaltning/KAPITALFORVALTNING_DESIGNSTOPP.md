@@ -12,8 +12,10 @@ analysen när en idé ska bedömas mot hela portföljen.
 ## 1. Nuläge och mandat
 
 SD-STYR-001 och SD-KAP-001 finns som beslutsutkast. Portföljer, instrument
-och affärsförslag finns som lokalt testade modeller. Marknadsdata,
-värdering, kassaflöden, handel och teamyta återstår. Portföljförvaltaren är
+och affärsförslag finns som lokalt testade modeller. Steg 1 har ett syntetiskt
+kontrollprov och en historisk diagnostisk återspelning med låsta kurser.
+Löpande kursintag, godkänd instrumentlista, beståndskassaflöden och teamyta
+återstår. Portföljförvaltaren är
 beskriven som ledande agent för `kapital`. På försäkringssidan finns en
 operativ kapital- och garantijournal som tar emot en antagen månadsavkastning.
 Hittills använder aktuariens AVK-underlag en syntetisk serie.
@@ -67,6 +69,12 @@ skulder och reserver. Provet stämmer av att portföljvärderingen räknar
 värdepapper och likvid exakt en gång vid övergången.
 [Datamodellens ursprungliga avvecklingsval](DATAMODELL_BESLUTSFORSLAG.md#e-nav-reservationer-och-avveckling) ·
 [Körning av den fristående portföljmånaden](PROJEKTPLAN.md#kör-den-fristående-portföljmånaden)
+
+Oktober 2025 återspelas i samma motor med tre historiska SEK-NAV-serier,
+delat granskningsflöde och kontrollsummabunden data och testpolicy.
+Källans publiceringstid per rad ersätts med en dokumenterad fördröjning.
+Korgens instrument och affärsvillkor har diagnostisk status.
+[Historisk körinstruktion och avgränsningar](PROJEKTPLAN.md#spela-upp-oktober-2025-med-historiska-fondkurser)
 
 ## 3. Kapitalteamets arbete
 

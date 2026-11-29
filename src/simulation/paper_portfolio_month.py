@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
 from dataclasses import asdict
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
@@ -99,40 +100,66 @@ def opening_portfolio() -> Portfolio:
 
 
 def run_paper_month(approval: str | None = None, operator: str | None = None) -> dict[str, Any]:
+    days = [FIRST_DAY + timedelta(days=offset) for offset in range((LAST_DAY - FIRST_DAY).days + 1)]
+    return replay_paper_month(
+        opening_portfolio(), demo_prices, [day for day in days if is_bank_day(day)],
+        _at(DECISION_DAY, time(17)), approval, operator,
+    )
+
+
+def replay_paper_month(
+    portfolio: Portfolio,
+    prices_for: Callable[[date], dict[str, ClosingPrice]],
+    valuation_days: Sequence[date],
+    decision_at: datetime,
+    approval: str | None,
+    operator: str | None,
+    *,
+    decision_price_date: date | None = None,
+    approval_clock: time = time(12),
+) -> dict[str, Any]:
     """Kör i ny SQLite-minnesdatabas. Samma underlag ger samma rapport."""
     engine = create_engine("sqlite://")
     try:
         Base.metadata.create_all(engine, tables=[Portfolio.__table__, PortfolioHolding.__table__, Trade.__table__])
         with Session(engine) as session, session.begin():
-            portfolio = opening_portfolio()
             session.add(portfolio)
             session.flush()
-            decision_at = _at(DECISION_DAY, time(17))
-            proposal = propose_rebalance(portfolio, demo_prices(DECISION_DAY), decision_at)
+            decision_prices = prices_for(decision_price_date or decision_at.date())
+            proposal = propose_rebalance(portfolio, decision_prices, decision_at, price_date=decision_price_date)
             result = {
                 "scenario": portfolio.scenario_code,
-                "price_source": SOURCE,
-                "opening_cash_sek": OPENING_CASH,
+                "price_source": portfolio.scenario_basis["price_source"],
+                "opening_cash_sek": portfolio.opening_cash_sek,
                 "proposal": asdict(proposal),
+                "decision_prices": {key: quote.basis() for key, quote in decision_prices.items()},
                 "status": "waiting_approval",
             }
             if approval is None:
                 return result
+            execution_prices = prices_for(proposal.execution_date)
+            execution_at = max(quote.observed_at for quote in execution_prices.values())
+            priced_at = _known_at(execution_prices)
             execute_rebalance(
-                portfolio, demo_prices(DECISION_DAY), demo_prices(proposal.execution_date),
+                portfolio, decision_prices, execution_prices,
                 decision_at=decision_at,
-                approved_at=_at(proposal.execution_date, time(12)),
-                execution_at=_at(proposal.execution_date),
+                approved_at=_at(proposal.execution_date, approval_clock),
+                execution_at=execution_at,
                 approved_checksum=approval, operator=operator or "",
+                decision_price_date=decision_price_date,
+                execution_priced_at=priced_at if priced_at > execution_at else None,
             )
             session.flush()
             # Läs om från databasen så att rapporten använder sparade datum och kvittenser.
             session.expire_all()
             daily = []
-            for offset in range((LAST_DAY - FIRST_DAY).days + 1):
-                day = FIRST_DAY + timedelta(days=offset)
-                if is_bank_day(day):
-                    daily.append(asdict(value_portfolio(portfolio, demo_prices(day), _at(day))))
+            for day in valuation_days:
+                quotes = prices_for(day)
+                valued_at = max(quote.observed_at for quote in quotes.values())
+                known_at = _known_at(quotes)
+                daily.append(asdict(value_portfolio(portfolio, quotes, valued_at, known_at=known_at)) | {
+                    "prices_known_at": known_at,
+                })
             receipts = []
             for trade in session.scalars(
                 select(Trade).join(Trade.holding)
@@ -144,19 +171,24 @@ def run_paper_month(approval: str | None = None, operator: str | None = None) ->
                     "quantity": trade.quantity, "trade_date": trade.executed_at.date(),
                     "settlement_date": trade.execution_basis["settlement_date"],
                     "approval_actor": trade.approved_by, "approval_hash": trade.approved_proposal_hash,
+                    "approved_at": trade.approved_at.replace(tzinfo=UTC),
+                    "approval_basis": trade.approval_basis,
+                    "decision_price": trade.proposal_price_basis,
                     "execution_price": trade.execution_price_basis,
+                    "recorded_at": trade.execution_basis.get("recorded_at"),
                     "gross_sek": trade.gross_sek, "cost_sek": trade.cost_sek,
                 })
             last_nav = daily[-1]["nav_sek"]
-            closing_prices = demo_prices(LAST_DAY)
+            opening_prices = prices_for(portfolio.starts_at.date())
+            closing_prices = prices_for(valuation_days[-1])
             reference_factor = TARGETS["cash"] + sum(
-                TARGETS[bucket] * closing_prices[key].price_sek / OPENING_PRICE
-                for key, (bucket, _units) in INSTRUMENTS.items()
+                TARGETS[h.allocation_bucket] * closing_prices[h.instrument_key].price_sek
+                / opening_prices[h.instrument_key].price_sek for h in portfolio.holdings
             )
             result.update({
                 "status": "completed",
                 "closing_nav_sek": last_nav,
-                "net_month_return": last_nav / OPENING_CASH - 1,
+                "net_month_return": last_nav / portfolio.opening_cash_sek - 1,
                 "reference_month_return": reference_factor - 1,
                 "trade_receipts": receipts,
                 "daily": daily,
@@ -164,3 +196,7 @@ def run_paper_month(approval: str | None = None, operator: str | None = None) ->
             return result
     finally:
         engine.dispose()
+
+
+def _known_at(quotes: dict[str, ClosingPrice]) -> datetime:
+    return max(quote.available_at or quote.observed_at for quote in quotes.values())

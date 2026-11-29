@@ -38,6 +38,19 @@ class ClosingPrice:
     observed_at: datetime
     price_sek: Decimal
     source: str
+    available_at: datetime | None = None
+    price_kind: str | None = None
+
+    def basis(self) -> dict[str, str]:
+        basis = {
+            "price": str(self.price_sek), "currency": "SEK", "source": self.source,
+            "observed_at": self.observed_at.isoformat(), "fx_rate": "1",
+        }
+        if self.available_at is not None:
+            basis["available_at"] = self.available_at.isoformat()
+        if self.price_kind is not None:
+            basis["price_kind"] = self.price_kind
+        return basis
 
 
 @dataclass(frozen=True)
@@ -90,7 +103,8 @@ def _stored_time(value: datetime) -> datetime:
 
 
 def _prices(
-    holdings: list[PortfolioHolding], prices: Mapping[str, ClosingPrice], at: datetime
+    holdings: list[PortfolioHolding], prices: Mapping[str, ClosingPrice], at: datetime,
+    price_date: date, known_at: datetime,
 ) -> dict[str, ClosingPrice]:
     selected = {}
     for holding in holdings:
@@ -100,10 +114,11 @@ def _prices(
             raise InvalidInputError(f"Scenariot kräver ett SEK-pris för {key}.")
         if (
             price is None or price.instrument != key or not price.source.strip()
-            or price.observed_at.date() != at.date() or price.observed_at > at
+            or price.observed_at.date() != price_date or price.observed_at > at
+            or not price.observed_at <= (price.available_at or price.observed_at) <= known_at
             or not price.price_sek.is_finite() or price.price_sek < CENT
         ):
-            raise InvalidInputError(f"Giltig stängningskurs saknas för {key} den {at.date()}.")
+            raise InvalidInputError(f"Giltig stängningskurs saknas för {key} den {price_date}.")
         selected[key] = price
     return selected
 
@@ -121,10 +136,12 @@ def _weights(
 
 
 def value_portfolio(
-    portfolio: Portfolio, prices: Mapping[str, ClosingPrice], at: datetime
+    portfolio: Portfolio, prices: Mapping[str, ClosingPrice], at: datetime, *,
+    price_date: date | None = None, known_at: datetime | None = None,
 ) -> PortfolioValue:
     """Andelar följer affärsdag. Pengar följer likviddag."""
-    quotes = _prices(portfolio.holdings, prices, at)
+    known_at = known_at or at
+    quotes = _prices(portfolio.holdings, prices, at, price_date or at.date(), known_at)
     cash = portfolio.opening_cash_sek
     receivable = payable = reserved = ZERO
     quantities = dict.fromkeys(quotes, ZERO)
@@ -134,8 +151,10 @@ def value_portfolio(
                 continue
             if trade.rejected_at is not None and _stored_time(trade.rejected_at) <= at:
                 continue
-            if trade.executed_at is None or _stored_time(trade.executed_at) > at:
-                if trade.side == "buy" and _stored_time(trade.valid_until) >= at:
+            recorded_at = (trade.execution_basis or {}).get("recorded_at")
+            pending_price = recorded_at is not None and datetime.fromisoformat(recorded_at) > known_at
+            if trade.executed_at is None or _stored_time(trade.executed_at) > at or pending_price:
+                if trade.side == "buy" and (_stored_time(trade.valid_until) >= at or pending_price):
                     reserved += trade.max_cash_sek
                 continue
             buy = trade.side == "buy"
@@ -161,13 +180,14 @@ def value_portfolio(
 
 
 def propose_rebalance(
-    portfolio: Portfolio, prices: Mapping[str, ClosingPrice], at: datetime
+    portfolio: Portfolio, prices: Mapping[str, ClosingPrice], at: datetime, *,
+    price_date: date | None = None,
 ) -> Rebalance:
     """Ett instrument per målgrupp i det första scenariot."""
     holdings = sorted(portfolio.holdings, key=lambda row: row.instrument_key)
     if sorted(h.allocation_bucket for h in holdings) != sorted(TARGETS.keys() - {"cash"}):
         raise InvalidInputError("Rebalanseringen kräver ett instrument per tillgångsgrupp.")
-    before = value_portfolio(portfolio, prices, at)
+    before = value_portfolio(portfolio, prices, at, price_date=price_date)
     orders = []
     if any(abs(before.weights[bucket] - target) >= Decimal("0.05") for bucket, target in TARGETS.items()):
         for holding in holdings:
@@ -200,10 +220,24 @@ def propose_rebalance(
         "targets": TARGETS,
         "limits": LIMITS,
         "before": asdict(before),
-        "orders": [asdict(order) for order in order_group],
+        "orders": [_order_basis(order) for order in order_group],
         "valid_until": valid_until,
+        **_market_data_basis(portfolio),
     })
     return Rebalance(at, execution_date, valid_until, before, order_group, checksum)
+
+
+def _order_basis(order: OrderTerms) -> dict:
+    basis = asdict(order)
+    basis["decision_price"] = {
+        key: value for key, value in basis["decision_price"].items() if value is not None
+    }
+    return basis
+
+
+def _market_data_basis(portfolio: Portfolio) -> dict[str, str]:
+    checksum = portfolio.scenario_basis.get("market_data_sha256")
+    return {"market_data_sha256": checksum} if checksum is not None else {}
 
 
 def _check_limits(weights: dict[str, Decimal]) -> None:
@@ -234,6 +268,8 @@ def execute_rebalance(
     execution_at: datetime,
     approved_checksum: str,
     operator: str,
+    decision_price_date: date | None = None,
+    execution_priced_at: datetime | None = None,
 ) -> tuple[Trade, ...]:
     """Boka gruppen först efter att alla villkor, kassakrav och limiter prövats."""
     holdings = {h.instrument_key: h for h in sorted(portfolio.holdings, key=lambda row: row.instrument_key)}
@@ -241,15 +277,17 @@ def execute_rebalance(
         trade for holding in holdings.values() for trade in holding.trades
         if trade.order_group_reference == approved_checksum and trade.executed_at is not None
     )
+    recorded_at = execution_priced_at.isoformat() if execution_priced_at is not None else None
     if existing:
         if any(
             trade.approved_by != operator or _stored_time(trade.approved_at) != approved_at
             or _stored_time(trade.executed_at) != execution_at
+            or trade.execution_basis.get("recorded_at") != recorded_at
             for trade in existing
         ):
             raise InvalidInputError("Ordergruppen har redan bokats med ett annat beslutsunderlag.")
         return existing
-    proposal = propose_rebalance(portfolio, decision_prices, decision_at)
+    proposal = propose_rebalance(portfolio, decision_prices, decision_at, price_date=decision_price_date)
     if proposal.checksum != approved_checksum or not operator.strip():
         raise InvalidInputError("Godkännandet måste avse det exakta förslaget och ha en operatör.")
     if not (
@@ -260,13 +298,18 @@ def execute_rebalance(
     if not proposal.orders:
         return ()
 
-    before = value_portfolio(portfolio, execution_prices, execution_at)
+    settlement = _settlement_date(portfolio, execution_at.date())
+    if execution_priced_at is not None and (
+        execution_priced_at < execution_at or execution_priced_at.date() > settlement
+    ):
+        raise InvalidInputError("Avslutets pris måste vara känt senast på likviddagen.")
+    before = value_portfolio(portfolio, execution_prices, execution_at, known_at=execution_priced_at)
     max_cash = sum((order.max_cash_sek or ZERO for order in proposal.orders), ZERO)
     if max_cash > before.free_cash_sek:
         raise InvalidInputError("Fri kassa täcker inte köpen. Oavvecklad försäljning får inte användas.")
     values = before.market_values_sek.copy()
     net_cash = before.settled_cash_sek + before.receivable_sek - before.payable_sek
-    settlement = _settlement_date(portfolio, execution_at.date())
+    data_basis = _market_data_basis(portfolio)
     trades = []
     for order in proposal.orders:
         quote = execution_prices[order.instrument]
@@ -292,7 +335,7 @@ def execute_rebalance(
             quantity_after = before.quantities[order.instrument] - order.quantity
             net_cash += gross - cost
         values[order.instrument] = _money(quantity_after * price)
-        trade_hash = canonical_hash({"group": proposal.checksum, "order": asdict(order)})
+        trade_hash = canonical_hash({"group": proposal.checksum, "order": _order_basis(order)})
         trades.append((holdings[order.instrument], Trade(
             side=order.side, status="executed", quantity=order.quantity,
             limit_price=order.limit_price, max_cost_sek=order.max_cost_sek,
@@ -301,13 +344,18 @@ def execute_rebalance(
             proposed_by="paper_rebalance", proposer_type="human",
             reason="Regelstyrd rebalansering i det fristående portföljprovet.",
             order_group_reference=proposal.checksum, proposal_hash=trade_hash,
-            proposal_price_basis=_price_basis(order.decision_price),
-            proposal_basis={"guideline_hash": portfolio.guideline_hash},
+            proposal_price_basis=order.decision_price.basis(),
+            proposal_basis={"guideline_hash": portfolio.guideline_hash, **data_basis},
             approved_at=approved_at, approved_by=operator, approval_role="operator",
-            approved_proposal_hash=trade_hash, approval_basis={"group_hash": proposal.checksum},
+            approved_proposal_hash=trade_hash, approval_basis={
+                "group_hash": proposal.checksum, "guideline_hash": portfolio.guideline_hash, **data_basis,
+            },
             executed_at=execution_at, execution_price=price, execution_fx_rate=Decimal(1),
-            gross_sek=gross, cost_sek=cost, execution_price_basis=_price_basis(quote),
-            execution_basis={"settlement_date": settlement.isoformat(), "scenario": portfolio.scenario_code},
+            gross_sek=gross, cost_sek=cost, execution_price_basis=quote.basis(),
+            execution_basis={
+                "settlement_date": settlement.isoformat(), "scenario": portfolio.scenario_code,
+                **({"recorded_at": recorded_at} if recorded_at is not None else {}), **data_basis,
+            },
         )))
     nav = sum(values.values(), net_cash)
     _check_limits(_weights(portfolio.holdings, values, net_cash, nav))
@@ -316,10 +364,3 @@ def execute_rebalance(
     for holding, trade in trades:
         holding.trades.append(trade)
     return tuple(trade for _, trade in trades)
-
-
-def _price_basis(quote: ClosingPrice) -> dict[str, str]:
-    return {
-        "price": str(quote.price_sek), "currency": "SEK", "source": quote.source,
-        "observed_at": quote.observed_at.isoformat(), "fx_rate": "1",
-    }
