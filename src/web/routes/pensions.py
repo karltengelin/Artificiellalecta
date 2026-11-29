@@ -46,8 +46,8 @@ router = APIRouter()
 
 BASE = "/pensioner"
 PAGE_SIZE = 50
-#: Tidigaste dag en migration får köras mot Lakebase (novembers stängning först, Karls OK)
-EARLIEST_MIGRATION = "2026-12-01"
+#: Dagen migrationerna för steg 4–7 infördes i Lakebase (B-057 Q5, varje steg efter Karls OK)
+LAKEBASE_MIGRATED = "2026-11-29"
 
 #: Operationerna sidan skriver med: steget de kräver och vem som är aktör (Z3, Z5, Z9)
 WRITES: dict[str, tuple[int, str]] = {
@@ -104,7 +104,7 @@ def _missing(status: dict, step: int) -> list[dict]:
 def _unavailable(request: Request, status: dict, view: str, step: int, status_code: int = 200):
     return render(request, "pensions_unavailable.html", {
         "status": status, "view_title": VIEW_TITLES[view], "missing": _missing(status, step),
-        "earliest": EARLIEST_MIGRATION, "write_refused": status_code != 200,
+        "lakebase_migrated": LAKEBASE_MIGRATED, "write_refused": status_code != 200,
     }, status_code=status_code, push_url=BASE if request.method == "POST" else None)
 
 

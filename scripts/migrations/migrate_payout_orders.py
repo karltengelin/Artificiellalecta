@@ -10,7 +10,7 @@ Standard är torrkörning i en skrivskyddad transaktion: visar SQL, läge, hinde
 ändrar ingenting. En skarp körning kräver --apply och --backup med backupmappen. Körs mot den delade
 databasen – stäm av enligt AGENTS.md §4.5 först och ta backup med scripts/maintenance/backup_database.py.
 Varje Lakebase-ingrepp kräver Karls separata OK. Ordningen i Lakebase är steg 4:s och steg 5:s
-migrationer och sedan denna, var och en efter eget OK.
+migrationer och sedan denna, var och en efter eget OK; i Lakebase infört 2026-11-29 (B-057 Q5).
 
 Koden från steg 6 fungerar utan migrationen som steg 5: inga bankuppdrag finns, och månadsstängningen
 har samma sektion, kontroller och kontrollsumma som förut (B-052).

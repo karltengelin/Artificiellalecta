@@ -17,8 +17,8 @@ tabeller är oförändrade och att ingen agentroll har rättigheter på de nya t
 avvikelse rullar tillbaka allt. Idempotent: är allt infört görs ingenting; är bara en del infört stoppar
 migrationen. DDL:en härleds ur modellerna, så resultatet blir detsamma som `create_all`.
 
-Körs med scripts/migrations/migrate_payout_plans.py. Inget ingrepp i Lakebase utan Karls separata OK, och
-tidigast efter novembers stängning (2026-12-01).
+Körs med scripts/migrations/migrate_payout_plans.py. Inget ingrepp i Lakebase utan Karls separata OK. I Lakebase
+infört 2026-11-29, före novembers stängning (B-057 Q5).
 """
 
 from __future__ import annotations

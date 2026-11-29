@@ -65,7 +65,7 @@ Körordning och väntade värden: [rapporten](scripts/simulation/paket_b_steg3/R
 **Därefter, paket B steg 4** (byggt 2026-11-21 och mergat 2026-11-22, se [rapporten](scripts/simulation/paket_b_steg4/RAPPORT.md)):
 
 - [x] **Merge av steg 4** *2026-11-22* efter Karls OK (B-052): stängningen före migrationen är identisk med steg 3.
-- [x] **Migrationen i Lakebase** *2026-11-29* före novembers stängning (B-057 Q5): backup `backups/20261129T101944Z`, torrkörning och `--apply` efter Karls OK. `verify.py --backup` 11 av 12; radantalskontrollen räknar inte arkivtabellerna, och en direkt räkning visade alla tabeller oförändrade.
+- [x] **Migrationen i Lakebase** *2026-11-29* före novembers stängning (B-057 Q5): backup `backups/20261129T101944Z`, torrkörning och `--apply` efter Karls OK. `verify.py --backup` 11 av 12; radantalskontrollen räknade inte arkivtabellerna (rättat samma dag), och en direkt räkning visade alla tabeller oförändrade.
 
 **Därefter, paket B steg 5** (byggt 2026-11-22 och mergat 2026-11-23, se [rapporten](scripts/simulation/paket_b_steg5/RAPPORT.md)):
 

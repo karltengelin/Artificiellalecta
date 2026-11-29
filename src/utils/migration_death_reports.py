@@ -22,7 +22,7 @@ oförändrade och att ingen agentroll har rättigheter på de nya tabellerna ell
 rullar tillbaka allt. Idempotent: är allt infört görs ingenting.
 
 Körs med scripts/migrations/migrate_death_reports.py. Inget ingrepp i Lakebase utan Karls separata OK, och
-först efter steg 6:s migration.
+först efter steg 6:s migration. I Lakebase infört 2026-11-29 (B-057 Q5).
 """
 
 from __future__ import annotations

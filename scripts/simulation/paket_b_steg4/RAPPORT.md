@@ -1,7 +1,7 @@
 # Paket B steg 4 – begäran, uttagsplan och delning: rapport och körordning
 
 > **Design:** [P1-PENSION-001 §5](../../../projekt/01_ärendehantering/PENSIONSAVRAKNING_DESIGNSTOPP.md#5-begäran-plan-och-belopp-pb3-pb6) och §5.4, B-047 punkt 3, Karls val V1–V11 (2026-11-21, ”Godkänn alla”). Loggade som B-051.
-> **Status 2026-11-22:** byggt och verifierat lokalt och mot `svc_test`, mergat till main efter Karls OK (B-052). **Migrationen införd i Lakebase 2026-11-29** före novembers stängning (B-057 Q5, som ersätter V11:s ordning), efter backup `backups/20261129T101944Z` och Karls OK. `verify.py --backup` gav 11 av 12: radantalskontrollen räknar inte arkivtabellerna `flows`, `flow_steps` och `flow_gate_decisions` (egen metadata) och visar dem som avvikelse; en direkt räkning av alla tabeller visade dem oförändrade.
+> **Status 2026-11-22:** byggt och verifierat lokalt och mot `svc_test`, mergat till main efter Karls OK (B-052). **Migrationen införd i Lakebase 2026-11-29** före novembers stängning (B-057 Q5, som ersätter V11:s ordning), efter backup `backups/20261129T101944Z` och Karls OK. `verify.py --backup` gav 11 av 12: radantalskontrollen räknar inte arkivtabellerna `flows`, `flow_steps` och `flow_gate_decisions` (egen metadata) och visar dem som avvikelse; en direkt räkning av alla tabeller visade dem oförändrade. *Rättat 2026-11-29:* `_row_counts` räknar nu alla tabeller i databasen som backupens manifest, så kontrollen ger inte längre avvikelsen.
 
 ## Vad som är byggt
 

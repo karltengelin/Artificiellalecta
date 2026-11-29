@@ -8,8 +8,8 @@ Agentrollerna får inga rättigheter (§12).
 Standard är torrkörning i en skrivskyddad transaktion: visar SQL, läge, hinder och radantal, och
 ändrar ingenting. En skarp körning kräver --apply och --backup med backupmappen. Körs mot den delade
 databasen – stäm av enligt AGENTS.md §4.5 först och ta backup med scripts/maintenance/backup_database.py.
-Varje Lakebase-ingrepp kräver Karls separata OK, och migrationen förs inte in före novembers stängning
-(tidigast 2026-12-01).
+Varje Lakebase-ingrepp kräver Karls separata OK. I Lakebase infördes migrationen 2026-11-29, före novembers
+stängning (B-057 Q5).
 
 Koden från steg 4 fungerar utan migrationen som steg 3: inga planer finns, och månadsstängningen
 blockerar standardstarten som förut. Planer beslutas först när migrationen är införd.
@@ -64,7 +64,7 @@ def main() -> None:
     for name, count in result.row_counts.items():
         print(f"  {name}: {count}")
     if not result.applied:
-        print("Kör med --apply --backup <mapp> för att genomföra – först efter Karls OK och novembers stängning.")
+        print("Kör med --apply --backup <mapp> för att genomföra – först efter Karls OK.")
 
 
 if __name__ == "__main__":

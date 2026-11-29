@@ -137,13 +137,13 @@ skrivande skript körs inte om. Utdata, simulerade filer och facit skrivs till h
 |---|---|---|
 | [common.py](../scripts/simulation/paket_b_steg4/common.py) | Sökvägar och ordningen i Lakebase (Karls val V11) | Ingen |
 | [survey.py](../scripts/simulation/paket_b_steg4/survey.py) | Översikt över vad nästa stängning gör med steg 4: standardstarter, ärenden `payout_review`, planer, delningar och rätt enligt plan. Fungerar också före migrationen | Bara läsning (`READ ONLY`); skriver inga personuppgifter. Körd i Lakebase 2026-11-29; stoppar tills månaden är slut |
-| [verify.py](../scripts/simulation/paket_b_steg4/verify.py) | Kontroll efter steg 4:s migration: tabellerna och villkoren, det ingående läget och stängda månader orörda, ledger-utdraget, agenträttigheter och radantal mot backupen | Bara läsning. Körd i Lakebase 2026-11-29: 11 av 12, eftersom radantalskontrollen inte räknar arkivtabellerna (`flows` m.fl.) |
+| [verify.py](../scripts/simulation/paket_b_steg4/verify.py) | Kontroll efter steg 4:s migration: tabellerna och villkoren, det ingående läget och stängda månader orörda, ledger-utdraget, agenträttigheter och radantal mot backupen | Bara läsning. Körd i Lakebase 2026-11-29: 11 av 12, eftersom radantalskontrollen inte räknade arkivtabellerna (`flows` m.fl.); rättat samma dag |
 
 | Skript i `scripts/simulation/paket_b_steg5/` | Syfte | Sidoeffekt/beroende |
 |---|---|---|
 | [common.py](../scripts/simulation/paket_b_steg5/common.py) | Sökvägar och ordningen i Lakebase (Karls val W12) | Ingen |
 | [survey.py](../scripts/simulation/paket_b_steg5/survey.py) | Översikt över vad nästa stängning gör med steg 5: standardplaner, beloppsbeslut, månadsrätter, debitering, bolagsstöd, ej finansierat, skuld och bolagskonto, innehållna premier och kontrollerna. Fungerar också före migrationen | Bara läsning (`READ ONLY`); skriver inga personuppgifter. Provad på en lokal SQLite-kopia; körd i Lakebase 2026-11-29, stoppar tills månaden är slut |
-| [verify.py](../scripts/simulation/paket_b_steg5/verify.py) | Kontroll efter steg 5:s migration: tabellerna och villkoren, det ingående läget och stängda månader orörda, bolagskontot och skulden, ledger-utdraget, agenträttigheter och radantal mot backupen | Bara läsning. Körd i Lakebase 2026-11-29: 13 av 14, eftersom radantalskontrollen inte räknar arkivtabellerna |
+| [verify.py](../scripts/simulation/paket_b_steg5/verify.py) | Kontroll efter steg 5:s migration: tabellerna och villkoren, det ingående läget och stängda månader orörda, bolagskontot och skulden, ledger-utdraget, agenträttigheter och radantal mot backupen | Bara läsning. Körd i Lakebase 2026-11-29: 13 av 14, eftersom radantalskontrollen inte räknade arkivtabellerna; rättat samma dag |
 | [compare_main.py](../scripts/simulation/paket_b_steg5/compare_main.py) | B-052: novembers stängning med main:s och branchens kod på samma databas, utan steg 4:s och steg 5:s tabeller och med steg 4:s men utan steg 5:s, med och utan ägare som fyllt 66 | Bara lokal SQLite i en tillfällig mapp; `--main` är en utpackad kopia av main. Rör ingen delad databas |
 
 | Skript i `scripts/simulation/paket_b_steg6/` | Syfte | Sidoeffekt/beroende |

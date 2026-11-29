@@ -3,11 +3,11 @@
 Skripten importerar verksamhetskoden ur `src/` i den checkout de ligger i. Utdata skrivs till
 huvudkatalogens `logs/simulation/paket-b-steg5/`, även när skriptet körs från en worktree.
 
-Ordningen i Lakebase (Karls val W12), varje steg efter Karls separata OK i chatten och samordning
-enligt AGENTS.md §4.5:
+Ordningen i Lakebase, varje steg efter Karls separata OK i chatten och samordning enligt AGENTS.md §4.5.
+Karls val W12 lade migrationen efter novembers stängning; B-057 Q5 flyttade den före, och den infördes
+2026-11-29 (backup `backups/20261129T102705Z`):
 
-1. **Före allt:** novembers stängning är bokad och kontrollerad (`paket_b_steg3/verify.py`), steg 4:s
-   migration är införd och `paket_b_steg4/verify.py --backup <mapp>` godkänd. Steg 5 är mergat efter Karls OK.
+1. **Före allt:** steg 4:s migration är införd och `paket_b_steg4/verify.py --backup <mapp>` godkänd. Steg 5 är mergat efter Karls OK.
 2. `survey.py` (skrivskyddad): vad nästa stängning skulle göra med steg 5 – månadsrätter, debiteringar,
    bolagsstöd, ej finansierat och kontrollerna.
 3. Backup (`scripts/maintenance/backup_database.py`) och torrkörning av
@@ -25,7 +25,6 @@ from __future__ import annotations
 import argparse
 import subprocess
 import sys
-from datetime import date
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -44,8 +43,6 @@ def _main_checkout() -> Path:
 OUT = _main_checkout() / "logs" / "simulation" / "paket-b-steg5"
 OUT.mkdir(parents=True, exist_ok=True)
 
-#: Migrationen förs inte in före novembers stängning och steg 4:s migration (W12)
-EARLIEST = date(2026, 12, 1)
 
 
 def require_backup(path: Path | None) -> Path:
