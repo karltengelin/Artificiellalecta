@@ -111,7 +111,7 @@ Varje skrivande punkt kördes efter Karls separata OK i chatten, med en färsk b
 - **Agentrollerna** har inga rättigheter på steg 4–7:s tabeller eller journalen (Q9).
 - **`verify.py`** gav inga avvikelser efter punkt 3, 4 och 5, med `--replaced` från punkt 4. Kvar som ej gjorda: novembers stängning, planerna och decembers stängning.
 - **Körloggen från punkt 4:** `C:\Claude\Artificiellalecta\logs\simulation\paket-b-steg9\reopen_ledger_postgresql.json` (`replaced_content`). Använd den som `--replaced` i fortsättningen.
-- **Steg 4:s och 5:s `verify.py`** visar en avvikelse i radantalskontrollen: radantalskontrollen räknar inte arkivtabellerna `flows`, `flow_steps` och `flow_gate_decisions` (egen metadata) och visar dem som avvikelse; en direkt räkning av alla tabeller visade dem oförändrade.
+- **Steg 4:s och 5:s `verify.py`** visade en avvikelse i radantalskontrollen: den räknade inte arkivtabellerna `flows`, `flow_steps` och `flow_gate_decisions` (egen metadata) och visade dem som avvikelse; en direkt räkning av alla tabeller visade dem oförändrade. *Rättat 2026-11-29:* `_row_counts` räknar nu alla tabeller i databasen som backupens manifest, så kontrollen ger inte längre avvikelsen.
 - **Kvar:** punkt 6–9. Novembers stängning ska ge 11 ärenden `payout_review` och genomföra delningen; `paket_b_steg3/verify.py` körs med `--expected none`.
 
 ## Att känna till

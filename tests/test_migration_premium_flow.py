@@ -177,3 +177,28 @@ def test_saknad_forutsattning_stoppar():
     with isolated_schema() as empty:
         with pytest.raises(RuntimeError, match="saknas"):
             migrate_premium_flow(empty.engine)
+
+
+def test_radantalen_raknar_arkivtabellerna_och_tabeller_utanfor_modellerna():
+    """`_row_counts` räknar som backupens manifest: också `flows` m.fl. i ArchiveBase (egen metadata).
+
+    Före rättningen 2026-11-29 räknades bara `Base.metadata`, så verify för steg 4 och 5 rapporterade
+    arkivtabellerna som ändrade (None mot backupens antal) fast de var orörda.
+    """
+    from sqlalchemy import text
+
+    from models.flow import ArchiveBase
+    from utils.migration_actuarial_workspace import _row_counts as workspace_row_counts
+    from utils.migration_premium_flow import _row_counts
+
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    ArchiveBase.metadata.create_all(engine)
+    with engine.begin() as conn:
+        conn.exec_driver_sql("CREATE TABLE extra_only_in_db (id INTEGER)")
+        conn.execute(text("INSERT INTO extra_only_in_db VALUES (1), (2)"))
+        names = set(inspect(conn).get_table_names())
+        assert {"flows", "flow_steps", "flow_gate_decisions", "extra_only_in_db"} <= names
+        for counts in (_row_counts(conn, names), workspace_row_counts(conn, names)):
+            assert set(counts) == names
+            assert counts["flows"] == 0 and counts["extra_only_in_db"] == 2

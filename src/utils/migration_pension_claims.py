@@ -21,7 +21,7 @@ oförändrade och att ingen agentroll har rättigheter på de nya tabellerna ell
 rullar tillbaka allt. Idempotent: är allt infört görs ingenting.
 
 Körs med scripts/migrations/migrate_pension_claims.py. Inget ingrepp i Lakebase utan Karls separata OK, och
-först efter novembers stängning och steg 4:s migration.
+först efter steg 4:s migration. I Lakebase infört 2026-11-29, före novembers stängning (B-057 Q5).
 """
 
 from __future__ import annotations

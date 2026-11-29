@@ -29,6 +29,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from sqlalchemy import func, inspect, select, text
+from sqlalchemy import table as sa_table
 from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.schema import AddConstraint, CheckConstraint, CreateIndex, CreateTable
 
@@ -129,11 +130,14 @@ def stale_case_checks(definitions: dict[str, str | None]) -> list[str]:
 
 
 def _row_counts(conn: Connection, names: set[str]) -> dict[str, int]:
-    return {
-        table.name: conn.execute(select(func.count()).select_from(table)).scalar_one()
-        for table in Base.metadata.sorted_tables
-        if table.name in names
-    }
+    """Radantalet i varje namngiven tabell, som backupens manifest räknar dem.
+
+    Räknar på tabellnamnet och inte via `Base.metadata`, så att arkivtabellerna
+    (`flows` m.fl. i `ArchiveBase`, egen metadata) och tabeller som bara finns i
+    databasen också kommer med. Namnen ska finnas i databasen.
+    """
+    return {name: conn.execute(select(func.count()).select_from(sa_table(name))).scalar_one()
+            for name in sorted(names)}
 
 
 def _type_name(type_, dialect) -> str:

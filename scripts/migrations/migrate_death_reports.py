@@ -9,8 +9,9 @@ Skapar i en transaktion tabellerna `death_reports`, `death_settlements`, `pensio
 Standard är torrkörning i en skrivskyddad transaktion: visar SQL, läge, hinder och radantal, och
 ändrar ingenting. En skarp körning kräver --apply och --backup med backupmappen. Körs mot den delade
 databasen – stäm av enligt AGENTS.md §4.5 först och ta backup med scripts/maintenance/backup_database.py.
-Varje Lakebase-ingrepp kräver Karls separata OK. Ordningen i Lakebase är novembers stängning,
-migrationerna för steg 4, 5 och 6 och sedan denna, var och en efter eget OK (Y12). Räkna först personer
+Varje Lakebase-ingrepp kräver Karls separata OK. Ordningen i Lakebase är migrationerna
+för steg 4, 5 och 6 och sedan denna, var och en efter eget OK (Y12); alla infördes 2026-11-29, före
+novembers stängning (B-057 Q5). Räkna först personer
 med status `deceased` med scripts/simulation/paket_b_steg7/survey.py: var och en behöver ett besked innan
 nästa stängning kan bokas.
 
