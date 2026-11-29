@@ -48,8 +48,10 @@ Se [MASTER_CONTEXT §1](MASTER_CONTEXT.md#1-vision-och-syfte) och
 ### 📅 Från 2026-12-01: novembers månadsstängning i Lakebase (paket B steg 3, B-050)
 
 Migrationen är införd sedan 2026-11-19. Kvar är tre steg, var och en efter Karls separata OK, med backup och
-samordning enligt AGENTS.md §4.5. Läs först att novembers sista bankfil är inläst. En påminnelse är schemalagd
-till 2026-12-01 kl. 09.00 ("Novembers stängning i Lakebase"); den kör bara granskningarna.
+samordning enligt AGENTS.md §4.5. *Karl bekräftade 2026-11-29 att ingen mer bankfil kommer för november*, så
+villkoret om sista bankfilen är uppfyllt från 2026-12-01. AVK-granskningen gav samma dag den väntade summan med det
+nya startläget. En påminnelse är schemalagd till 2026-12-01 kl. 09.00 ("Novembers stängning i Lakebase"); den kör
+bara granskningarna.
 
 - [ ] **AVK för november:** granska med `python scripts/simulation/paket_b_steg3/adopt_avk.py`. Kontrollsumman ska
   vara `b75912c4…ef13`. Anta sedan med `--apply --backup backups/<mapp> --reviewed-checksum <summa>`.
