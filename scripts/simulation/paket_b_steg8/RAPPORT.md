@@ -102,4 +102,4 @@ python scripts/simulation/paket_b_steg8/web_check.py facit logs/simulation/paket
 
 ## Kvar
 
-- Sidan blir användbar mot Lakebase först när steg 4–7 är införda. Migrationerna körs tidigast efter novembers stängning (2026-12-01), i ordningen steg 4, 5, 6 och 7, var och en med Karls OK.
+- Sidan blir användbar mot Lakebase först när steg 4–7 är införda. Migrationerna är körda 2026-11-29 i ordningen steg 4, 5, 6 och 7, var och en efter Karls OK (B-057 Q5).

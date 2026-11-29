@@ -217,7 +217,7 @@ proportionellt utan ny värdering. Beloppet ligger fast mellan omräkningarna.
 
 ### 5.4 Byggt i steg 4
 
-**Byggt 2026-11-21 på branchen `claude/paket-b-steg-4-pension-cd2841` och mergat till main 2026-11-22 efter Karls OK (B-052); inte infört i Lakebase.**
+**Byggt 2026-11-21 på branchen `claude/paket-b-steg-4-pension-cd2841` och mergat till main 2026-11-22 efter Karls OK (B-052); infört i Lakebase 2026-11-29 (§12.1, B-057 Q5).**
 
 - **Var det finns:**
   - kalender, frist, belopp, golv och omräkning i `src/skills/calculation/payout_plan.py`;
@@ -287,7 +287,7 @@ Avvikelser från §5 och §10:
 
 ### 5.5 Byggt i steg 5: månadsrätt, skuld och bolagskonto
 
-**Byggt 2026-11-22 på branchen `claude/paket-b-steg-5-manadsr-e22262` och mergat till main 2026-11-23 efter Karls OK (”okej, mergea”); inte infört i Lakebase.**
+**Byggt 2026-11-22 på branchen `claude/paket-b-steg-5-manadsr-e22262` och mergat till main 2026-11-23 efter Karls OK (”okej, mergea”); infört i Lakebase 2026-11-29.**
 
 - **Var det finns:**
   - finansiering, debitering per spår och slutavräkning i `src/skills/calculation/pension_claim.py`, utan databas;
@@ -593,7 +593,7 @@ blir ett konto som aldrig får bli negativt (X9), och villkoren för verifikatio
 mot main enligt X10 före merge. **Utanför steg 6:** dröjsmålsränta, dödsbo, KU och AGI, skatteinbetalning,
 prognos till projekt 5 och handläggarsidan (steg 8).
 
-**Byggt i steg 6 (2026-11-24 på branchen `claude/paket-b-steg-6-design-03306f`; mergat till main samma dag, inte infört i Lakebase):**
+**Byggt i steg 6 (2026-11-24 på branchen `claude/paket-b-steg-6-design-03306f`; mergat till main samma dag, infört i Lakebase 2026-11-29):**
 
 - **Var det finns:**
   - skatten per uppdrag i `src/skills/calculation/payout_tax.py`, utan databas;
@@ -970,7 +970,7 @@ Kontrakten från steg 5 och 6 består. Ett anspråk ändras aldrig (W1), och ett
 - KU och AGI;
 - handläggarsidan (steg 8).
 
-**Byggt i steg 7 (2026-11-24 på branchen `claude/paket-b-steg-7-design-c61002`; mergat till main 2026-11-25, inte infört i Lakebase):**
+**Byggt i steg 7 (2026-11-24 på branchen `claude/paket-b-steg-7-design-c61002`; mergat till main 2026-11-25, infört i Lakebase 2026-11-29):**
 
 - **Var det finns:**
   - besked, avisering, dödsbo och läsningar i `src/services/death_reports.py`;
@@ -1667,6 +1667,8 @@ Verifierat lokalt och mot `svc_test` med Q10:s fyra kontroller. De befintliga f�
 och G. De nya har C lika med startpremien och G större än noll. Novembers stängning går igenom med 11 ärenden
 `payout_review`. Decembers stängning och bankfil stämmer mot facit på öret.
 
+**I Lakebase 2026-11-29** ([rapporten](../../scripts/simulation/paket_b_steg9/RAPPORT.md#utfört-i-lakebase-2026-11-29)): punkt 1–5 i Q5:s ordning, var och en efter Karls separata OK och med egen backup. Migrationerna för steg 4–7 är införda utan agenträttigheter. De 35 personerna är tillagda, och det ingående läget är ersatt: 492 försäkringar oförändrade och 35 nya, totalt 527 försäkringar och C 73 967 223,57 kr. Karin Sjöbergs delning från november är beslutad. `verify.py --replaced` gav inga avvikelser. Kvar är punkt 6–8: novembers AVK och stängning tidigast 2026-12-01, därefter pensionärernas planer, skatt, konto och bolagsinsättning, och decembers stängning tidigast 2027-01-01.
+
 ### Föreslagen byggordning (PB13)
 
 Ett bygge i taget. Varje steg ska vara testat och fungera innan nästa börjar.
@@ -1677,12 +1679,12 @@ Ett bygge i taget. Varje steg ska vara testat och fungera innan nästa börjar.
 | 1 | Uttagsdel och tre förlopp, övergång av `policy_states`, anpassade läsare och `set_policy_paid_up`. *Byggt och infört i Lakebase 2026-11-14 (§4): 499 delar nr 1, inga uttag att flytta; agentrollernas läsrätt enligt B-048* | 38 |
 | 2 | Operativ kapital- och garantijournal, övergång från S-04, paket A som premiekälla och A6-adapter (`ledger`). *Byggt 2026-11-14 (§6), verifierat lokalt, mot `svc_test` och på en kopia av Lakebase-backupen. Infört i Lakebase 2026-11-15: tabellerna och det ingående läget per 2026-10-31 (492 försäkringar, 15 097 garantidelar); `verify.py` 16 av 16* | 36, 37 |
 | 3 | Månadsstängning steg 1–4 och 8 för sparandet, med granskning och rättelseversion. **Första leverans med nytta i Lakebase.** *Byggt 2026-11-19 (§7, val S1–S7), verifierat lokalt och mot `svc_test`; körskript i `scripts/simulation/paket_b_steg3/`. Migrationen införd i Lakebase 2026-11-19 (B-050); novembers AVK och stängning tidigast 2026-12-01* | 13, 15–17 |
-| 4 | Begäran, plan, beslut, belopp, standardstart och delning. *Byggt 2026-11-21 (§5.4, val V1–V11), verifierat lokalt och mot `svc_test`; körskript i `scripts/simulation/paket_b_steg4/`. Mergat till main 2026-11-22 (B-052). Inte infört i Lakebase; migrationen tidigast efter novembers stängning (2026-12-01)* | 1–12 |
-| 5 | Månadsrätt och skuld (steg 5) samt bolagskonto och bolagsstöd. *Byggt 2026-11-22 (§5.5, val W1–W12, B-053), verifierat lokalt och mot `svc_test`, med slutavräkningen (W6); körskript i `scripts/simulation/paket_b_steg5/`. Mergat till main 2026-11-23. Inte infört i Lakebase; migrationen efter steg 4:s* | 1, 5, 6, 14, 32, 33, 35 |
-| 6 | Skattestatus, konto, bankuppdrag, godkännande, kvitton och simulatorns utbetalningssida. *Valen X1–X13 godkända 2026-11-24 (§8.3); byggt samma dag, verifierat lokalt och mot `svc_test`; körskript i `scripts/simulation/paket_b_steg6/`. Mergat till main 2026-11-24. Inte infört i Lakebase; migrationen efter steg 5:s* | 18–25, 34 |
-| 7 | Dödsfall och arvsvinst (steg 6–7); slutavräkningen byggs i steg 5 (W6) och fall 34 i steg 6. *Valen Y1–Y14 godkända 2026-11-24 (§9.1, B-055); byggt samma dag, verifierat lokalt och mot `svc_test`; körskript i `scripts/simulation/paket_b_steg7/`. Mergat till main 2026-11-25. Inte infört i Lakebase; migrationen efter steg 6:s* | 26–31 |
-| 8 | Handläggarsidan *Pensioner och utbetalningar* med webbkontroll. *Valen Z1–Z14 godkända 2026-11-25 (§10.1, B-056); byggt samma dag med webbkontroll mot paket C, körskript i `scripts/simulation/paket_b_steg8/`. Mergat till main 2026-11-26. Rör inte Lakebase; sidan visar notiser för steg 4–7 tills deras migrationer är körda* | – |
-| 9 | Lakebase enligt ovan, med separat OK för varje ingrepp. *Nytt startläge med pensionärer: valen Q1–Q10 i §12.1 godkända 2026-11-28 (B-057), Q1 och Q3 justerade samma dag. Byggt 2026-11-28, verifierat lokalt och mot `svc_test`; körskript i `scripts/simulation/paket_b_steg9/`. Mergat till main 2026-11-28 efter Karls OK; inget gjort i Lakebase* | – |
+| 4 | Begäran, plan, beslut, belopp, standardstart och delning. *Byggt 2026-11-21 (§5.4, val V1–V11), verifierat lokalt och mot `svc_test`; körskript i `scripts/simulation/paket_b_steg4/`. Mergat till main 2026-11-22 (B-052). Migrationen införd i Lakebase 2026-11-29, före novembers stängning (B-057 Q5)* | 1–12 |
+| 5 | Månadsrätt och skuld (steg 5) samt bolagskonto och bolagsstöd. *Byggt 2026-11-22 (§5.5, val W1–W12, B-053), verifierat lokalt och mot `svc_test`, med slutavräkningen (W6); körskript i `scripts/simulation/paket_b_steg5/`. Mergat till main 2026-11-23. Migrationen införd i Lakebase 2026-11-29* | 1, 5, 6, 14, 32, 33, 35 |
+| 6 | Skattestatus, konto, bankuppdrag, godkännande, kvitton och simulatorns utbetalningssida. *Valen X1–X13 godkända 2026-11-24 (§8.3); byggt samma dag, verifierat lokalt och mot `svc_test`; körskript i `scripts/simulation/paket_b_steg6/`. Mergat till main 2026-11-24. Migrationen införd i Lakebase 2026-11-29* | 18–25, 34 |
+| 7 | Dödsfall och arvsvinst (steg 6–7); slutavräkningen byggs i steg 5 (W6) och fall 34 i steg 6. *Valen Y1–Y14 godkända 2026-11-24 (§9.1, B-055); byggt samma dag, verifierat lokalt och mot `svc_test`; körskript i `scripts/simulation/paket_b_steg7/`. Mergat till main 2026-11-25. Migrationen införd i Lakebase 2026-11-29* | 26–31 |
+| 8 | Handläggarsidan *Pensioner och utbetalningar* med webbkontroll. *Valen Z1–Z14 godkända 2026-11-25 (§10.1, B-056); byggt samma dag med webbkontroll mot paket C, körskript i `scripts/simulation/paket_b_steg8/`. Mergat till main 2026-11-26. Rör inte Lakebase; migrationerna för steg 4–7 är körda i Lakebase sedan 2026-11-29* | – |
+| 9 | Lakebase enligt ovan, med separat OK för varje ingrepp. *Nytt startläge med pensionärer: valen Q1–Q10 i §12.1 godkända 2026-11-28 (B-057), Q1 och Q3 justerade samma dag. Byggt 2026-11-28, verifierat lokalt och mot `svc_test`; körskript i `scripts/simulation/paket_b_steg9/`. Mergat till main 2026-11-28 efter Karls OK. I Lakebase 2026-11-29: punkt 1–5 i Q5:s ordning (backup, migrationerna för steg 4–7, beståndet, nytt ingående läge och Karin Sjöbergs delning), var och en efter Karls OK. Novembers AVK och stängning tidigast 2026-12-01, decembers tidigast 2027-01-01* | – |
 
 Postgres-prov körs där ändringen kräver det (B-040). Steg 1–2 delar datamodell med allt
 som följer och får inte delas mellan Claude och Codex utan avstämning (AGENTS.md §4.2).

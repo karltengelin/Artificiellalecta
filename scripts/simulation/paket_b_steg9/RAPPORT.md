@@ -1,7 +1,7 @@
 # Paket B steg 9 – nytt startläge med pensionärer: rapport och körordning
 
 > **Design:** [P1-PENSION-001 §12.1](../../../projekt/01_ärendehantering/PENSIONSAVRAKNING_DESIGNSTOPP.md#121-val-för-steg-9-nytt-startläge-med-pensionärer), Karls val Q1–Q10 (2026-11-28, ”Godkänn alla”), loggade som **B-057** samma dag (”Logga och bygg”). Q1 och Q3 justerades efter loggningen (”Ja, bygg så”); justeringarna står i §12.1 och är loggade som tillägg till B-057 (”Logga tillägget”).
-> **Status 2026-11-28:** byggt och verifierat lokalt och mot `svc_test` på branchen `claude/nifty-lovelace-d19817`. **Mergat till main 2026-11-28** efter Karls OK, efter synk med main `f4f1e96`; **inte kört i Lakebase.** Novembers AVK och stängning kan göras tidigast 2026-12-01, decembers tidigast 2027-01-01, och varje skrivande punkt kräver backup och Karls separata OK.
+> **Status 2026-11-28:** byggt och verifierat lokalt och mot `svc_test` på branchen `claude/nifty-lovelace-d19817`. **Mergat till main 2026-11-28** efter Karls OK, efter synk med main `f4f1e96`. **Punkt 1–5 körda i Lakebase 2026-11-29**, var och en efter Karls OK (se nedan). Novembers AVK och stängning kan göras tidigast 2026-12-01, decembers tidigast 2027-01-01, och varje skrivande punkt kräver backup och Karls separata OK.
 
 ## Vad som är byggt
 
@@ -92,6 +92,27 @@ separata OK. Varje skript granskar `READ ONLY` som standard och skriver loggen t
    `../paket_b_steg3/close_month.py --month 2026-12-01`. Därefter bankfil, godkännande och kvitton på pensionssidan
    (steg 8).
 9. `verify.py` efter varje punkt, med `--replaced <loggen från punkt 4>` från och med punkt 4.
+
+## Utfört i Lakebase 2026-11-29
+
+Varje skrivande punkt kördes efter Karls separata OK i chatten, med en färsk backup i huvudkatalogens `backups/` och utan andra klientanslutningar mot databasen. Ärendearbetarens schema var inte igång.
+
+| Punkt | Backup | Utfall |
+|---|---|---|
+| 1. Backup | `20261129T101944Z` | 40 tabeller och 48 814 rader, filerna stämmer mot manifestet |
+| 2. Steg 4:s migration | `20261129T101944Z` | Införd. `paket_b_steg4/verify.py` 11 av 12 (se nedan) |
+| 2. Steg 5:s migration | `20261129T102705Z` | Införd. `paket_b_steg5/verify.py` 13 av 14 (se nedan) |
+| 2. Steg 6:s migration | `20261129T103157Z` | Införd. Efterkontroll med bara läsning utan avvikelser |
+| 2. Steg 7:s migration | `20261129T103835Z` | Införd. 0 avlidna; efterkontroll utan avvikelser |
+| 3. `add_population.py` | `20261129T110104Z` | 35 personer, 4 pensionärer, 11 som passerat 66, inga krockar; AL-000500–AL-000534 och 31 880 000 kr i startpremier |
+| 4. `reopen_ledger.py` | `20261129T111630Z` | 492 oförändrade, 0 ändrade, 0 bortfallna, 35 nya, inga andra verifikationer. Ny verifikation `71d1263d…`: 527 försäkringar, C 73 967 223,57 kr, G 228 880,53 kr/mån |
+| 5. `pensioners.py --phase split` | `20261129T114627Z` | Karin Sjöbergs begäran (i tid, CASE-000012) och delning: 420 000 + 280 000 kr, G 1 491,85 + 994,57 kr/mån |
+
+- **Agentrollerna** har inga rättigheter på steg 4–7:s tabeller eller journalen (Q9).
+- **`verify.py`** gav inga avvikelser efter punkt 3, 4 och 5, med `--replaced` från punkt 4. Kvar som ej gjorda: novembers stängning, planerna och decembers stängning.
+- **Körloggen från punkt 4:** `C:\Claude\Artificiellalecta\logs\simulation\paket-b-steg9\reopen_ledger_postgresql.json` (`replaced_content`). Använd den som `--replaced` i fortsättningen.
+- **Steg 4:s och 5:s `verify.py`** visar en avvikelse i radantalskontrollen: radantalskontrollen räknar inte arkivtabellerna `flows`, `flow_steps` och `flow_gate_decisions` (egen metadata) och visar dem som avvikelse; en direkt räkning av alla tabeller visade dem oförändrade.
+- **Kvar:** punkt 6–9. Novembers stängning ska ge 11 ärenden `payout_review` och genomföra delningen; `paket_b_steg3/verify.py` körs med `--expected none`.
 
 ## Att känna till
 

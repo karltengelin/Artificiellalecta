@@ -765,7 +765,7 @@ Beslutat i **B-047** punkt 3 och [P1-PENSION-001](../projekt/01_ärendehantering
   - `src/services/payout_plans.py`: begäran, förhandsberäkning, beslut, delning och ägarkontrollen;
   - `src/services/operations/payout_plans.py`: operationerna;
   - genomförandet i stängningens steg 1 i `src/services/month_close.py` (§9.16).
-- **Tabeller och migration:** `payout_requests`, `payout_plans`, `payout_splits` och `ledger_guarantee_parts.plan_id`, se [databasschema §7d och §12](databasschema.md#7d-tabeller-payout_requests-payout_plans-och-payout_splits--begäran-uttagsplan-och-delning). Inte införda i Lakebase.
+- **Tabeller och migration:** `payout_requests`, `payout_plans`, `payout_splits` och `ledger_guarantee_parts.plan_id`, se [databasschema §7d och §12](databasschema.md#7d-tabeller-payout_requests-payout_plans-och-payout_splits--begäran-uttagsplan-och-delning). Införda i Lakebase 2026-11-29.
 - **Befogenheter:** fem nya operationer, alla `HUMAN_ONLY`, och inga nya agentbefogenheter.
 - **Avgränsning:** besluten kan fattas för alla delar, men bara ej startade delar bokas. Månadsrätt, skuld och den verkliga starten byggs i steg 5. *Efter steg 5:s migration bokas även startade delar och standardplanen (§9.18).*
 
@@ -803,7 +803,7 @@ Beslutat i **B-047** punkt 3 och [P1-PENSION-001](../projekt/01_ärendehantering
   - delning av en startad del eller en del med planbaserad garanti, och plan och delning på samma del i samma månad.
 - *Konflikt:* en granskningssumma som inte stämmer, eller ett beslut som redan är fattat med annat innehåll.
 - *Nekas:* agenter i alla fem operationerna, och systemaktören i de skrivande.
-- **Lakebase:** körskripten finns i `scripts/simulation/paket_b_steg4/` och körs tidigast efter novembers stängning (V11, [databasschema §12](databasschema.md#12-migrationer-och-versionering)).
+- **Lakebase:** körskripten finns i `scripts/simulation/paket_b_steg4/` och migrationen är körd 2026-11-29, före novembers stängning (B-057 Q5, [databasschema §12](databasschema.md#12-migrationer-och-versionering)).
 
 ### 9.18 Månadsrätt, skuld och bolagskonto (paket B steg 5, B-047) – vad som stöds och vad som blockeras
 
@@ -813,7 +813,7 @@ Beslutat i **B-047** punkt 4 och 6 och [P1-PENSION-001](../projekt/01_ärendehan
   - `src/services/pension_claims.py`: beloppsbeslut, bolagskonto, anspråk och läsningar;
   - `src/services/operations/pension_claims.py`: operationerna;
   - bokningen i stängningens steg 1 och 5 i `src/services/month_close.py` (§9.16).
-- **Tabeller och migration:** `payout_amounts`, `pension_claims` och `pension_claim_fundings`, se [databasschema §7e och §12](databasschema.md#7e-tabeller-payout_amounts-pension_claims-och-pension_claim_fundings--beloppsbeslut-månadsrätt-och-bolagsstöd). Mergade till main 2026-11-23; inte införda i Lakebase.
+- **Tabeller och migration:** `payout_amounts`, `pension_claims` och `pension_claim_fundings`, se [databasschema §7e och §12](databasschema.md#7e-tabeller-payout_amounts-pension_claims-och-pension_claim_fundings--beloppsbeslut-månadsrätt-och-bolagsstöd). Mergade till main 2026-11-23; införda i Lakebase 2026-11-29.
 - **Befogenheter:** två nya operationer, båda `HUMAN_ONLY`, och inga nya agentbefogenheter.
 - **Avgränsning:** anspråket skuldförs i stängningen. Skatt, bankuppdrag och kvitton finns i steg 6 (§9.19), och dödsfall och arvsvinst i steg 7 (§9.20).
 
@@ -859,7 +859,7 @@ Beslutat i **B-047** punkt 6 och [P1-PENSION-001](../projekt/01_ärendehantering
   - `src/services/operations/payout_orders.py`: operationerna;
   - `src/simulation/counterparties.py`: bankens kvittofil (`payout_receipt_file`, källan `bank-sim-payout`, X11);
   - kontrollen *utbetalningar* i stängningens steg 8 i `src/services/month_close.py` (§9.16).
-- **Tabeller och migration:** `tax_statuses`, `payout_accounts`, `payout_files`, `payout_orders`, `payout_order_lines` och `payout_receipts`, se [databasschema §7f och §12](databasschema.md#7f-tabeller-tax_statuses-payout_accounts-payout_files-payout_orders-payout_order_lines-och-payout_receipts--skatt-konto-bankuppdrag-och-kvitton). Mergade till main 2026-11-24, inte införda i Lakebase.
+- **Tabeller och migration:** `tax_statuses`, `payout_accounts`, `payout_files`, `payout_orders`, `payout_order_lines` och `payout_receipts`, se [databasschema §7f och §12](databasschema.md#7f-tabeller-tax_statuses-payout_accounts-payout_files-payout_orders-payout_order_lines-och-payout_receipts--skatt-konto-bankuppdrag-och-kvitton). Mergade till main 2026-11-24; införda i Lakebase 2026-11-29.
 - **Befogenheter:** sex nya operationer, alla `HUMAN_ONLY`, och inga nya agentbefogenheter (X12).
 - **Avgränsning:** anspråket från steg 5 ändras aldrig. Skattetabellen för huvudinkomst, dröjsmålsränta, dödsbo, KU och AGI, skatteinbetalning och handläggarsidan ligger utanför steg 6.
 
@@ -902,7 +902,7 @@ Beslutat i **B-047** punkt 7 och [P1-PENSION-001](../projekt/01_ärendehantering
   - stängningens steg 6–7 i `src/services/month_close.py`: avräkning, återföring, poolen och arvsvinsten (§9.16);
   - dödsboets uppdrag och stoppet vid misstänkt dödsfall i `src/services/payout_orders.py` (§9.19);
   - `src/simulation/counterparties.py`: folkbokföringens avisering (`death_notice_file`, källan `population-register-sim`, Y14).
-- **Tabeller och migration:** `death_reports`, `death_settlements`, `pension_claim_reversals` och `estate_authorities`, se [databasschema §7g och §12](databasschema.md#7g-tabeller-death_reports-death_settlements-pension_claim_reversals-och-estate_authorities--dödsfall-avräkning-och-dödsbo). Mergade till main 2026-11-25; inte införda i Lakebase.
+- **Tabeller och migration:** `death_reports`, `death_settlements`, `pension_claim_reversals` och `estate_authorities`, se [databasschema §7g och §12](databasschema.md#7g-tabeller-death_reports-death_settlements-pension_claim_reversals-och-estate_authorities--dödsfall-avräkning-och-dödsbo). Mergade till main 2026-11-25; införda i Lakebase 2026-11-29.
 - **Befogenheter:** fem nya operationer, alla `HUMAN_ONLY`, och inga nya agentbefogenheter (Y11).
 - **Avgränsning:** en ändrad dödsdag eller ett tillbakadraget besked efter avräkningen, verkställt återkrav, dröjsmålsränta, KU och AGI och handläggarsidan ligger utanför steg 7.
 
