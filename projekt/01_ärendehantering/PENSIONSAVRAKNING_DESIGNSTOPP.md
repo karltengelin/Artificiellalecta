@@ -1706,7 +1706,7 @@ Steg 6 kan byggas parallellt med steg 7 först när anspråkskontraktet i steg 5
   eget steg, efter att Karl hämtat Skatteverkets tabeller för 2026 och 2027.*
 - **AVK för november och december 2026:** antar Karl syntetiska versioner i A4 för den
   operativa stängningen, som i P6-MANAD-001 (+0,20 % i november)? Det är beroendet mot projekt 5.
-  *November avgjord 2026-11-19 (S5, §7.2): AVK-SIM-2026-02 enligt P6-MANAD-001 D5. December står öppen.*
+  *November avgjord 2026-11-19 (S5, §7.2): AVK-SIM-2026-02 enligt P6-MANAD-001 D5. December avgjord 2026-11-29 (tillägg till B-057): AVK-SIM-2026-03 med syntetisk +0,20 %, antas tidigast 2027-01-01.*
 - **Bolagskapitalets startinsättning:** beloppet bestäms med aktuariens E_min. För dagens
   bestånd utan pågående pension är likviditetsdelen noll; stressgapet återstår att räkna.
 - **Skatt vid utbetalning till dödsbo (Y10):** gäller gränserna för småbelopp, 100 och 1 000 kr, när

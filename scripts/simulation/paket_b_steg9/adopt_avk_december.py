@@ -1,7 +1,7 @@
 """Paket B steg 9 punkt 8: AVK-SIM-2026-03 för decembers stängning (B-057 Q5).
 
 Innehållet är AVK-SIM-2026-02:s serie oförändrad plus december 2026 med en uttryckligen syntetisk
-avkastning (`--rate`, standard +0,002 som i november). Satsen bekräftas av Karl vid körningen. Grunden
+avkastning (`--rate`, standard +0,002 som i november). Satsen +0,002 beslutades 2026-11-29 (tillägg till B-057). Grunden
 föreslås med `propose_valuation_basis` och antas med `adopt_valuation_basis` från 2026-12-01 med Karl som
 aktör. AVK-SIM-2026-02 avslutas då 2026-11-30.
 

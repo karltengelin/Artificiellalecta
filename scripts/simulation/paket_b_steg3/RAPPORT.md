@@ -61,6 +61,6 @@ Avkastning, avgift och skatt för november ger granskningen. Den ska läsas och 
 
 ## Kvar och öppet
 
-- **December:** AVK för december 2026 står öppen (§13). Utan den blockeras decembers stängning.
+- **December:** AVK för december 2026 är beslutad 2026-11-29 (tillägg till B-057): AVK-SIM-2026-03 med syntetisk +0,20 %, antas med `paket_b_steg9/adopt_avk_december.py` tidigast 2027-01-01.
 - **Pensionsförloppet:** steg 4–7 återstår, alltså begäran och plan, månadsrätt, dödsfall och arvsvinst. Tills dess blockerar en startad del med kapital och ett registrerat dödsfall stängningen (S4).
 - **Beslutsloggen:** valen S1–S7 är loggade som B-050.
