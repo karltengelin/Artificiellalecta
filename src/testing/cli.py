@@ -7,17 +7,19 @@ import os
 import subprocess
 import sys
 
+from testing.pytest_plugin import POSTGRES_OPT_IN
 from testing.selection import (
+    CATALOG,
     ROOT,
     SelectionError,
     changed_plan,
     env_file,
     full_plan,
+    git_base_catalog,
     git_changes,
     load_catalog,
     suite_plan,
 )
-from testing.pytest_plugin import POSTGRES_OPT_IN
 
 POSTGRES_ENV = (
     "SERVICES_TEST_POSTGRES_URL",
@@ -71,7 +73,8 @@ def main(argv: list[str] | None = None) -> int:
             plan = suite_plan(catalog, args.suite, dependents=args.dependents)
         else:
             paths = git_changes(ROOT, args.base)
-            plan = changed_plan(catalog, paths)
+            base_catalog = git_base_catalog(ROOT, args.base) if CATALOG in paths else None
+            plan = changed_plan(catalog, paths, base_catalog=base_catalog)
             print(f"Git-bas: {args.base}; {len(paths)} ändrade sökvägar (inklusive arbetskopian).")
         print("Urval: " + ("hela befintliga sviten" if plan.full else ", ".join(plan.suites) or "direkta testfiler/dokumentation"))
         for reason in plan.reasons:
