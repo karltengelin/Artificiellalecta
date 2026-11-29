@@ -125,6 +125,7 @@ Körordning och väntade värden: [rapporten](scripts/simulation/paket_b_steg3/R
   Karin Sjöbergs delning. `verify.py --replaced` utan avvikelser ([rapporten](scripts/simulation/paket_b_steg9/RAPPORT.md#utfört-i-lakebase-2026-11-29)).
 - [ ] **Lakebase punkt 6–8:** novembers AVK och stängning tidigast 2026-12-01, därefter `pensioners.py --phase start`,
   `inputs` och `capital`; decembers AVK och stängning tidigast 2027-01-01, därefter bankfilen på pensionssidan.
+  En påminnelse är schemalagd till 2027-01-01 kl. 09.00 ("Decembers stängning i Lakebase"); den kör bara granskningarna.
 - [ ] **Skattetabeller:** Skatteverkets textfil för 2026 (`allmanna-tabeller-manad.txt`) och engångstabellen;
   2027 års tabeller med den nya kolumnen för födda 1960 när de publiceras.
 
