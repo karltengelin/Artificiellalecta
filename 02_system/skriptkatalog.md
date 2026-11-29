@@ -116,6 +116,16 @@ skrivande skript körs inte om. Utdata, simulerade filer och facit skrivs till h
 | [salary_file_cases.py](../scripts/simulation/period_2026_10/salary_file_cases.py) | CASE-000009–000010: kompletterande fil, tilläggsfaktura och stängning | `--db demo` är ett generalprov i SQLite; utan flagga bara läsning i Lakebase; `--skarp` skriver. Kördes skarpt 2026-11-14 |
 | [verify_salary_file_cases.py](../scripts/simulation/period_2026_10/verify_salary_file_cases.py) | Kontroll av ärendena, den sena premien och avstämningen | Bara läsning |
 
+Period 2026-11 (novemberlönerna, Karls val P1–P5 2026-11-29) följer paket B:s mönster. Granskning i `READ ONLY` är standard. `--apply` kräver `--backup` och granskningssumman, spärrdatumen ligger i koden, och `--as-of` godtas bara i SQLite och `svc_test`. Körordning och väntade värden finns i [rapporten](../scripts/simulation/period_2026_11/RAPPORT.md).
+
+| Skript i `scripts/simulation/period_2026_11/` | Syfte | Sidoeffekt/beroende |
+|---|---|---|
+| [common.py](../scripts/simulation/period_2026_11/common.py) | Period, spärrdatum, arbetsgivare, scenarier, betalningsmönster och läget efter oktober | Ingen |
+| [intake_and_invoicing.py](../scripts/simulation/period_2026_11/intake_and_invoicing.py) | Punkt 1: två filer utan avvikelser (de 35 med fribrev kommer inte med), intag, fall 6–7, godkännande och fakturering | Bara läsning utan `--apply`; `--apply` skriver Lakebase tidigast 2026-12-08. Inte körd |
+| [check_overdue.py](../scripts/simulation/period_2026_11/check_overdue.py) | Punkt 2–3: förfallobevakningen (fall 17) för oktobers rester på INV-000001 och INV-000003 | Som ovan; tidigast 2026-12-09 respektive 2026-12-15. Inte körd |
+| [bank_payments.py](../scripts/simulation/period_2026_11/bank_payments.py) | Punkt 4: novembers betalningar och oktobers sena rester i en bankfil, fall 15 och stängning av påminnelserna | Som ovan; tidigast 2026-12-16. Inte körd |
+| [verify.py](../scripts/simulation/period_2026_11/verify.py) | Kontrollerna efter varje punkt (`--phase intake`, `overdue` eller `bank`), med vad decembers stängning väntas boka | Bara läsning |
+
 | Skript i `scripts/simulation/paket_b_steg1/` | Syfte | Sidoeffekt/beroende |
 |---|---|---|
 | [preflight.py](../scripts/simulation/paket_b_steg1/preflight.py) | Förkontroll före uttagsdelarnas migration: andra klientanslutningar, tabellerna, gamla uttagslägen och agentrollernas rättigheter (AGENTS.md §4.5) | Bara läsning (`READ ONLY`). Kördes 2026-11-14 före migrationen |
