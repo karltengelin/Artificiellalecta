@@ -1,0 +1,325 @@
+"""Portföljbok och regelstyrd rebalansering för ett fristående paper trading-prov."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import asdict, dataclass
+from datetime import UTC, date, datetime, time, timedelta
+from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
+
+from models import Portfolio, PortfolioHolding, Trade
+from services.errors import InvalidInputError
+from utils.bank_calendar import next_bank_day
+from utils.checksums import canonical_hash
+
+ZERO = Decimal(0)
+CENT = Decimal("0.01")
+UNIT = Decimal("0.0001")
+FEE_RATE = Decimal("0.001")
+PRICE_TOLERANCE = Decimal("0.02")
+TARGETS = {
+    "sek_fixed_income": Decimal("0.55"),
+    "global_equity": Decimal("0.25"),
+    "swedish_equity": Decimal("0.10"),
+    "cash": Decimal("0.10"),
+}
+LIMITS = {
+    "sek_fixed_income": (Decimal("0.45"), Decimal("0.70")),
+    "global_equity": (Decimal("0.20"), Decimal("0.35")),
+    "swedish_equity": (Decimal("0.05"), Decimal("0.15")),
+    "cash": (Decimal("0.05"), Decimal("0.20")),
+    "equity": (Decimal("0.25"), Decimal("0.45")),
+}
+
+
+@dataclass(frozen=True)
+class ClosingPrice:
+    instrument: str
+    observed_at: datetime
+    price_sek: Decimal
+    source: str
+
+
+@dataclass(frozen=True)
+class PortfolioValue:
+    as_of: datetime
+    settled_cash_sek: Decimal
+    receivable_sek: Decimal
+    payable_sek: Decimal
+    reserved_cash_sek: Decimal
+    free_cash_sek: Decimal
+    quantities: dict[str, Decimal]
+    market_values_sek: dict[str, Decimal]
+    nav_sek: Decimal
+    weights: dict[str, Decimal]
+
+
+@dataclass(frozen=True)
+class OrderTerms:
+    instrument: str
+    side: str
+    quantity: Decimal
+    limit_price: Decimal
+    max_cost_sek: Decimal
+    max_cash_sek: Decimal | None
+    min_proceeds_sek: Decimal | None
+    decision_price: ClosingPrice
+
+
+@dataclass(frozen=True)
+class Rebalance:
+    decision_at: datetime
+    execution_date: date
+    valid_until: datetime
+    before: PortfolioValue
+    orders: tuple[OrderTerms, ...]
+    checksum: str
+
+
+def _money(value: Decimal) -> Decimal:
+    return value.quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def _fee(gross: Decimal) -> Decimal:
+    return _money(gross * FEE_RATE)
+
+
+def _stored_time(value: datetime) -> datetime:
+    # SQLite returnerar de sparade UTC-tiderna utan tidszon.
+    return value.replace(tzinfo=UTC) if value.tzinfo is None else value
+
+
+def _prices(
+    holdings: list[PortfolioHolding], prices: Mapping[str, ClosingPrice], at: datetime
+) -> dict[str, ClosingPrice]:
+    selected = {}
+    for holding in holdings:
+        key = holding.instrument_key
+        price = prices.get(key)
+        if holding.price_currency != "SEK":
+            raise InvalidInputError(f"Scenariot kräver ett SEK-pris för {key}.")
+        if (
+            price is None or price.instrument != key or not price.source.strip()
+            or price.observed_at.date() != at.date() or price.observed_at > at
+            or not price.price_sek.is_finite() or price.price_sek < CENT
+        ):
+            raise InvalidInputError(f"Giltig stängningskurs saknas för {key} den {at.date()}.")
+        selected[key] = price
+    return selected
+
+
+def _weights(
+    holdings: list[PortfolioHolding], values: Mapping[str, Decimal], cash: Decimal, nav: Decimal
+) -> dict[str, Decimal]:
+    if nav <= 0:
+        raise InvalidInputError("Portföljens nettotillgångsvärde måste vara positivt.")
+    totals = dict.fromkeys(TARGETS, ZERO)
+    totals["cash"] = cash
+    for holding in holdings:
+        totals[holding.allocation_bucket] += values[holding.instrument_key]
+    return {bucket: amount / nav for bucket, amount in totals.items()}
+
+
+def value_portfolio(
+    portfolio: Portfolio, prices: Mapping[str, ClosingPrice], at: datetime
+) -> PortfolioValue:
+    """Andelar följer affärsdag. Pengar följer likviddag."""
+    quotes = _prices(portfolio.holdings, prices, at)
+    cash = portfolio.opening_cash_sek
+    receivable = payable = reserved = ZERO
+    quantities = dict.fromkeys(quotes, ZERO)
+    for holding in portfolio.holdings:
+        for trade in holding.trades:
+            if trade.approved_at is None or _stored_time(trade.approved_at) > at:
+                continue
+            if trade.rejected_at is not None and _stored_time(trade.rejected_at) <= at:
+                continue
+            if trade.executed_at is None or _stored_time(trade.executed_at) > at:
+                if trade.side == "buy" and _stored_time(trade.valid_until) >= at:
+                    reserved += trade.max_cash_sek
+                continue
+            buy = trade.side == "buy"
+            quantities[holding.instrument_key] += trade.quantity if buy else -trade.quantity
+            amount = (-trade.gross_sek if buy else trade.gross_sek) - trade.cost_sek
+            if portfolio.settlement_model == "instant_simulated":
+                cash += amount
+                continue
+            settlement = date.fromisoformat(trade.execution_basis["settlement_date"])
+            if settlement <= at.date():
+                cash += amount
+            elif buy:
+                payable -= amount
+            else:
+                receivable += amount
+    values = {key: _money(qty * quotes[key].price_sek) for key, qty in quantities.items()}
+    net_cash = cash + receivable - payable
+    nav = sum(values.values(), net_cash)
+    return PortfolioValue(
+        at, cash, receivable, payable, reserved, cash - payable - reserved,
+        quantities, values, nav, _weights(portfolio.holdings, values, net_cash, nav),
+    )
+
+
+def propose_rebalance(
+    portfolio: Portfolio, prices: Mapping[str, ClosingPrice], at: datetime
+) -> Rebalance:
+    """Ett instrument per målgrupp i det första scenariot."""
+    holdings = sorted(portfolio.holdings, key=lambda row: row.instrument_key)
+    if sorted(h.allocation_bucket for h in holdings) != sorted(TARGETS.keys() - {"cash"}):
+        raise InvalidInputError("Rebalanseringen kräver ett instrument per tillgångsgrupp.")
+    before = value_portfolio(portfolio, prices, at)
+    orders = []
+    if any(abs(before.weights[bucket] - target) >= Decimal("0.05") for bucket, target in TARGETS.items()):
+        for holding in holdings:
+            quote = prices[holding.instrument_key]
+            current_value = before.market_values_sek[holding.instrument_key]
+            target_value = before.nav_sek * TARGETS[holding.allocation_bucket]
+            delta = (target_value - current_value) / quote.price_sek
+            quantity = abs(delta).quantize(UNIT, rounding=ROUND_DOWN)
+            if not quantity:
+                continue
+            buy = delta > 0
+            limit = _money(quote.price_sek * (1 + PRICE_TOLERANCE if buy else 1 - PRICE_TOLERANCE))
+            gross = _money(quantity * limit)
+            cost = _fee(gross)
+            orders.append(OrderTerms(
+                holding.instrument_key, "buy" if buy else "sell", quantity, limit,
+                cost if buy else _fee(_money(quantity * quote.price_sek * (1 + PRICE_TOLERANCE))),
+                gross + cost if buy else None, None if buy else gross - cost, quote,
+            ))
+    execution_date = next_bank_day(at.date() + timedelta(days=1))
+    valid_until = datetime.combine(execution_date, time(23, 59), tzinfo=at.tzinfo)
+    order_group = tuple(orders)
+    checksum = canonical_hash({
+        "scenario": portfolio.scenario_code,
+        "guideline": portfolio.guideline_hash,
+        "instrument_bases": {h.instrument_key: h.instrument_basis_hash for h in holdings},
+        "settlement_model": portfolio.settlement_model,
+        "settlement_days": portfolio.scenario_basis.get("settlement_days"),
+        "fee_rate": FEE_RATE,
+        "targets": TARGETS,
+        "limits": LIMITS,
+        "before": asdict(before),
+        "orders": [asdict(order) for order in order_group],
+        "valid_until": valid_until,
+    })
+    return Rebalance(at, execution_date, valid_until, before, order_group, checksum)
+
+
+def _check_limits(weights: dict[str, Decimal]) -> None:
+    checked = weights | {"equity": weights["global_equity"] + weights["swedish_equity"]}
+    for bucket, (minimum, maximum) in LIMITS.items():
+        if not minimum <= checked[bucket] <= maximum:
+            raise InvalidInputError(f"Affären bryter mot allokeringslimiten för {bucket}.")
+
+
+def _settlement_date(portfolio: Portfolio, execution_date: date) -> date:
+    if portfolio.settlement_model == "instant_simulated":
+        return execution_date
+    lag = portfolio.scenario_basis.get("settlement_days")
+    if type(lag) is not int or not 1 <= lag <= 30:
+        raise InvalidInputError("Scenariot behöver en likvidfördröjning på 1–30 bankdagar.")
+    for _ in range(lag):
+        execution_date = next_bank_day(execution_date + timedelta(days=1))
+    return execution_date
+
+
+def execute_rebalance(
+    portfolio: Portfolio,
+    decision_prices: Mapping[str, ClosingPrice],
+    execution_prices: Mapping[str, ClosingPrice],
+    *,
+    decision_at: datetime,
+    approved_at: datetime,
+    execution_at: datetime,
+    approved_checksum: str,
+    operator: str,
+) -> tuple[Trade, ...]:
+    """Boka gruppen först efter att alla villkor, kassakrav och limiter prövats."""
+    holdings = {h.instrument_key: h for h in sorted(portfolio.holdings, key=lambda row: row.instrument_key)}
+    existing = tuple(
+        trade for holding in holdings.values() for trade in holding.trades
+        if trade.order_group_reference == approved_checksum and trade.executed_at is not None
+    )
+    if existing:
+        if any(
+            trade.approved_by != operator or _stored_time(trade.approved_at) != approved_at
+            or _stored_time(trade.executed_at) != execution_at
+            for trade in existing
+        ):
+            raise InvalidInputError("Ordergruppen har redan bokats med ett annat beslutsunderlag.")
+        return existing
+    proposal = propose_rebalance(portfolio, decision_prices, decision_at)
+    if proposal.checksum != approved_checksum or not operator.strip():
+        raise InvalidInputError("Godkännandet måste avse det exakta förslaget och ha en operatör.")
+    if not (
+        decision_at <= approved_at < execution_at <= proposal.valid_until
+        and execution_at.date() == proposal.execution_date
+    ):
+        raise InvalidInputError("Godkännandet och avslutet ligger utanför förslagets tidsvillkor.")
+    if not proposal.orders:
+        return ()
+
+    before = value_portfolio(portfolio, execution_prices, execution_at)
+    max_cash = sum((order.max_cash_sek or ZERO for order in proposal.orders), ZERO)
+    if max_cash > before.free_cash_sek:
+        raise InvalidInputError("Fri kassa täcker inte köpen. Oavvecklad försäljning får inte användas.")
+    values = before.market_values_sek.copy()
+    net_cash = before.settled_cash_sek + before.receivable_sek - before.payable_sek
+    settlement = _settlement_date(portfolio, execution_at.date())
+    trades = []
+    for order in proposal.orders:
+        quote = execution_prices[order.instrument]
+        if quote.observed_at <= approved_at:
+            raise InvalidInputError("Avslutskursen måste vara observerad efter godkännandet.")
+        price = quote.price_sek
+        gross = _money(order.quantity * price)
+        cost = _fee(gross)
+        buy = order.side == "buy"
+        if gross <= 0 or cost > order.max_cost_sek:
+            raise InvalidInputError(f"Avslutsbelopp eller kostnad utanför villkor för {order.instrument}.")
+        if buy:
+            if price > order.limit_price or gross + cost > order.max_cash_sek:
+                raise InvalidInputError(f"Köp över godkänd pris- eller kassagräns för {order.instrument}.")
+            quantity_after = before.quantities[order.instrument] + order.quantity
+            net_cash -= gross + cost
+        else:
+            if (
+                price < order.limit_price or gross - cost < order.min_proceeds_sek
+                or order.quantity > before.quantities[order.instrument]
+            ):
+                raise InvalidInputError(f"Försäljning utanför pris- eller innehavsvillkor för {order.instrument}.")
+            quantity_after = before.quantities[order.instrument] - order.quantity
+            net_cash += gross - cost
+        values[order.instrument] = _money(quantity_after * price)
+        trade_hash = canonical_hash({"group": proposal.checksum, "order": asdict(order)})
+        trades.append((holdings[order.instrument], Trade(
+            side=order.side, status="executed", quantity=order.quantity,
+            limit_price=order.limit_price, max_cost_sek=order.max_cost_sek,
+            max_cash_sek=order.max_cash_sek, min_proceeds_sek=order.min_proceeds_sek,
+            proposed_at=decision_at, valid_until=proposal.valid_until,
+            proposed_by="paper_rebalance", proposer_type="human",
+            reason="Regelstyrd rebalansering i det fristående portföljprovet.",
+            order_group_reference=proposal.checksum, proposal_hash=trade_hash,
+            proposal_price_basis=_price_basis(order.decision_price),
+            proposal_basis={"guideline_hash": portfolio.guideline_hash},
+            approved_at=approved_at, approved_by=operator, approval_role="operator",
+            approved_proposal_hash=trade_hash, approval_basis={"group_hash": proposal.checksum},
+            executed_at=execution_at, execution_price=price, execution_fx_rate=Decimal(1),
+            gross_sek=gross, cost_sek=cost, execution_price_basis=_price_basis(quote),
+            execution_basis={"settlement_date": settlement.isoformat(), "scenario": portfolio.scenario_code},
+        )))
+    nav = sum(values.values(), net_cash)
+    _check_limits(_weights(portfolio.holdings, values, net_cash, nav))
+    if before.free_cash_sek - max_cash < LIMITS["cash"][0] * nav:
+        raise InvalidInputError("Fri kassa efter köpreservationerna understiger kassagolvet.")
+    for holding, trade in trades:
+        holding.trades.append(trade)
+    return tuple(trade for _, trade in trades)
+
+
+def _price_basis(quote: ClosingPrice) -> dict[str, str]:
+    return {
+        "price": str(quote.price_sek), "currency": "SEK", "source": quote.source,
+        "observed_at": quote.observed_at.isoformat(), "fx_rate": "1",
+    }

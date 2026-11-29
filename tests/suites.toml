@@ -29,9 +29,9 @@ tests = ["tests/test_payout_tax.py", "tests/test_payout_orders.py", "tests/test_
 dependents = ["reporting"]
 
 [suites.capital]
-description = "Portföljmodeller; handel och förvaltningsmotor återstår"
+description = "Portföljmodeller och fristående paper trading med pris- och likvidprov"
 status = "partial"
-tests = ["tests/test_portfolio_models.py"]
+tests = ["tests/test_portfolio_models.py", "tests/test_paper_portfolio_month.py"]
 dependents = []
 
 [suites.economy]
@@ -189,6 +189,10 @@ suites = ["pensions", "risk", "simulation"]
 [[rules]]
 paths = ["src/services/**"]
 suites = ["services", "insurance", "premiums", "insights", "data"]
+
+[[rules]]
+paths = ["src/services/paper_portfolio.py", "src/simulation/paper_portfolio_month.py", "scripts/simulation/run_paper_portfolio_month.py"]
+suites = ["capital"]
 
 [[rules]]
 paths = ["src/ai/**"]

@@ -14,8 +14,9 @@ regelstyrt. Kapitaldata ska lagras så BI (projekt 2) kan ta ut insikter ur den.
 minimal styrdokumentshierarki (SD-STYR-001 v0.1) och placeringsriktlinje
 (SD-KAP-001 v0.1). Antagande och giltighetsdag återstår. Fas 2c:s datamodell
 är byggd och testad lokalt; tabellerna är inte skapade i Lakebase.
-Marknadsdata och förvaltningslogik (2d/2e) samt analysgränssnittet återstår;
-ingen paper trading-funktion är aktiverad.
+En fristående syntetisk portföljmånad finns i demo som första del av 2d/2e.
+Historiska marknadsdata, fullständig limitkontroll, beståndskoppling och
+analysgränssnitt återstår.
 
 [Designstoppet för återstart](KAPITALFORVALTNING_DESIGNSTOPP.md) samlar
 förslaget för en egen handelssimulering, kapitalteamets morgonbevakning och
@@ -29,6 +30,31 @@ dokumenterade i databasschemat §§9d–9f. Separat startkassa, härledda saldon
 Lokala SQLite-tester samt kompilering av Postgres-DDL utan anslutning;
 ingen gateway, extern handelsplattform, seed eller Lakebase-körning ingår.
 Modellerna registreras automatiskt för befintligt `create_tables.py`, som inte körts.
+
+## Kör den fristående portföljmånaden
+
+Från reporoten med projektets Pythonmiljö:
+
+```powershell
+python scripts/simulation/run_paper_portfolio_month.py
+python scripts/simulation/run_paper_portfolio_month.py --approve <kontrollsumman-i-proposal> --operator <operatörs-id>
+```
+
+Granska ordergruppen, prisvillkoren och portföljen före affär i första körningen.
+Godkännandet jämförs med den återskapade ordergruppens kontrollsumma.
+Rapporten visar sedan dagligt nettotillgångsvärde, referensavkastning,
+reserverade belopp, kassafordringar, skulder och avslutskvittenser. Varje
+körning använder en ny SQLite-minnesdatabas. Operatörs-id i kommandot är
+kvittenstext för det lokala provet.
+
+Oktober 2026 spelas upp med deklarerade SEK-kurser för tre syntetiska
+instrument och 100 000 kr i syntetisk startfinansiering. I provet används
+en prisgräns på ±2 %, en handelskostnad på 0,10 % och två svenska bankdagar
+till avveckling. Förslagsdagen är vald för kontrollfallet. Fördelningen
+55/25/10/10 och kassagolvet på 5 % är simuleringsparametrar här.
+Provet saknar externa kassaflöden och beräknar nettoavkastning från
+start- och slutvärde. Fullständiga instrumentlimiter, stresstest och
+gränssnittet mot försäkringsjournalen hör till senare byggsteg.
 
 ## Beroenden
 

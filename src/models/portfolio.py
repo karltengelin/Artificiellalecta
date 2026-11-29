@@ -30,7 +30,8 @@ class Portfolio(Base):
         ),
         CheckConstraint("base_currency = 'SEK'", name="ck_portfolios_currency"),
         CheckConstraint(
-            "settlement_model = 'instant_simulated'", name="ck_portfolios_settlement"
+            "settlement_model IN ('instant_simulated', 'bank_days_simulated')",
+            name="ck_portfolios_settlement",
         ),
         CheckConstraint("opening_cash_sek >= 0", name="ck_portfolios_opening_cash"),
         CheckConstraint(

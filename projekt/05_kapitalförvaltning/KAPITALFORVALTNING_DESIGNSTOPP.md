@@ -61,12 +61,12 @@ villkoren igen när ett simulerat avslut ska bokas.
   dagsdata. Extern mäklarsimulering blir aktuell om ett senare uppdrag
   behöver testa en specifik mäklarintegration.
 
-Före införandet av fördröjd avveckling behöver datamodellen kompletteras så
-att öppna likvidfordringar, skulder och reserver syns korrekt. Den lokalt
-testade 2c-modellen utgår från atomisk avveckling. Behåll dess separata
-kvittenssteg och kontrollera att portföljvärderingen räknar värdepapper och
-likvid exakt en gång vid övergången.
-[Datamodellens avvecklingsval](DATAMODELL_BESLUTSFORSLAG.md#e-nav-reservationer-och-avveckling)
+Den första demokörningen prövar fördröjd avveckling med separata kvittenser
+för godkännande och utförande. Rapporten visar öppna likvidfordringar,
+skulder och reserver. Provet stämmer av att portföljvärderingen räknar
+värdepapper och likvid exakt en gång vid övergången.
+[Datamodellens ursprungliga avvecklingsval](DATAMODELL_BESLUTSFORSLAG.md#e-nav-reservationer-och-avveckling) ·
+[Körning av den fristående portföljmånaden](PROJEKTPLAN.md#kör-den-fristående-portföljmånaden)
 
 ## 3. Kapitalteamets arbete
 

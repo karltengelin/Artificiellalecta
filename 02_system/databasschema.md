@@ -970,7 +970,7 @@ ett ej antaget utkast. Modellerna ger inga handelsbehörigheter.
 | `mode` | VARCHAR(20) | NOT NULL, default och CHECK `paper` |
 | `scenario_type` | VARCHAR(20) | NOT NULL, default och CHECK `standalone` |
 | `base_currency` | VARCHAR(3) | NOT NULL, default och CHECK `SEK` |
-| `settlement_model` | VARCHAR(30) | NOT NULL, default och CHECK `instant_simulated` |
+| `settlement_model` | VARCHAR(30) | NOT NULL, default `instant_simulated`, CHECK tillåter också `bank_days_simulated` för det fristående demoprovet |
 | `starts_at` | TIMESTAMPTZ | NOT NULL, scenariots starttid |
 | `opening_cash_sek` | NUMERIC(18,2) | NOT NULL, ≥ 0, ingen standardinsättning |
 | `funding_basis` | JSONB | NOT NULL; källa, belopp, tid och mänskligt finansieringsbeslut |
@@ -990,13 +990,19 @@ bruttolikvid minus samtliga avslutskostnader. Endast `executed` räknas.
 Fri kassa drar dessutom av `max_cash_sek` för `approved` köp; fri säljbar kvantitet
 drar av `quantity` för `approved` sälj. Förslag reserverar inget. Avslag frigör
 reservationen; utförande ersätter den med faktisk effekt i en transaktion.
-Härledningen, reservationerna och saldokontrollen implementeras i ett senare steg.
+Den fristående portföljmånaden använder härledningen för andelar och kassa,
+samt kassareservation för godkända köp.
 
 NAV, aktuella saldon, avkastning och anskaffningsvärden lagras inte. Full §6-NAV
 kräver aktuella priser, kassa, säkra fordringar, skulder och upplupna kostnader;
 saknade komponenter är **ej beräknade**. `instant_simulated` betyder samtidig
-simulerad leverans av andelar och likvid; fonders verkliga avveckling och
-fördröjningsstress kräver senare utbyggnad. Godkända försäljningar är inte fri likvid.
+simulerad leverans av andelar och likvid. I demoprovet med
+`bank_days_simulated` ändras antal andelar vid avslut. Bruttobelopp efter
+kostnad vid sälj, respektive inklusive kostnad vid köp, redovisas som
+fordran respektive skuld till likviddagen. Likviddagen sparas som
+`execution_basis.settlement_date` i ISO-format. Köpskulder och
+köpreservationer minskar fri kassa. Försäljningslikvid ökar fri kassa
+först när den avvecklas.
 
 **Senare premieinsättningar:** separat planerad kassaflödesjournal med avstämda,
 mänskligt godkända batcher. Bara faktiskt betalda och tilldelade premieflöden,
@@ -1054,7 +1060,7 @@ människa måste godkänna även simulerade portföljändringar (harness §9.5).
 | `max_cash_sek`, `min_proceeds_sek` | NUMERIC(18,2) | Köp: bara `max_cash_sek`, > 0 inkl. kostnader; sälj: bara `min_proceeds_sek`, ≥ 0 efter kostnader |
 | `proposed_at`, `valid_until` | TIMESTAMPTZ | NOT NULL, `valid_until > proposed_at` |
 | `proposed_by`, `proposer_type`, `reason` | VARCHAR(100), VARCHAR(10), TEXT | NOT NULL, ej blank aktör/motivering; typ `human`/`agent` |
-| `run_reference`, `order_group_reference` | VARCHAR(100), VARCHAR(100) | NULL; gruppreferens ger inte gruppgodkännande |
+| `run_reference`, `order_group_reference` | VARCHAR(100), VARCHAR(100) | NULL; demoprovets gruppreferens länkar till det exakta underlagets kontrollsumma |
 | `proposal_hash` | VARCHAR(64) | NOT NULL, längd 64; exakt förslag, prisvillkor och versioner |
 | `proposal_price_basis`, `proposal_basis` | JSONB | NOT NULL; prisunderlag respektive versionsbundet kontroll-/beslutsunderlag |
 | `approved_at`, `approved_by`, `approval_role` | TIMESTAMPTZ, VARCHAR(100), VARCHAR(100) | Alla tillsammans med nedanstående godkännandefält; ej blank aktör/roll |

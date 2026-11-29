@@ -37,6 +37,7 @@ stöder `--help`, som visar användning utan databasanslutning eller AI-anrop.
 | Kategori | Skript | Syfte | Sidoeffekt/beroende |
 |---|---|---|---|
 | testing | [run_tests.py](../scripts/testing/run_tests.py) | Visa grupper eller välj tester efter område/Git-ändringar och beroenden | Planering som standard; `--run` kör lokala tester. `--postgres` tillåter isolerade databasprov enligt AGENTS §4.5. Otestade målområden markeras; se [teststrategin](teststrategi.md) |
+| simulation | [run_paper_portfolio_month.py](../scripts/simulation/run_paper_portfolio_month.py) | Granska och kör en syntetisk portföljmånad med regelstyrd rebalansering | En ny SQLite-minnesdatabas per körning. Utförande kräver den granskade kontrollsumman och operatörs-id. [Körning i projekt 5](../projekt/05_kapitalförvaltning/PROJEKTPLAN.md#kör-den-fristående-portföljmånaden) |
 | setup | [create_tables.py](../scripts/setup/create_tables.py) | Skapa tabeller som saknas | Skriver schema; uppgraderar inte befintliga tabeller |
 | setup | [grant_agent_role.py](../scripts/setup/grant_agent_role.py) | Ge ett agentteams databasroll exakt sina rättigheter (`harness.md` §5.1) | Torrkörning som standard (förkontroll, nuvarande rättigheter, SQL); `--apply` ändrar rättigheter – samordna enligt AGENTS.md §4.5. `--team forsakring` (standard), `aktuarie` eller `compliance`. Rollen skapas av operatören |
 | setup | [seed_base_amounts.py](../scripts/setup/seed_base_amounts.py) | Lägg in/uppdatera IBB 2023–2026 | Skriver årsparametrar; tabellen måste finnas |
