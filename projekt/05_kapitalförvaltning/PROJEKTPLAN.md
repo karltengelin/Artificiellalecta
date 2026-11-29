@@ -17,6 +17,10 @@ minimal styrdokumentshierarki (SD-STYR-001 v0.1) och placeringsriktlinje
 Marknadsdata och förvaltningslogik (2d/2e) samt analysgränssnittet återstår;
 ingen paper trading-funktion är aktiverad.
 
+[Designstoppet för återstart](KAPITALFORVALTNING_DESIGNSTOPP.md) samlar
+förslaget för en egen handelssimulering, kapitalteamets morgonbevakning och
+arbetsyta samt byggordningen fram till en avstämd försäkringsmånad.
+
 **Fas 2c, steg 1 och 2 klara 2026-10-24:** [Modellval A–F](DATAMODELL_BESLUTSFORSLAG.md)
 har tillämpats inom operatörens mandat att välja modell och fortsätta efter
 designstoppet. `Portfolio`, `PortfolioHolding` och `Trade` finns i `src/models/`,
