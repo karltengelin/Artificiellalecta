@@ -88,7 +88,7 @@ separata OK. Varje skript granskar `READ ONLY` som standard och skriver loggen t
 5. `pensioners.py --phase split` – Karin Sjöbergs delning, före novembers stängning.
 6. Tidigast 2026-12-01: `../paket_b_steg3/adopt_avk.py` och `../paket_b_steg3/close_month.py`.
 7. `pensioners.py --phase start`, `--phase inputs` och `--phase capital`.
-8. Tidigast 2027-01-01: `adopt_avk_december.py --rate <sats>`, där Karl bekräftar satsen (standard +0,002), och
+8. Tidigast 2027-01-01: `adopt_avk_december.py --rate 0.002` (satsen +0,20 % beslutad 2026-11-29, tillägg till B-057), och
    `../paket_b_steg3/close_month.py --month 2026-12-01`. Därefter bankfil, godkännande och kvitton på pensionssidan
    (steg 8).
 9. `verify.py` efter varje punkt, med `--replaced <loggen från punkt 4>` från och med punkt 4.

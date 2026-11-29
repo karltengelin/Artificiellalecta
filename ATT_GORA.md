@@ -58,7 +58,7 @@ till 2026-12-01 kl. 09.00 ("Novembers stängning i Lakebase"); den kör bara gra
   `--apply --backup backups/<mapp> --reviewed-checksum <summa>`.
 - [ ] **Kontrollen:** `python scripts/simulation/paket_b_steg3/verify.py --backup backups/<mapp> --expected none` (bara läsning; de väntade beloppen gäller det första ingående läget, som ersattes 2026-11-29). Därefter `paket_b_steg9/verify.py --replaced <körloggen>`, som ska visa 11 ärenden `payout_review`.
   Skriv in utfallet i `databasschema.md` §12 och designstoppet §7.
-- [ ] **AVK för december** behövs före decembers stängning (P1-PENSION-001 §13). Den är inte bestämd än.
+- [x] **AVK för december** *beslutad 2026-11-29* (tillägg till B-057): AVK-SIM-2026-03 med syntetisk +0,20 %, samma som november. Antas med `paket_b_steg9/adopt_avk_december.py --rate 0.002` tidigast 2027-01-01, efter backup och Karls OK (steg 9 punkt 8).
 
 Körordning och väntade värden: [rapporten](scripts/simulation/paket_b_steg3/RAPPORT.md).
 

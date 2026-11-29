@@ -63,6 +63,16 @@ Karls OK (”Logga tillägget”).
   2026-10-30. S-04 räknar sedan fram C och G. Deklarerade C och G i verifikationen används inte, så
   startläget kommer fortfarande ur S-04.
 
+**Tillägg 2026-11-29 (decembers AVK):** Karl bestämde satsen för decembers AVK i chatten (”Godkänn och
+logga”), och tillägget loggades efter Karls OK.
+
+- **Q5 punkt 6.** AVK-SIM-2026-03 är AVK-SIM-2026-02:s serie oförändrad plus december 2026 med en uttryckligen
+  syntetisk avkastning på **+0,20 %**, samma som november (S5). Grunden föreslås och antas genom A4 från
+  2026-12-01 med Karl som aktör, av `paket_b_steg9/adopt_avk_december.py --rate 0.002`. Det sker tidigast
+  2027-01-01, efter backup och Karls separata OK. AVK-SIM-2026-02 avslutas då 2026-11-30.
+- *Motivering:* kapitalförvaltningen levererar ingen verklig avkastning för 2026, och satsen påverkar inte
+  decembers månadsbelopp. Samma sats som november ger helår 2026 cirka +2,50 % i den syntetiska banan.
+
 ---
 
 ### B-056 | 2026-11-25 | Paket B steg 8: handläggarsidan Pensioner och utbetalningar
