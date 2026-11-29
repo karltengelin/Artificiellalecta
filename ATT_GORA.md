@@ -143,7 +143,15 @@ den sena premien 1 392,12 kr på INV-000003. CASE-000009 (okänd person) är st�
    avstämningskontot. Ingen fördelning mot en senare faktura och ingen återbetalning (den ingår inte i första
    versionen, PA5). Ärendet står kvar öppet tills återbetalning eller annan hantering finns.
 2. Från 2026-12-09: förfallobevakningen (fall 17) för SvenskIndustries resterande 15 362,24 kr på INV-000001, och
-   från 2026-12-15 för INV-000003 om den inte är betald. Kräver Karls OK, backup och verkligt datum.
+   från 2026-12-15 för INV-000003 om den inte är betald. Kräver Karls OK, backup och verkligt datum. Körs med
+   `period_2026_11/check_overdue.py` (punkt 3 nedan).
+3. **Period 2026-11 (novemberlönerna)**, byggd 2026-11-29 efter Karls val P1–P5 (”Ja, bygg så”), inte körd i Lakebase.
+   Körskripten ligger i `scripts/simulation/period_2026_11/` ([rapporten](scripts/simulation/period_2026_11/RAPPORT.md)).
+   Novembers premier och oktobers rester betalas i december och bokas i decembers stängning, tidigast 2027-01-01.
+   Varje punkt kräver Karls OK, backup och samordning:
+   - [ ] från 2026-12-08: filintag och fakturering;
+   - [ ] från 2026-12-09 och 2026-12-15: bevakningen;
+   - [ ] från 2026-12-16: bankdelen. SvenskIndustries betalar resterna efter påminnelsen, och påminnelserna stängs.
 
 Underlag: körskripten för perioden och kontrollerna ligger i `scripts/simulation/period_2026_10/`
 ([skriptkatalogen](02_system/skriptkatalog.md)). Körloggar, simulerade filer och facit ligger i huvudkatalogens
