@@ -74,7 +74,7 @@ Körordning och väntade värden: [rapporten](scripts/simulation/paket_b_steg3/R
 - [x] **B-053** *2026-11-23:* valen W1–W12 loggade efter Karls OK (designstoppet §5.5).
 - [x] **Merge av steg 5** *2026-11-23* efter Karls OK. Före mergen var `compare_main.py` identisk med main `f5188fd` i alla fyra lägen, och hela sviten var grön (B-052).
 - [x] **Migrationen i Lakebase** *2026-11-29* efter steg 4:s: backup `backups/20261129T102705Z`, torrkörning och `--apply` efter Karls OK. `verify.py --backup` 13 av 14 med samma avvikelse i radantalskontrollen.
-- [ ] **Bolagskapitalets startinsättning** (`register_company_capital`) behövs före den första stängningen med en månadsrätt (PB11). Karl bestämmer beloppet, helst efter aktuariens E_min (projekt 6, A8). *Provisoriskt (B-057 Q6):* `paket_b_steg9/pensioners.py --phase capital` efter novembers stängning.
+- [ ] **Bolagskapitalets startinsättning** (`register_company_capital`) behövs före den första stängningen med en månadsrätt (PB11). Karl bestämmer beloppet, helst efter aktuariens E_min (projekt 6, A8). *Provisoriskt (B-057 Q6):* `paket_b_steg9/pensioners.py --phase capital` efter novembers stängning. *Karl bekräftade 2026-11-30* beloppet enligt Q6, väntat 520 000 kr (24 × 21 664,63 kr). Granskningen räknar fram beloppet ur de beslutade planerna; `--apply` görs efter backup och Karls OK. E_min räknas före live, och kohorten född 1961–1962 kräver en ny insättning före januaris stängning.
 
 **Därefter, paket B steg 6** (skatt, konto, bankuppdrag och kvitton):
 
