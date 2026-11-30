@@ -1,8 +1,8 @@
 # Designstopp – A8: kapitalbuffert E_min och kvartalsbokslut per 2026-12-31
 
 > **ID:** P6-A8-001 | **Version:** 0.1 | **Datum:** 2026-11-30
-> **Status:** valen A8-1–A8-10 godkända av Karl i chatten 2026-11-30: ”Godkänn alla”. Inget är byggt och ingen
-> post är förd i beslutsloggen.
+> **Status:** valen A8-1–A8-10 godkända av Karl i chatten 2026-11-30: ”Godkänn alla”, loggade som **B-059** efter
+> ”Logga och bygg” samma dag. Bygget pågår på branchen.
 > **Uppdrag:** Karl 2026-11-30 (”Ja, ta A8”), efter att startinsättningen 520 000 kr enligt B-057 Q6 bekräftats.
 > **Utgångspunkt:** `main` vid `c2477f4`, arbetsbranch `claude/nasta-pa-tur-22aac7`.
 > **Underlag:** [PR-ITP1-028](../../01_domän/produktregler/PR-ITP1-028-garantifinansiering.md),

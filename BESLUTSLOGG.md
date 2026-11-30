@@ -8,6 +8,48 @@
 
 ## Beslut
 
+### B-059 | 2026-11-30 | A8: kapitalbuffert E_min och kvartalsbokslut per 2026-12-31
+
+**Beslut:** Operatören godkände valen A8-1–A8-10 i
+[P6-A8-001](projekt/06_avdelningsfunktioner/A8_BUFFERT_OCH_BOKSLUT_DESIGNSTOPP.md) i chatten
+2026-11-30: ”Godkänn alla”. Loggningen och byggstarten godkändes samma dag: ”Logga och bygg”.
+
+1. **Garantin på planen (A8-1, A8-2).** Journalutdraget värderar uttagsdelar med beslutad plan på
+   deras återstående plan. Det garanterade beloppet är `max(ceil_öre(ΣG_j), bindande golv)`, där golvet
+   gäller återstående rättigheter av de första 60 för livsvarig del. Betalningsskulden visas bredvid och
+   är inte FTA.
+2. **E_min (A8-3, A8-4).** PR-ITP1-028 tillämpas ordagrant per uttagsdel: stressvärdet på varje garantidels
+   historiska grund med dödsrisken × 0,80, 0 % ränta och full svans, minus delens kundkapital, plus
+   12 × nästa månads ΣM. E_min räknas på journalens stängda läge efter varje månad, första gången per
+   2026-11-30.
+3. **Bruten buffert (A8-5).** Ett bolagskonto under E_min ger ärendet `capital_buffer` och en varning.
+   Inga operationer stoppas automatiskt i v1.
+4. **Lagring och flöden (A8-6, A8-8).** Tabellen `actuarial_checks`, flödet `monthly_actuarial_check` med
+   aktuariens granskning och flödet `valuation_close` med grindarna G1 (låsning) och G2
+   (avsättningsunderlag utan konton).
+5. **Första basen (A8-7).** Per 2026-12-31 med journalen som källa och kontraktets känsligheter, utan
+   förändringsanalys. Den låsta basen är IB för 2027-03-31.
+6. **Avgränsning (A8-9, A8-10).** Rapportunderlaget till compliance väntar på M6. Agenten läser bara
+   aggregat. Migrationen och varje skarp körning kräver backup och operatörens OK.
+
+**Motivering:** B-057 Q6 satte in 520 000 kr utan stressgapet, kohorten född 1961–1962 behöver ett
+grundat belopp före januaris stängning, och SIM-V gäller från 2026-12-31. Pensionärerna i utbetalning
+värderas inte i dag, vilket både FTA och E_min kräver.
+
+**Övervägda alternativ:** Allt i en leverans. Golvet över hela livslängden i FTA. Spärr av nya planbeslut
+vid bruten buffert. En informativ brygga från 2026-10-31 för den första basen. M6 före A8.
+
+**Konsekvenser:**
+- Avsteget från PR-028 i B-057 Q6 upphör när den första granskade E_min finns.
+- Stängningens belopp är oförändrade; texten ”ej beräknat” om stressgapet ersätts.
+- En ny tabell i Lakebase efter backup och OK. Inga nya rättigheter utöver läsning av aggregat för
+  `agent_aktuarie`.
+
+**Bygger på** B-042, B-047, B-053 (W7) och B-057 Q6. **Preciserar** A1 §2 och §8 och aktuarieteamets
+plan §4.4.
+
+---
+
 ### B-058 | 2026-11-30 | Testurval inför integration: berörda grupper i stället för hela sviten
 
 **Beslut:** Operatören godkände i chatten 2026-11-30 i efterhand ändringen av testurvalet som
