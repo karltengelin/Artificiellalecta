@@ -42,6 +42,7 @@ from services.valuation_extract import (
     month_end,
 )
 from skills.calculation import fta_valuation as fv
+from skills.calculation import payout_plan as pp
 
 Purpose = Literal["base", "scenario"]
 #: Källfilerna vars innehåll ingår i kodversionen
@@ -52,6 +53,8 @@ CODE_FILES = (
     "services/valuation_extract.py",
     "services/capital_ledger.py",
     "services/ledger_extract.py",
+    "services/payout_valuation.py",
+    "skills/calculation/payout_plan.py",
     "services/valuation.py",
 )
 Source = Literal["reconstructed_s04", "ledger"]
@@ -161,15 +164,32 @@ def _tax(session: Session, valuation_date: date, tax: dict[str, Any]) -> tuple[D
     return rate, label
 
 
+def part_input(policy, part, valuation_date: date) -> fv.PartInput | None:
+    """En uttagsdel ur utdraget som motorns indata, eller None om planen saknar rättigheter efter dagen (A8)."""
+    schedule = pp.Schedule.from_plain(part.schedule)
+    try:
+        args = schedule.factor_arguments(valuation_date)
+    except pp.PlanError:
+        return None
+    g = sum((x.guarantee for x in policy.guarantee_parts if x.payout_part == part.part_number), Decimal(0))
+    return fv.PartInput(start=args["start"], payments=args["payments"], paused=tuple(args["paused"]), guarantee=g,
+                        amount=pp.ceil_cents(g) if part.planned else g, floor=part.floor,
+                        floor_rights=part.floor_rights, end=schedule.end_month)
+
+
 def policy_inputs(extract: ValuationExtract) -> list[fv.PolicyInput]:
     """Utdragets försäkringar som värderingens indata (födelse dag 1 eller 2, se S-04)."""
     out = []
     for p in extract.policies:
         year, month = (int(x) for x in p.birth_month.split("-"))
+        parts: tuple[fv.PartInput, ...] = ()
+        if p.payout_parts is not None:
+            parts = tuple(x for x in (part_input(p, part, extract.valuation_date) for part in p.payout_parts)
+                          if x is not None)
         out.append(fv.PolicyInput(
             policy_id=p.policy_id, birth=date(year, month, 1 if p.born_on_first else 2), state=p.state,
             plan_start=p.plan.start, guarantee=sum((g.guarantee for g in p.guarantee_parts), Decimal(0)),
-            capital=p.capital))
+            capital=p.capital, parts=parts, by_parts=p.payout_parts is not None))
     return out
 
 

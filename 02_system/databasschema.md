@@ -451,8 +451,9 @@ Ett delningsbeslut för en ej startad uttagsdel (PR-ITP1-024).
 Stängningen skapar den nya uttagsdelen med läget `not_started`, kapitalposterna `split` och garantidelarnas nya versioner.
 
 **Läses av:** `preview_payout_plan`, `get_payout_part`, månadsstängningen, premieunderlaget (premiemottagaren) och
-`ledger_premiums` (en ny premie på en del med beslutad plan får G_j direkt på planen). Ledger-utdraget redovisar en
-försäkring med planbaserad garanti som ej beräknad (`payout_plan`) tills A6 kan värdera planer.
+`ledger_premiums` (en ny premie på en del med beslutad plan får G_j direkt på planen). Ledger-utdraget värderar sedan
+A8 steg a (B-059 punkt 1) en försäkring med plan per uttagsdel på den plan som gäller månaden efter dagen
+(`services/payout_valuation.py`); skälet `payout_plan` för *ej beräknat* finns inte längre.
 
 ## 7e. Tabeller: `payout_amounts`, `pension_claims` och `pension_claim_fundings` – Beloppsbeslut, månadsrätt och bolagsstöd
 

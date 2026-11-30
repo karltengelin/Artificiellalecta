@@ -18,6 +18,17 @@ Ren beräkning utan databas. För försäkring i vid värderingsdatum t:
   pensionen. Kostnaden räknas upp med indexeringen per år, månadsvis: månad n efter värderingen
   får `(1 + i)^(n/12)`, så nivån 180 kr gäller vid värderingsdatumet.
 
+**Per uttagsdel (A8 steg a, B-059 punkt 1).** En försäkring med beslutad plan eller del i utbetalning
+värderas per del på delens återstående plan (`PartInput`): livsvarig eller tidsbegränsad med återstående
+rättigheter och pauser. Det garanterade beloppet är `ceil_öre(ΣG_j)` för beslutad plan (ΣG_j för en del
+på referensplanen), och ett bindande golv värderas för de återstående av de första 60 rättigheterna:
+
+    V_del = golv × a_V(de k första) + belopp × (a_V(hela) − a_V(de k första))
+
+Driftkostnaden räknas en gång per försäkring: uppskov fram till den första delens start och utbetalning
+därefter, livsvarigt om någon del är livsvarig och annars till den sista delens sista rätt. Pausmånader
+bär ingen driftkostnad i v1.
+
 Beloppen räknas i dubbel precision och lagras med sex decimaler (`AMOUNT`); öresavrundning görs
 först i rapporteringen. Med lagrade belopp gäller VÅ_i − U_i = C_i − FTA_i exakt, och därmed
 summakontrollen K10 på öret.
@@ -79,6 +90,20 @@ class ValuationModel:
 
 
 @dataclass(frozen=True)
+class PartInput:
+    """En uttagsdel på sin återstående plan efter värderingen (A8 steg a, B-059 punkt 1)."""
+
+    start: date  # första återstående rättighetsmånad
+    payments: int | None  # återstående rättigheter; None för livsvarig plan
+    paused: tuple[date, ...]  # pausmånader från start
+    guarantee: Decimal  # Σ_j G_j på planen
+    amount: Decimal  # garanterat månadsbelopp: ceil_öre(ΣG_j) för beslutad plan, annars ΣG_j
+    floor: Decimal | None = None  # bindande golv för livsvarig del (PR-ITP1-009)
+    floor_rights: int = 0  # återstående rättigheter som golvet binder
+    end: date | None = None  # sista rättens månad; None för livsvarig plan
+
+
+@dataclass(frozen=True)
 class PolicyInput:
     """En försäkring ur datautdraget: bara det värderingen behöver."""
 
@@ -88,6 +113,8 @@ class PolicyInput:
     plan_start: date
     guarantee: Decimal  # Σ_j G_ij, kronor per månad
     capital: Decimal  # C_i
+    parts: tuple[PartInput, ...] = ()  # uttagsdelarna när försäkringen värderas per del (A8)
+    by_parts: bool = False  # värderas per del; utan återstående rättigheter blir värdet noll
 
 
 @dataclass(frozen=True)
@@ -131,7 +158,7 @@ class _Factors:
     def annuity(self, birth: date, start: date) -> float:
         return aa.annuity_factor(self.model.mortality, birth, self.valuation, start, None, curve=self.model.curve)
 
-    def expenses(self, birth: date, start: date) -> float:
+    def expenses(self, birth: date, start: date, payments: int | None = None) -> float:
         e = self.model.expenses
         if not (e.deferred_per_year or e.payout_per_year):
             return 0.0
@@ -144,8 +171,29 @@ class _Factors:
                 self.model.mortality, birth, self.valuation, self.first, deferred, **common)
         if e.payout_per_year:
             value += e.payout_per_year / 12 * aa.annuity_factor(
-                self.model.mortality, birth, self.valuation, start, None, **common)
+                self.model.mortality, birth, self.valuation, start, payments, **common)
         return value
+
+    def parts(self, birth: date, parts: tuple[PartInput, ...]) -> tuple[float, float]:
+        """(garantins värde, driftkostnaden) för en försäkring som värderas per uttagsdel (A8)."""
+        if not parts:
+            return 0.0, 0.0
+        model, value = self.model, 0.0
+        for x in parts:
+            common = dict(paused=x.paused, curve=model.curve)
+            full = aa.annuity_factor(model.mortality, birth, self.valuation, x.start, x.payments, **common)
+            if x.floor is not None and x.floor_rights > 0 and x.floor > x.amount:
+                k = x.floor_rights if x.payments is None else min(x.floor_rights, x.payments)
+                head = aa.annuity_factor(model.mortality, birth, self.valuation, x.start, k, **common)
+                value += float(x.floor) * head + float(x.amount) * (full - head)
+            else:
+                value += float(x.amount) * full
+        start = min(x.start for x in parts)
+        if any(x.payments is None for x in parts):
+            payments = None
+        else:
+            payments = aa.months_between(start, max(x.end for x in parts)) + 1
+        return value, self.expenses(birth, start, payments)
 
 
 def value_policies(model: ValuationModel, valuation: date, policies: Iterable[PolicyInput]) -> list[PolicyValue]:
@@ -155,8 +203,13 @@ def value_policies(model: ValuationModel, valuation: date, policies: Iterable[Po
     for p in policies:
         if p.plan_start < factors.first:
             raise ValueError(f"{p.policy_id}: planens start ligger före första månaden efter värderingen")
-        a_v, k = factors(p.birth, p.plan_start)
-        guarantee_value = _amount(float(p.guarantee) * a_v)
+        if p.by_parts:
+            value, k = factors.parts(p.birth, p.parts)
+            a_v = value / float(p.guarantee) if p.guarantee else 0.0
+            guarantee_value = _amount(value)
+        else:
+            a_v, k = factors(p.birth, p.plan_start)
+            guarantee_value = _amount(float(p.guarantee) * a_v)
         expenses = _amount(k)
         fta = guarantee_value + expenses
         surplus, deficit = split(fta, p.capital)
@@ -239,7 +292,8 @@ def unexplained_status(unexplained: Decimal, fta: Decimal) -> str:
 
 
 __all__ = [
-    "AMOUNT", "ENGINE_VERSION", "UNEXPLAINED_THRESHOLD", "Expenses", "PolicyInput", "PolicyValue", "Totals",
+    "AMOUNT", "ENGINE_VERSION", "UNEXPLAINED_THRESHOLD", "Expenses", "PartInput", "PolicyInput", "PolicyValue",
+    "Totals",
     "ValuationModel", "by_segment", "k1_engine_check", "results_payload", "split", "totals",
     "unexplained_status", "value_policies",
 ]

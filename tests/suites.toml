@@ -18,7 +18,7 @@ dependents = ["services", "agents", "web", "insights", "data", "tooling"]
 description = "Pensionsplaner, garanti och kapitalavräkning; den operativa kapital- och garantijournalen med övergången från S-04, månadsstängningen, månadsrätten och dödsfallsavräkningen med arvsvinst (paket B steg 7) finns"
 status = "partial"
 # economy läggs till som beroende när den får tester; payments har bankuppdragen från steg 6
-tests = ["tests/test_capital_ledger.py", "tests/test_migration_capital_ledger.py", "tests/test_month_close.py", "tests/test_migration_month_close.py", "tests/test_payout_plan_calculation.py", "tests/test_payout_plans.py", "tests/test_migration_payout_plans.py", "tests/test_pension_claim_calculation.py", "tests/test_pension_claims.py", "tests/test_migration_pension_claims.py", "tests/test_death_reports.py", "tests/test_migration_death_reports.py", "tests/test_pension_desk.py", "tests/test_pension_population.py"]
+tests = ["tests/test_capital_ledger.py", "tests/test_migration_capital_ledger.py", "tests/test_month_close.py", "tests/test_migration_month_close.py", "tests/test_payout_plan_calculation.py", "tests/test_payout_plans.py", "tests/test_migration_payout_plans.py", "tests/test_pension_claim_calculation.py", "tests/test_pension_claims.py", "tests/test_migration_pension_claims.py", "tests/test_death_reports.py", "tests/test_migration_death_reports.py", "tests/test_pension_desk.py", "tests/test_pension_population.py", "tests/test_payout_valuation.py"]
 dependents = ["risk", "simulation", "reporting", "payments"]
 
 [suites.payments]
@@ -43,7 +43,7 @@ dependents = ["reporting"]
 [suites.risk]
 description = "Reserv, FTA, ALM och finansieringskontroller; beräkningsmotorn, datautdraget S-04 och FTA-värderingen med kontrollfallen finns"
 status = "partial"
-tests = ["tests/test_premium_month.py", "tests/test_actuarial_workspace.py", "tests/test_actuarial_annuity.py", "tests/test_capital_rollforward.py", "tests/test_valuation_extract.py", "tests/test_fta_valuation.py", "tests/test_valuation_runs.py", "tests/test_capital_ledger.py", "tests/test_month_close.py"]
+tests = ["tests/test_premium_month.py", "tests/test_actuarial_workspace.py", "tests/test_actuarial_annuity.py", "tests/test_capital_rollforward.py", "tests/test_valuation_extract.py", "tests/test_fta_valuation.py", "tests/test_valuation_runs.py", "tests/test_capital_ledger.py", "tests/test_month_close.py", "tests/test_payout_valuation.py"]
 dependents = ["reporting"]
 
 [suites.reporting]
@@ -184,7 +184,7 @@ paths = ["src/skills/calculation/actuarial_annuity.py", "src/skills/calculation/
 suites = ["risk"]
 
 [[rules]]
-paths = ["src/services/capital_ledger.py", "src/services/ledger_*.py", "src/services/month_close.py", "src/services/operations/capital_ledger.py", "src/services/operations/month_close.py", "src/utils/migration_capital_ledger.py", "src/utils/migration_month_close.py", "scripts/simulation/paket_b_*/**", "src/services/payout_plans.py", "src/services/operations/payout_plans.py", "src/skills/calculation/payout_plan.py", "src/utils/migration_payout_plans.py", "scripts/migrations/migrate_payout_plans.py", "src/services/pension_claims.py", "src/services/operations/pension_claims.py", "src/skills/calculation/pension_claim.py", "src/utils/migration_pension_claims.py", "scripts/migrations/migrate_pension_claims.py", "src/services/payout_orders.py", "src/services/operations/payout_orders.py", "src/skills/calculation/payout_tax.py", "src/utils/migration_payout_orders.py", "scripts/migrations/migrate_payout_orders.py", "src/models/death.py", "src/services/death_reports.py", "src/services/operations/death_reports.py", "src/utils/migration_death_reports.py", "scripts/migrations/migrate_death_reports.py"]
+paths = ["src/services/capital_ledger.py", "src/services/ledger_*.py", "src/services/payout_valuation.py", "src/services/month_close.py", "src/services/operations/capital_ledger.py", "src/services/operations/month_close.py", "src/utils/migration_capital_ledger.py", "src/utils/migration_month_close.py", "scripts/simulation/paket_b_*/**", "src/services/payout_plans.py", "src/services/operations/payout_plans.py", "src/skills/calculation/payout_plan.py", "src/utils/migration_payout_plans.py", "scripts/migrations/migrate_payout_plans.py", "src/services/pension_claims.py", "src/services/operations/pension_claims.py", "src/skills/calculation/pension_claim.py", "src/utils/migration_pension_claims.py", "scripts/migrations/migrate_pension_claims.py", "src/services/payout_orders.py", "src/services/operations/payout_orders.py", "src/skills/calculation/payout_tax.py", "src/utils/migration_payout_orders.py", "scripts/migrations/migrate_payout_orders.py", "src/models/death.py", "src/services/death_reports.py", "src/services/operations/death_reports.py", "src/utils/migration_death_reports.py", "scripts/migrations/migrate_death_reports.py"]
 suites = ["pensions", "risk", "simulation"]
 
 [[rules]]

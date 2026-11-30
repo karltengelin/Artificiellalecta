@@ -38,6 +38,13 @@ utbetalning.
 | Garanterad pension per garantidel och uttagsdel | Pågående deluttag med flera uttagsdelar (PR-024) tills paket B |
 | Kapitalvärdet av framtida driftskostnader | Betalningsskuld och obetalda månadsrätter (PR-020 steg 5) tills paket B |
 | Kapitalvärdet av avkastningsskatt på reserven | Dödsfall under månaden och slutavräkning (PR-010/027) tills paket B |
+
+*A8 steg a (B-059 punkt 1, 2026-11-30):* journalutdraget (`source = ledger`) värderar en försäkring med beslutad
+plan per uttagsdel på delens återstående plan: livsvarig eller tidsbegränsad med återstående rättigheter och
+pauser, beloppet `ceil_öre(ΣG_j)` och ett bindande golv (PR-009) för återstående av de första 60 rättigheterna.
+Garantidelarna räknas om värdebevarande till planen (PR-008). Driftkostnaden räknas en gång per försäkring;
+pausmånader bär ingen driftkostnad i v1. En del i utbetalning eller paus utan gällande plan, och en avslutad
+del, är fortsatt *ej beräknad*. S-04-utdraget är oförändrat.
 | Villkorad återbäring och underskott per försäkring | Optionsjustering för uttagsval (§12, M5) |
 | Kassaflödesprognos för garanterade utbetalningar | Flytt: stöds inte i produkten (försäkringsvillkor v2.0) |
 

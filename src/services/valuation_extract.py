@@ -34,7 +34,7 @@ from decimal import Decimal
 from itertools import pairwise
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_serializer
 from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session
 
@@ -68,9 +68,8 @@ NOT_CALCULATED = {
     "payout_paused": "Pausat uttag: pensionsbelopp och utbetalt kapital enligt PR-009 rekonstrueras inte i S-04",
     "terminated": "Avslutad försäkring med premier: slutavräkningen (PR-027) rekonstrueras inte i S-04",
     "negative": "Negativ premierad: återtag enligt PR-019 rekonstrueras inte i S-04",
-    #: Journalen (paket B steg 4): G_j räknad på en beslutad uttagsplan, inte på referensplanen
-    "payout_plan": "Beslutad uttagsplan: garantidelarna räknas på planen, inte på referensplanen – värderas när "
-                   "planen kan läsas i utdraget",
+    #: Journalen (A8 steg a): en del betalas ut eller är pausad utan en plan som gäller månaden efter dagen
+    "payout_without_plan": "Uttagsdel i utbetalning eller paus utan gällande plan månaden efter värderingsdagen",
 }
 #: Antal decimaler för garantidelar och faktorer i utdraget (hög precision, avrundas först i rapportering)
 PRECISION = Decimal("1e-10")
@@ -80,19 +79,46 @@ class ExtractError(ValueError):
     """Utdraget kan inte byggas, t.ex. saknad grund eller avkastning."""
 
 
+def _omit_none(data: dict, key: str) -> dict:
+    """A8:s fält per uttagsdel serialiseras bara när de finns. Utdrag utan dem har då samma innehåll och
+    kontrollsumma som före A8, både sparade S-04-utdrag och journalens ingående läge."""
+    if data.get(key) is None:
+        data.pop(key, None)
+    return data
+
+
 class GuaranteePart(BaseModel):
     premium_id: str = Field(description="Premieradens id: spåret per ursprunglig premie (PR-020)")
     period_month: date
     received_month: date
     premium: Decimal
     basis: str
-    factor: Decimal = Field(description="A_g vid mottagningsmånadens slut, referensplanen")
+    factor: Decimal = Field(description="A_g vid mottagningsmånadens slut, referensplanen; för en del med "
+                                        "beslutad plan A_g på planen vid värderingsdagen")
     guarantee: Decimal = Field(description="G_j, kronor per månad")
+    #: Uttagsdelens nummer när försäkringen värderas per del (A8, B-059); utelämnas annars
+    payout_part: int | None = None
+
+    @model_serializer(mode="wrap")
+    def _without_absent_part(self, handler):
+        return _omit_none(handler(self), "payout_part")
 
 
 class Plan(BaseModel):
-    kind: Literal["reference_lifelong"] = Field(description="Ej påbörjad: livsvarigt från 66-årsmånaden")
+    kind: Literal["reference_lifelong", "payout_parts"] = Field(
+        description="Ej påbörjad: livsvarigt från 66-årsmånaden; payout_parts: per uttagsdel (A8)")
     start: date
+
+
+class ExtractPayoutPart(BaseModel):
+    """En uttagsdel i en försäkring som värderas per del (A8 steg a, B-059 punkt 1)."""
+
+    part_number: int
+    planned: bool = Field(description="Beslutad plan; annars referensplanen livsvarigt från 66")
+    schedule: dict = Field(description="Planens kalender (`payout_plan.Schedule.plain`)")
+    floor: Decimal | None = Field(description="Bindande golv: senast beslutade M för livsvarig del")
+    floor_rights: int = Field(description="Återstående rättigheter efter värderingen som golvet binder")
+    capital: Decimal = Field(description="Kundkapitalet på delen")
 
 
 class CapitalFlows(BaseModel):
@@ -112,6 +138,12 @@ class ExtractPolicy(BaseModel):
     capital: Decimal
     flows: CapitalFlows
     source: str = SOURCE
+    #: Uttagsdelarna när försäkringen värderas per del (A8); utelämnas annars
+    payout_parts: list[ExtractPayoutPart] | None = None
+
+    @model_serializer(mode="wrap")
+    def _without_absent_parts(self, handler):
+        return _omit_none(handler(self), "payout_parts")
 
 
 class NotCalculated(BaseModel):
@@ -401,4 +433,5 @@ def _checks(session, valuation_date, out, not_calculated, totals, problems, guar
 
 
 def extract_checksum(extract: ValuationExtract) -> str:
+    """SHA-256 av utdragets kanoniska JSON (A8:s fält per uttagsdel bara när de finns, se `_omit_none`)."""
     return vb.checksum(extract.model_dump(mode="json", exclude={"checksum"}))

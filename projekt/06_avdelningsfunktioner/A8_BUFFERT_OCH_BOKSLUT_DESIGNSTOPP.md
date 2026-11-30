@@ -2,7 +2,8 @@
 
 > **ID:** P6-A8-001 | **Version:** 0.1 | **Datum:** 2026-11-30
 > **Status:** valen A8-1–A8-10 godkända av Karl i chatten 2026-11-30: ”Godkänn alla”, loggade som **B-059** efter
-> ”Logga och bygg” samma dag. Bygget pågår på branchen.
+> ”Logga och bygg” samma dag. **Steg (a)** – garantin på beslutad plan i journalutdraget – byggt 2026-11-30
+> (`services/payout_valuation.py`, `tests/test_payout_valuation.py`); steg (b) och (c) återstår.
 > **Uppdrag:** Karl 2026-11-30 (”Ja, ta A8”), efter att startinsättningen 520 000 kr enligt B-057 Q6 bekräftats.
 > **Utgångspunkt:** `main` vid `c2477f4`, arbetsbranch `claude/nasta-pa-tur-22aac7`.
 > **Underlag:** [PR-ITP1-028](../../01_domän/produktregler/PR-ITP1-028-garantifinansiering.md),
@@ -27,7 +28,7 @@
 |---|---|---|
 | Dödlighet, svans och annuitetsfaktor med livsvarig och tidsbegränsad plan och pauser | `skills/calculation/actuarial_annuity.py` | Ja. `MortalityBasis.scaled(0.80)` finns redan för PR-028:s stress, och svansens ankare räknas om från den lägre q100 |
 | FTA, VÅ och U per försäkring på SIM-V | `skills/calculation/fta_valuation.py`, `services/valuation.py` | Delvis: alla delar antas ha referensplanen livsvarigt från 66 |
-| Journalutdrag (`source="ledger"`) | `services/ledger_extract.py` | Delvis: delar med beslutad plan blir *ej beräknade* |
+| Journalutdrag (`source="ledger"`) | `services/ledger_extract.py` | Delvis: delar med beslutad plan blir *ej beräknade*. *Steg (a) byggt 2026-11-30: värderas per del* |
 | Kundkapital per uttagsdel, G_j per del och beslutade M | journalen, `payout_plans`, `payout_amounts` | Ja |
 | Likviditetsdelen 12 × ΣM och stressgapet ”ej beräknat” | `services/month_close.py`, `services/pension_claims.py` | Ersätts av A8:s resultat |
 | `run_valuation`, `lock_valuation`, värderingssidorna | tjänstelagret, `/team/aktuarie/varderingar` | Ja |
@@ -64,7 +65,7 @@
    operationer stoppas.
 7. **Idempotens.** Samma stängda läge och grunder ger samma kontrollsumma och ingen ny rad.
 8. **Basvärderingen** per 2026-12-31 värderar alla delar inklusive pensionärernas. K10 (VÅ − U = ΣC − FTA)
-   stämmer på öret, och inga delar är *ej beräknade* av skälet `payout_plan`.
+   stämmer på öret, och inga delar med plan är *ej beräknade* (skälet `payout_plan` togs bort i steg a).
 9. **Grindarna.** Utan G1 kan ingen bas låsas, och utan G2 finns inget godkänt avsättningsunderlag. Ändrat
    underlag efter granskningen kräver ny granskning.
 10. **Paket B och main.** Stängningens belopp är oförändrade. Bara texten om stressgapet ändras, och

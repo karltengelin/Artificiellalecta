@@ -302,7 +302,10 @@ def _scenario_model(model, q):
 def _cashflows(run, extract, model):
     by_year = defaultdict(lambda: {"guarantee_sek": 0.0, "expenses_sek": 0.0, "present_value_sek": 0.0})
     grouped = defaultdict(lambda: [0.0, 0])
-    for p in policy_inputs(extract):
+    # Försäkringar som värderas per uttagsdel (A8) ingår inte i prognosen ännu; avstämningen gäller resten
+    inputs = [p for p in policy_inputs(extract) if not p.by_parts]
+    left_out = len(extract.policies) - len(inputs)
+    for p in inputs:
         group = grouped[p.birth, p.plan_start]
         group[0] += float(p.guarantee)
         group[1] += 1
@@ -322,12 +325,14 @@ def _cashflows(run, extract, model):
                 break
     rows = [{"year": year, **{k: round(v, 2) for k, v in values.items()}} for year, values in sorted(by_year.items())]
     pv = sum(v["present_value_sek"] for v in by_year.values())
-    check = fv.totals(fv.value_policies(model, run.valuation_date, policy_inputs(extract)))
+    check = fv.totals(fv.value_policies(model, run.valuation_date, inputs))
     if abs(pv-float(check.fta)) > max(.01, len(extract.policies)*.000001):
         raise BlockedError("Kassaflödenas nuvärde stämmer inte av mot FTA; leveransen stoppas för granskning")
     return {"rows": rows, "projected_present_value_sek": round(pv, 2),
             "valuation_fta_sek": float(check.fta), "reconciliation_difference_sek": round(pv-float(check.fta), 2),
-            "limitations": ["Avser redan intjänad garanti och driftkostnader; inga nya premier eller återbäringsutbetalningar.",
+            "limitations": [*([f"{left_out} försäkringar med beslutad uttagsplan ingår inte i prognosen (A8 steg a)."]
+                              if left_out else []),
+                            "Avser redan intjänad garanti och driftkostnader; inga nya premier eller återbäringsutbetalningar.",
                              "Referensplanen är livsvarigt från 66. Ohanterade fall följer källkörningen."]}
 
 
