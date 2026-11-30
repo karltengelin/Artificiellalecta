@@ -24,6 +24,10 @@ beståndskoppling och analysgränssnitt återstår.
 förslaget för en egen handelssimulering, kapitalteamets morgonbevakning och
 arbetsyta samt byggordningen fram till en avstämd försäkringsmånad.
 
+[Paket D, föreslaget designstopp](KAPITALPAKET_DESIGNSTOPP.md), bryter ned
+det återstående arbetet i byggsteg med beslut, ansvar, gränssnitt för
+analytiker, agentmandat och verifieringsfall.
+
 **Fas 2c, steg 1 och 2 klara 2026-10-24:** [Modellval A–F](DATAMODELL_BESLUTSFORSLAG.md)
 har tillämpats inom operatörens mandat att välja modell och fortsätta efter
 designstoppet. `Portfolio`, `PortfolioHolding` och `Trade` finns i `src/models/`,

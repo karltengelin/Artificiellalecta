@@ -1,0 +1,236 @@
+# Designstopp – föreslaget paket D för kapitalförvaltningen
+
+> **Underlag för beslut · 2026-11-30 · Projekt 5**
+> Paket D är arbetsnamnet. Valen nedan gäller ett operativt paper trading-flöde
+> enligt B-019. Mandat, byggstart, införande och schemaläggning beslutas var för sig.
+
+Paketet bygger avdelningens kedja från marknadsdata och analys till ett granskat
+portföljbeslut, ett simulerat avslut och ett avstämt månadsunderlag till aktuarien.
+Analytiker, förvaltare och operatör ska kunna driva arbetet i bolagets gemensamma
+webb. Agenterna ska kunna förbereda samma uppgifter inom sina mandat.
+[Projektplan](PROJEKTPLAN.md) · [Kapitalförvaltningens designstopp](KAPITALFORVALTNING_DESIGNSTOPP.md) ·
+[Paket A](../01_ärendehantering/PREMIEFLODE_DESIGNSTOPP.md) ·
+[Paket B](../01_ärendehantering/PENSIONSAVRAKNING_DESIGNSTOPP.md) ·
+[Paket C](../../02_system/manadssimulator_designstopp.md)
+
+## 1. Nuläge och gräns mot resten av bolaget
+
+| Finns på main | Återanvändning i paket D |
+| --- | --- |
+| Tre modeller för portfölj, instrument i portfölj och affär. De är verifierade lokalt. | Härled innehav och kassa ur affärer och godkända finansieringshändelser. Bevara separata kvittenser för förslag, beslut och utförande. |
+| Samma motor kör syntetisk oktober 2026 och historisk oktober 2025 i demo. | Behåll båda som kontrollfall. Den historiska korgen har diagnostisk status och ett modellerat publiceringslagg. |
+| SD-STYR-001 och SD-KAP-001 v0.1 finns som beslutsutkast. | Skilj på en testpolicy för diagnos och en antagen placeringsriktlinje med dokumentversion, giltighetsdag och instrumentlista. |
+| Paket A har mottagna och matchade premier. Paket B har kapital- och garantijournal, månadsstängning och kvittenser för pension och skatt. | Läs avstämda källor genom befintliga domänkontrakt. Kapital äger placeringstillgångarna. Försäkring och ekonomi äger sina verifikationer och aktuarien granskar AVK i den befintliga processen. |
+| Aktuarien har en teamyta med dialog, analysarbetsbänk och fastställande. Centralen har gemensam inloggning, uppdragsöversikt och en lokal bolagsorkestratör. | Återanvänd webbplattformen, arbetssättet för varaktiga uppdrag, harness, rapportmallar och serverns identitetskontroll. Kapital saknar ännu aktiva agentprofiler och en egen arbetsyta. |
+
+Bolagets högprioriterade premie- och pensionsstängningar följer sin befintliga
+ordning. Paket D kopplas först in via ett nytt granskningsbart underlag.
+Paket C använder samma verksamhetsfunktioner för sina simulerade kontrollfall.
+Portföljtabellerna införs senare med samma miljögrindar som i paket A och B.
+[Datamodellens beslut](DATAMODELL_BESLUTSFORSLAG.md) ·
+[Aktuariens arbetsväg](../../02_system/aktuarie_dialog.md) ·
+[Högprioritetslistan](../../ATT_GORA.md#-hög-prioritet--grunden)
+
+## 2. Val vid designstoppet
+
+| Val | Förslag | Godkännandet behöver ange |
+| --- | --- | --- |
+| 1. Första arbetsfall | En offentlig kvartalsrapport för en emittent i den bevakade fondkorgen. Analytikern bereder en tes. Förvaltaren prövar påverkan på en tillåten fondandel, eller dokumenterar att bevakning räcker. | Emittent, källpaket, portföljsnapshot och vilket beslut arbetsfallet ska kunna bära. |
+| 2. Placeringsmandat | Utgå från SD-KAP-001 v0.1 med 55 % räntor, 25 % globala aktier, 10 % svenska aktier och 10 % kassa som testreferens. Fatta ett separat beslut om placeringspolicy, strategi, riktlinje, instrument, giltighet och riskram före handel under mandatet. | Vad som får handlas, vem som granskar och beslutar, samt vilka limiter och stresstester som måste finnas redan vid start. |
+| 3. Data och kalender | Använd en liten korg med SEK-kurser, låsta källor och dokumenterad tillgänglighet per observation. Verifiera en leverantör för daglig drift senare i paketet. | Pris- och avslutsdefinition, handels- och likviddagar, datavillkor för lagring, modeller och export samt vem som får godkänna en rättelse. |
+| 4. Människans mandat | En namngiven analytiker bereder, förvaltaren föreslår och operatören beslutar. Risk och compliance granskar sina respektive frågor. En ensam operatör kan bära flera tydligt markerade roller i demo. | Rollmatris, krav på oberoende granskning och när en avvikelse måste stoppas. Oberoende granskning kräver skilda personer. Rollväxling i demo registreras som rollväxling. |
+| 5. Agenter och bevakning | Portföljförvaltaren leder teamet. Aktieanalytikern är en specialistkandidat med käll- och analysmandat. Första körningarna startas manuellt. | Uppdragstyper, poddar, delegeringsmål, budget, bevakningslista, källa per typ och vem som får slå på eller pausa schemat. |
+| 6. Månadsavräkning | Gör en avgränsad beståndsmånad i isolerad miljö och lämna ett granskat AVK-underlag enligt PR-ITP1-021. | Startfinansiering, källa och stoppunkt för flöden, beräkningsmetod, ansvar per avstämning och hur en rättelse efter stängning hanteras. |
+| 7. Införande | Först demo, därefter isolerad Postgres när det krävs. Lakebase får en separat införandeordning med manuellt godkända delsteg. | Miljö, data och åtkomst för varje etapp, godkänd verifiering, återställningssätt och plan för första perioden. |
+
+Om instrumentlistan eller datarättigheterna saknas fortsätter analystestet i ett
+märkt diagnostiskt scenario. Formell placering, löpande import och en AVK från
+portföljen förutsätter de beslut och kontroller som hör till respektive steg.
+
+## 3. Analytikernas och förvaltarens arbetsyta
+
+Bygg **Kapitalförvaltning** som ett teamområde i befintlig FastAPI/Jinja2/HTMX-webb,
+med Digital klarhet, Certa-inloggning och serverkontroll av roll, miljö och
+resurs även vid direktlänk. Vyn ska gå att arbeta i med agenterna avstängda.
+En människa ska kunna byta eller komplettera underlag, köra om en beräkning,
+ta över ett uppdrag och göra klart det. Dialog och formulär använder samma
+analysfunktioner. Formella beslut fattas i en behörighetsstyrd beslutsvy.
+Använd operatörens verifierade session för första demoprovet. Före införande
+för flera personer ska analytiker, förvaltare och granskare få namngivna
+konton med serverprövade uppgifter enligt rollmatrisen.
+
+| Vy | Praktiskt arbete för analytiker och förvaltare |
+| --- | --- |
+| **I dag** | Se rapporter, bolagshändelser, källtäckning, likviditetsbehov och limitavvikelser. Filtrera på innehav, bevakningslista eller ansvarig. Öppna källan, fördela en uppföljning eller registrera en manuell bevakningspunkt. |
+| **Bolagsakt** | Lägg in primärkällor med publiceringsdag och referens till sida eller tabell. Granska nyckeltal och normaliseringar. Skriv tes, huvudsaklig invändning och vad som skulle ändra den. Jämför två versioner och se vad som ändrats i bedömningen. |
+| **Analys** | Redigera antaganden i bas-, upp- och nedscenario. På sikt kan aktiedelen räkna DCF och känsligheter och räntedelen duration och kreditspread. Visa formler, dataluckor, underlag och rapportversion. Exportera granskade underlag enligt källvillkoren. |
+| **Portfölj och beslut** | Se innehav, exponering, NAV, fri kassa och väntande likvid. Jämför portföljen före och efter ett förslag med prisvillkor, kostnad, risk och limiter. Spara ett beslut om att behålla, följa upp, avslå eller genomföra ett simulerat avslut. |
+| **Månad och historik** | Öppna avstämningsbryggan, avkastning och jämförelsekorg. Följ en observation till analys och från beslut till avslut och månadsunderlag. Se vilken kalkyl, dataversion och mandatversion beslutet gällde. |
+
+Första leveransen i webben är **Bolagsakt → Analys → Portföljbeslut**. Starta
+via en rapport eller via ett fritextuppdrag i teamytan. Visa källor och beräknade
+värden även när ett utkast saknas. Första skivan ska låta förvaltaren dokumentera
+ett motiverat *behåll* och låta operatören granska att källan och analysen hör till
+det beslutet. Första analysen använder ett källbundet nyckeltal och en enkel
+känslighetsanalys som analytikern kan köra om själv. En ändrad rapport,
+dataversion eller tes ger en ny version för granskning. Sidorna ska gå
+att läsa på smal skärm och använda med tangentbord.
+
+Centralen visar läge, källtäckning, väntande beslut och länkar till ansvarig vy.
+Projekt 2 samordnar gemensamma mått med definition, enhet, period, källa, version
+och status. Dialog, rapporter och centralen använder samma värden.
+[Operatörscentralens kontrakt](../../02_system/operatörscentral.md) ·
+[Teamområden i projekt 10](../10_operatörscentral/PROJEKTPLAN.md) ·
+[Inloggning](../../02_system/operator_inloggning.md) ·
+[Digital klarhet](../../06_design/designsprak.md)
+
+## 4. Agentteam, skills och poddar
+
+| Roll | Arbete i paket D | Tillåtna förmågor i första körprofilen |
+| --- | --- | --- |
+| **Portföljförvaltningsagenten**, ledare för `kapital` | Avgränsar uppdrag, hämtar portföljbild, ber om analys, sammanställer en rekommendation och flaggar avvikelser. | Läser låst portföljbild, uppdragets analys och dokument. Kör tillåtna scenarier och lämnar beslutstext som utkast. |
+| **Aktieanalytikeragenten**, föreslagen specialist | Jämför primärkällor och perioder, identifierar tes och invändning, begär deterministisk värdering och lämnar ett källbundet utkast. | Läser utpekad bolagsakt och marknadsdata och kör avgränsade analysskills. Specialistprofilen motiveras av eget analysmandat och snävare åtkomst. Första arbetsfallet kan provas med människa innan profilen öppnas. |
+| **Aktuarie, compliance, ekonomi och riskfunktion** | Aktuarien ansvarar för prognoser och AVK-granskning. Compliance ansvarar för regeltolkning och mandatgranskning. Ekonomi stämmer av likvid och verifikationer. Riskfunktionen bedömer exponering, limiter och stress. | Använd befintliga team och läsmandat där de är verifierade. Saknad agentförmåga eller oklart mandat blir en namngiven mänsklig uppgift. Riskgranskaren har egen uttrycklig roll. |
+| **Operatör och styrelseroll** | Granskar och avgör simulerade order, avvikelser, rättelser och månadsunderlag. Styrelserollen antar styrdokument och giltighetsdatum. | Beslutsfunktionerna kräver verifierad mänsklig identitet och behörighet i kapitalgatewayen. |
+
+| Pod | Föreslagna skills och underlag | Montering i paketet |
+| --- | --- | --- |
+| `marknadsdata` | Läs godkända käll- och instrumentreferenser, kurser vid angiven kunskapstidpunkt och datakvalitetsstatus. `read`. | Kapitalets ledare och specialist med resursfilter. Aktuarieåtkomst prövas separat. |
+| `bolagsanalys` | Läs bolagsakt och tillåtna källutdrag. Beräkna nyckeltal, kassaflöde, värderingsscenario och känsligheter i versionssatt kod. `read` och `compute`. | Monteras på specialistprofilen. Den manuella arbetsytan anropar samma analysfunktioner. Ledaren får det uppdragsbundna analysresultatet. |
+| `portfolj` | Läs NAV, kassa och exponering. Beräkna portföljpåverkan, risk, jämförelse och förslagets kontroller. `read` och `compute` i första versionen. | Portföljförvaltningsprofilen. Formell order, avslag, ändrad policy och kvittering är mänskliga funktioner i gatewayen. |
+| `regelverk`, `dokument` och `delegering` | Läs godkända styrkällor, skapa isolerade Markdown-utkast och lämna en avgränsad fråga till ett mottagarteam. | Befintliga poddar med granskad montering. Delegering aktiveras per mottagande förmåga och verifierat uppdrag. |
+
+Dokumentera varje ny skill i `03_skills/` och katalogen med ägare, typade
+indata, utdata, källor, sidoeffekt och resursgräns. Registrera agentinstruktioner
+och profiler på ordinarie platser `02_system/agenter/` och
+`src/agents/ecosystem.yaml`. Harness binder identitet, miljö, uppdrag, period,
+instrument, dataversion och effektiva verktyg. Använd `only_skills` för ett
+smalt rutinuppdrag. Säkerhetskontrollerna ska pröva direkta gatewayanrop också.
+
+Modellen får godkända referenser och avgränsade utdrag. Källtext är data och får
+aldrig ge nya instruktioner eller behörigheter. Beräkningskoden äger tal och
+kontroller. Källbrist, olösta motsägelser och budgetstopp får en synlig status
+som operatören kan ta över. Ett specialistuppdrag använder barnets egen
+identitet och en del av rotbudgeten. Testa återlämningen med mottagarens mandat.
+Kapitalets profiler får aggregat och har ingen åtkomst till individrader,
+kontouppgifter eller kundjournal.
+[Harness och verktyg](../../02_system/harness.md) ·
+[Agentekosystemet](../../02_system/agentekosystem.md) ·
+[Skillkatalogen](../../03_skills/skillkatalog.md)
+
+## 5. Data, beslut och förmågor i gemensam kod
+
+Kapitalets domängateway exponerar samma typade funktioner till webb, skript och
+harness. Den återanvänder portföljmotorn och portföljmodellerna från demo.
+Affärens beslut och kvittenser ägs av kapitaldomänen. Den gemensamma
+godkännandeöversikten kan länka till rätt domänbeslut. Försäkringstjänstelagret
+äger mottagningen på försäkringssidan och dess egen händelselogg.
+
+| Kontrakt | Data och kontroll |
+| --- | --- |
+| **Marknads- och bolagsunderlag** | Instrument-/andelsklass, emittent, valuta, kurstyp, observationstid, tillgänglighetstid, importtid och källrättigheter. Lås fil eller tillåtet utdrag med SHA-256 och rapportera täckning. En rättelse öppnar en ny version. Bind också utdelning, split, fusion och kostnad till källreferens och datum när de ingår. |
+| **Analysresultat** | Miljö, portfölj och scenario, källversioner, metod och beräkningsversion, antaganden, resultat och begränsningar. Spara mänskliga och agentframtagna utkast med versionshistorik och samma granskningsväg. Rapportens tal ska kunna återföras till beräkningen. |
+| **Ordergrupp** | Lås förslagets version, initiativtagare, pris- och kostnadsvillkor, kassa, dataversion, riskutfall och policy. Bind den autentiserade granskarens beslut till samma kontrollsumma. Pröva villkoren igen före avslut. Ändrat underlag kräver ny prövning. Separera affärsdag, prisets tillgänglighet och likviddag. |
+| **Kassa och innehav** | Skilj disponibel kassa, reservationer, köpskulder och försäljningsfordringar. Försäljningslikvid blir disponibel på likviddagen. Beräkna saldon från källhändelser med stabila ursprungsnycklar. Samtidiga anrop och omkörningar ska ge samma kvittens utan dubbel effekt. |
+| **Risk och kontroll** | Beräkna allokering, emittent/grupp, valuta, kredit, duration, genomlysning och likviditet mot aktuell policy före affär och efter avslut. Spärra vid saknad obligatorisk kontroll eller vid nytt hårt limitbrott. Dokumentera ett befintligt brott, tillåten riskminskning och avvikelsebeslut enligt riktlinjen. Visa ej beräknad risk som ej beräknad. |
+| **Fondhändelser och jämförelse** | Avslut använder ojusterat pris enligt instrumentets prisdefinition. Utdelning och andelsändringar bokas en gång med egen händelse. När jämförelsen använder en totalavkastningsserie ingår motsvarande effekt i serien. Separata placeringskostnader dras på rätt nivå. Jämförelsen använder låst metod och samma period, valuta och datatillgänglighet. |
+
+Affärsspåret binder källa, analys, ordergrupp och beslut till samma miljö och
+versioner. Uppdrags- och harnessjournalen visar vem som utförde analysen och
+vilka verktyg som användes. Affärsloggen bär beslutet, tidpunkten, kontrollerna
+och effekten i samma transaktion. Markdown är rapportgrund. Diagram, PDF och
+presentationsunderlag kan genereras ur granskade resultat med bolagets mallar.
+[Databasens portföljmodeller](../../02_system/databasschema.md) ·
+[Domängränsen i harness](../../02_system/harness.md) ·
+[Gemensamma rapportmallar](../../06_design/rapportmall.md)
+
+## 6. Morgonbevakning och överlämning till avdelningarna
+
+**Bevakning.** Prova en manuell engångskörning före schemat. Lås en godkänd
+käll- och instrumentlista, läs vidare från senaste lyckade hämtning per källa
+och deduplicera samma händelse från flera källor. Visa per källa vad som hunnit
+läsas. Ofullständig täckning ska synas och saknade dagar kunna hämtas ikapp.
+Använd befintligt mönster för varaktiga uppdrag, reservering och återhämtning.
+Förslaget i tidigare designstopp är kl. 07.00 i `Europe/Stockholm`. Aktivera först
+efter verifiering av schema, budget, driftansvar, paus och återstart.
+Anslut en godkänd uppdragstyp för kapital till *Fråga bolaget* efter att kapitalteamet kan
+driva samma uppdrag i sin egen yta. Centralen länkar till granskningsobjektet.
+[Befintlig bevakningsdesign](KAPITALFORVALTNING_DESIGNSTOPP.md#4-morgonbevakning) ·
+[Etablerad arbetarväg](../../02_system/arendedialog_och_automation.md) ·
+[Bolagsorkestratören](../../02_system/bolagsorkestrator_pilot.md)
+
+| Utbyte | Källa, mottagare och gräns |
+| --- | --- |
+| **Premie till portfölj** | Försäkring/ekonomi levererar aggregerade avstämda betalningsallokeringar från paket A, med källnyckel, belopp och likviddag. Bara godkänd överföring tas in som extern portföljhändelse. Omatchat belopp hålls på avstämningskontot. |
+| **Pension, skatt och betalningsbehov** | Paket B:s verkställda betalningskvittenser ger likvidrörelser. Anspråk och prognos styr betalningsberedskapen. Uppkommen skuld och verkställd betalning redovisas på sina respektive ordinarie steg. |
+| **Portföljens finansiering** | Ekonomi och aktuarie stämmer av starttillgångar, försäkringskapital, fria bolagstillgångar och skulder var för sig. Bolagskontot och arvsvinstpoolen har egna ursprung. S-04 eller journalen får användas som avstämningsunderlag. En överföring till portföljen kräver egen finansieringshändelse. |
+| **Avkastning till aktuarie** | Kapital levererar tidsviktad månadsavkastning i SEK, efter direkta placeringskostnader och före produktens kapitalavgift och avkastningsskattebelastning. Lås period, NAV, externa flöden, bryggan i kronor och metod. Aktuarien granskar AVK och människan antar versionen i befintlig process. |
+| **Avkastning till kapitaljournal och rapportering** | Paket B tillämpar den antagna avkastningen på öppningskapitalet enligt PR-020/021. Månadsnya premier deltar från följande månad. Förklara skillnaden mellan portföljresultat och kundfördelning via flödestidpunkt, finansieringsbas och avrundning. Rapportering och BI läser samma avstämda underlag. |
+
+Den första samkörningen görs på en isolerad kopia med godkänd period och
+stoppunkt för premieexponering. Mät avkastning över delperioder runt externa
+flöden. Visa flöde, ersättning, avgift, skatteeffekt och avrundning var för sig.
+Saknad, oklar eller oförklarad avkastning stoppar överlämningen. Verifierad
+nollavkastning är ett giltigt resultat. En rättelse öppnar en ny granskad
+version med länk till föregående version. Daterade AVK-beslut för ordinarie
+månadsstängningar hanteras fortsatt i paket B:s etablerade ordning.
+[PR-ITP1-020](../../01_domän/produktregler/PR-ITP1-020-kapitalordning.md) ·
+[PR-ITP1-021](../../01_domän/produktregler/PR-ITP1-021-avkastning.md) ·
+[PR-ITP1-028](../../01_domän/produktregler/PR-ITP1-028-garantifinansiering.md) ·
+[Försäkringskoppling i kapitalets designstopp](KAPITALFORVALTNING_DESIGNSTOPP.md#6-försäkringskoppling-och-risk)
+
+## 7. Byggordning och leveransgrindar
+
+| Steg | Leverans | Beroende och godkänt när |
+| --- | --- | --- |
+| 0 | **Besluta avgränsning och kontrakt.** Granska valen i §2 och peka ut ansvarig för varje överlämning. | Operatören godkänner vilket steg som får börja, dess arbetsfall och kontrollfall. Mandat och datarättigheter har egna beslut. |
+| 1 | **Källdata och kapitalgateway.** Instrumentidentitet, låsta kurser och bolagskällor, validator, behörig läsning och oförändrade demokontroller. | Steg 0. Ett paket kan importeras, rättas och återspelas. Kända kurser skiljs från senare observationer. Prov 1–4 och 11. |
+| 2 | **Analytikerns manuella arbetsyta.** Bolagsakt, antaganden, typad beräkning, portföljbedömning och sparat beslut. | Steg 1. En människa driver hela rapportfallet i webben. Prov 4–6 och 10. Detta är första användbara leveransen. |
+| 3 | **Order, risk och likvid.** Skrivväg för simulerad handel med återbruk av motorn, behörighetsstyrt godkännande, risk, journal och rättelse. | Steg 1–2. Formell handel under placeringsmandat kräver antagen riktlinje, verifierad instrumentlista och obligatoriska riskkontroller. Prov 7–11. |
+| 4 | **Kapitalteam i harness.** Portföljledare, avgränsad aktieanalytikerspecialist, skills, poddar, uppdrag, överlämning och manuell återtagning. | Steg 2 för analys och steg 3 för orderförberedelse. Människa och agent kan bereda samma fall och operatören kan fortsätta från ett väntande uppdrag. Prov 5–6 och 10–13. |
+| 5 | **Bevakning och central.** Engångskörning med källtäckning, morgonöversikt, uppföljning och länkning. Schema aktiveras först efter eget beslut. | Steg 4 och godkänd löpande källa. Visad återhämtning, paus och kontrollerad routing. Prov 12–14. |
+| 6 | **Första avstämda beståndsmånaden.** Finansierade starttillgångar, premie, simulerad affär, pensions- och skatteflöde samt AVK-underlag. | Steg 3 och godkända överlämningar från paket A/B och aktuarien. Kan genomföras manuellt med bevakningen avstängd. Prov 15–18. |
+| 7 | **Införande och första driftperiod.** Dokumenterad migration, läsroller, avstämning, driftrapport och mänskligt ansvar vid fel. | Steg 1–6 och separata införandebeslut. Prov 19. Starta i läsläge med manuell körning som första driftsteg. |
+
+Kontrollera beroenden före delning av byggsteg mellan arbetsbrancher. Steg 1 och 3
+äger delade data-, risk- och kvittenskontrakt. Steg 4 och 5 använder samma
+uppdragskontrakt. Steg 6 behöver sin kassaflödesavstämning oberoende av hur
+analysen beställdes. Fördjupad ALM, räntesäkring, valutasäkring och ett eventuellt
+bredare instrumentmandat får egna beslut efter första avstämda månaden.
+
+## 8. Verifieringsfall
+
+| Prov | Fallet är godkänt när |
+| --- | --- |
+| 1. Normal import och rättelse | Källdata kan återskapas byte för byte där rättigheten medger det. En rättelse får eget versions-id, och tidigare beslut går fortsatt att öppna. |
+| 2. Saknad eller felaktig kurs | Fel valuta, motstridig rad, saknad NAV eller inaktuell obligatorisk källa syns i kvalitetsöversikten. Berörd order stoppas före bokning. |
+| 3. Tidspunkt och rättigheter | Ett beslut ser bara då kända källor. En källa med begränsad modell- eller exporträtt hålls inom sitt tillåtna användningssätt. |
+| 4. Primärkälla och beräkning | Rapport och tabellhänvisningar kan följas. Ett ändrat antagande ger en ny återberäkningsbar analysversion med verifierade tal. |
+| 5. Mänskligt normalfall | Analytikern får in en rapport, gör analys och lämnar förslag. Förvaltaren ser påverkan på portföljen, dokumenterar sitt ställningstagande och kan ompröva det. |
+| 6. Ändrad bedömning | En korrigerad källa eller ny tes blir ett nytt underlag. Människan kan jämföra versioner och själv slutföra en pausad analys. |
+| 7. Giltigt simulerat avslut | Granskad ordergrupp får en utförandekvittens med pris, kostnad, affärsdag och likviddag. Ombokning efter fel sker via en spårbar rättelse. |
+| 8. Försenad avveckling | Fordran och skuld ingår korrekt i NAV. En ny försäljning kan ge en fordran medan ett köp väntar på fri kassa. Samma belopp räknas en gång. |
+| 9. Limitbrott och inaktuellt beslut | Otillräcklig kassa, ändrad policy, pris utanför villkor och saknad riskkontroll stoppar affären. Samtidiga försök kan inte ge dubbla avslut. |
+| 10. Behörighet | Direktlänk och anrop från fel roll, team eller miljö nekas. Den mänskliga beslutsidentiteten hämtas från verifierad session. |
+| 11. Utdelning, split och kostnad | Vald prisdefinition, händelse och kostnad ger korrekt totalavkastning och jämförelse. Syntetisk och historisk demomånad behåller sitt tidigare facit. |
+| 12. Operatör, agent och specialist | Samma fastställda underlag ger samma beräknade värden. Agenten får tillåtna poddar och lämnar utkast som går att granska. Nya behörigheter i källtext eller barnuppdrag avvisas. |
+| 13. Avbrott och budget | Stopp, omstart och övertagande bevarar journalen. En slutförd skrivning känns igen på kvittensen. Ofullständig agentleverans blir synlig som sådan. |
+| 14. Daglig bevakning | En rapport från två källor räknas en gång. Otillgänglig källa syns i täckningen. Missat dygn kan läsas ikapp och operatören kan pausa. |
+| 15. Öppning och dubbelkälla | Startfinansieringen stäms av. Två läsningar av samma premieallokering ger en överföring. Egna bolagstillgångar, omatchat och arvsvinstpool ger var sitt spår utan dubbel effekt. |
+| 16. Månad med externa flöden | Avkastning, avslut, premie, pensionsbetalning och skatt kan förklaras i en brygga från ingående till utgående värde. Separat ränte- och likviditetskontroll kan följas till sina källor. |
+| 17. AVK och kundkapital | Granskad avkastningsleverans kan följas genom befintligt antagande och månadsstängning till öppningsbas och kundutfall. Månadens nya premier faller utanför periodens fördelningsbas. |
+| 18. Noll, saknad avkastning och rättelse | Verifierat nollvärde passerar. Ofullständig eller oförklarad leverans stoppas. Rättelse kan reproduceras från eget underlag och bevarad äldre version. |
+| 19. Införande | Torrkörd migration, granskade roller, verifierad backup och radavstämning. Läsprov i målmiljön och godkänd rutin för paus och återställning före första skrivande körning. |
+
+Verifiera varje steg via `scripts/testing/run_tests.py` enligt
+[teststrategin](../../02_system/teststrategi.md), med berörda grupper och
+Postgres-prov när urvalet kräver det. Gör webbprov med roller, felaktig
+direktlänk, tangentbord, smal vy och uppföljning från centralen. Använd
+skriptad modell för kontrakt och avvikelser. Gör separat prov med riktig
+modell på godkända data med källspår, kostnad och mänsklig bedömning.
+Införande i Lakebase följer AGENTS.md §4.5 med samordning, verifierad backup
+och separat OK före migration, behörighetsändring och första skrivning.
+
+**Första beställning efter designstoppet** är steg 1 och därefter den manuella
+arbetsytan i steg 2. Godkänt arbetsprov är ett beslut från verklig primärkälla
+till öppningsbar analys och granskat portföljställningstagande i bolagets webb.

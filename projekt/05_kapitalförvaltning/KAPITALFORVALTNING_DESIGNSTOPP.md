@@ -181,6 +181,10 @@ bidraget till portföljen med en likvid placering.
 
 ## 7. Byggordning och godkännande
 
+[Paket D:s föreslagna designstopp](KAPITALPAKET_DESIGNSTOPP.md) bryter ned den
+övergripande ordningen nedan i byggsteg med verifieringsfall och beroenden
+mot övriga bolaget.
+
 | Steg | Leverans | Godkänt när |
 |---|---|---|
 | 0 | Policy- och strategiutkast, instrumentkrav, mandat och kontrakt för finansiering, priser och avkastning. | Operatören har valt testreferens och princip för avslut respektive likviddag. Aktuarie, ekonomi och kapital har ett granskningsbart gränssnitt för månadsunderlaget. |
