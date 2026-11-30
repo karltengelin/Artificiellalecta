@@ -37,6 +37,11 @@ Lokala SQLite-tester samt kompilering av Postgres-DDL utan anslutning;
 ingen gateway, extern handelsplattform, seed eller Lakebase-körning ingår.
 Modellerna registreras automatiskt för befintligt `create_tables.py`, som inte körts.
 
+## Paket D steg 0–1 – rapport från Atlas Copco
+
+Atlas Copco B är arbetsfallet för kapitalets lokala källarkiv och domäningång.
+[Arbetsfall, rättigheter, kontrollfall och körväg](KAPITALPAKET_STEG_0_1.md).
+
 ## Kör den fristående portföljmånaden
 
 Från reporoten med projektets Pythonmiljö:

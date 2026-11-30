@@ -1,0 +1,435 @@
+{
+  "format": "capital-sources-v1",
+  "case_id": "atlas-copco-q3-2026",
+  "scenario": "report-case-sek-diagnostic",
+  "portfolio": "paper-fund-basket",
+  "effective_at": "2026-10-21T20:00:00+02:00",
+  "sources": {
+    "atlas-share": {
+      "title": "Nasdaq Stockholm, Atlas Copco B, ISIN och handelsvaluta",
+      "reference": "https://view.news.eu.nasdaq.com/view?id=b109c3318e9108137a7040296d5a5ebb5&lang=en",
+      "available_at": "2025-03-24T00:00:00+01:00",
+      "rights_basis": "Egen faktanotering och länk för lokal mänsklig läsning. Inget källdokument i arkivet.",
+      "permitted": [
+        "human"
+      ],
+      "origin": "public_facts"
+    },
+    "fund-identity": {
+      "title": "AMF, ISIN för fondandelar",
+      "reference": "https://www.amf.se/spara-hos-amf/valj-amf/eget-fondsparande/starta-fondsparande-via-amf/inbetalningar/",
+      "available_at": "2024-11-04T00:00:00+01:00",
+      "rights_basis": "Egen faktanotering och länk för lokal mänsklig läsning. Inget källdokument i arkivet.",
+      "permitted": [
+        "human"
+      ],
+      "origin": "public_facts"
+    },
+    "atlas-q2": {
+      "title": "Atlas Copcos Q2-rapport 2026",
+      "reference": "https://www.atlascopcogroup.com/content/dam/brands/atlas-copco-group/cision/20260716-en-Q2_2026.pdf",
+      "available_at": "2026-07-16T11:00:00+02:00",
+      "rights_basis": "Egen faktanotering och länk för lokal mänsklig läsning. Inget källdokument i arkivet.",
+      "permitted": [
+        "human"
+      ],
+      "origin": "public_facts"
+    },
+    "atlas-q3": {
+      "title": "Atlas Copcos Q3-rapport 2026",
+      "reference": "https://www.atlascopcogroup.com/content/dam/brands/atlas-copco-group/cision/20261022-en-Q3_2026.pdf.coredownload.pdf",
+      "available_at": "2026-10-22T12:00:00+02:00",
+      "rights_basis": "Egen faktanotering och länk för lokal mänsklig läsning. Inget källdokument i arkivet.",
+      "permitted": [
+        "human"
+      ],
+      "origin": "public_facts"
+    },
+    "amf-h1": {
+      "title": "AMF Fonders halvårsredogörelse 2026, s. 18",
+      "reference": "https://www.amf.se/globalassets/pdf/rapporter/fonder/halvarsrapporter-2026/amf_fonder_halvarsredogorelse_2026.pdf#page=18",
+      "available_at": "2026-11-30T00:00:00+01:00",
+      "rights_basis": "Egen faktanotering och länk för lokal mänsklig läsning. Inget källdokument i arkivet.",
+      "permitted": [
+        "human"
+      ],
+      "origin": "public_facts"
+    },
+    "synthetic-market": {
+      "title": "Deklarerade testkurser och bolagshändelser",
+      "reference": "data/examples/capital_atlas_q3_2026.json",
+      "available_at": "2026-10-16T00:00:00+02:00",
+      "rights_basis": "Egna fiktiva kontrollvärden, fria att återspela.",
+      "permitted": [
+        "human",
+        "model",
+        "export"
+      ],
+      "origin": "synthetic"
+    },
+    "synthetic-opening": {
+      "title": "Syntetisk 55/25/10/10-portfölj från oktoberdemons ingång",
+      "reference": "src/simulation/paper_portfolio_month.py",
+      "available_at": "2026-10-21T18:30:00+02:00",
+      "rights_basis": "Egen fiktiv portfölj för fristående paper trading.",
+      "permitted": [
+        "human",
+        "model",
+        "export"
+      ],
+      "origin": "synthetic"
+    }
+  },
+  "instruments": {
+    "SE0017486897": {
+      "label": "Atlas Copco B (ATCO B)",
+      "issuer": "Atlas Copco AB",
+      "share_class": "B",
+      "currency": "SEK",
+      "price_kind": "unadjusted_close",
+      "source": "atlas-share"
+    },
+    "SE0000739187": {
+      "label": "AMF Räntefond Lång",
+      "issuer": "AMF Fonder AB",
+      "share_class": "SEK / SE0000739187",
+      "currency": "SEK",
+      "price_kind": "unadjusted_nav",
+      "source": "fund-identity"
+    },
+    "SE0000862278": {
+      "label": "AMF Aktiefond Global",
+      "issuer": "AMF Fonder AB",
+      "share_class": "SEK / SE0000862278",
+      "currency": "SEK",
+      "price_kind": "unadjusted_nav",
+      "source": "fund-identity"
+    },
+    "SE0000739195": {
+      "label": "AMF Aktiefond Sverige",
+      "issuer": "AMF Fonder AB",
+      "share_class": "SEK / SE0000739195",
+      "currency": "SEK",
+      "price_kind": "unadjusted_nav",
+      "source": "fund-identity"
+    },
+    "TEST-SIXPRX-SEK": {
+      "label": "Syntetisk svensk totalavkastningsjämförelse för SIXPRX-arbetsfallet",
+      "issuer": "Paket D diagnostik",
+      "share_class": "Totalavkastning i SEK",
+      "currency": "SEK",
+      "price_kind": "total_return_index",
+      "source": "synthetic-market"
+    }
+  },
+  "quotes": [
+    {
+      "source": "synthetic-market",
+      "observed_at": "2026-10-16T17:30:00+02:00",
+      "available_at": "2026-10-16T17:35:00+02:00",
+      "instrument": "SE0017486897",
+      "currency": "SEK",
+      "price_kind": "unadjusted_close",
+      "value": "180.00"
+    },
+    {
+      "source": "synthetic-market",
+      "observed_at": "2026-10-19T17:30:00+02:00",
+      "available_at": "2026-10-19T17:35:00+02:00",
+      "instrument": "SE0017486897",
+      "currency": "SEK",
+      "price_kind": "unadjusted_close",
+      "value": "178.00"
+    },
+    {
+      "source": "synthetic-market",
+      "observed_at": "2026-10-20T17:30:00+02:00",
+      "available_at": "2026-10-20T17:35:00+02:00",
+      "instrument": "SE0017486897",
+      "currency": "SEK",
+      "price_kind": "unadjusted_close",
+      "value": "180.00"
+    },
+    {
+      "source": "synthetic-market",
+      "observed_at": "2026-10-21T17:30:00+02:00",
+      "available_at": "2026-10-21T17:35:00+02:00",
+      "instrument": "SE0017486897",
+      "currency": "SEK",
+      "price_kind": "unadjusted_close",
+      "value": "182.00"
+    },
+    {
+      "source": "synthetic-market",
+      "observed_at": "2026-10-22T17:30:00+02:00",
+      "available_at": "2026-10-22T17:35:00+02:00",
+      "instrument": "SE0017486897",
+      "currency": "SEK",
+      "price_kind": "unadjusted_close",
+      "value": "187.00"
+    },
+    {
+      "source": "synthetic-market",
+      "observed_at": "2026-10-16T17:30:00+02:00",
+      "available_at": "2026-10-16T17:35:00+02:00",
+      "instrument": "TEST-SIXPRX-SEK",
+      "currency": "SEK",
+      "price_kind": "total_return_index",
+      "value": "100.00"
+    },
+    {
+      "source": "synthetic-market",
+      "observed_at": "2026-10-19T17:30:00+02:00",
+      "available_at": "2026-10-19T17:35:00+02:00",
+      "instrument": "TEST-SIXPRX-SEK",
+      "currency": "SEK",
+      "price_kind": "total_return_index",
+      "value": "100.20"
+    },
+    {
+      "source": "synthetic-market",
+      "observed_at": "2026-10-20T17:30:00+02:00",
+      "available_at": "2026-10-20T17:35:00+02:00",
+      "instrument": "TEST-SIXPRX-SEK",
+      "currency": "SEK",
+      "price_kind": "total_return_index",
+      "value": "100.70"
+    },
+    {
+      "source": "synthetic-market",
+      "observed_at": "2026-10-21T17:30:00+02:00",
+      "available_at": "2026-10-21T17:35:00+02:00",
+      "instrument": "TEST-SIXPRX-SEK",
+      "currency": "SEK",
+      "price_kind": "total_return_index",
+      "value": "101.00"
+    },
+    {
+      "source": "synthetic-market",
+      "observed_at": "2026-10-22T17:30:00+02:00",
+      "available_at": "2026-10-22T17:35:00+02:00",
+      "instrument": "TEST-SIXPRX-SEK",
+      "currency": "SEK",
+      "price_kind": "total_return_index",
+      "value": "101.50"
+    },
+    {
+      "source": "synthetic-market",
+      "observed_at": "2026-10-16T17:30:00+02:00",
+      "available_at": "2026-10-16T20:00:00+02:00",
+      "instrument": "SE0000739187",
+      "currency": "SEK",
+      "price_kind": "unadjusted_nav",
+      "value": "100.00"
+    },
+    {
+      "source": "synthetic-market",
+      "observed_at": "2026-10-19T17:30:00+02:00",
+      "available_at": "2026-10-19T20:00:00+02:00",
+      "instrument": "SE0000739187",
+      "currency": "SEK",
+      "price_kind": "unadjusted_nav",
+      "value": "100.00"
+    },
+    {
+      "source": "synthetic-market",
+      "observed_at": "2026-10-20T17:30:00+02:00",
+      "available_at": "2026-10-20T20:00:00+02:00",
+      "instrument": "SE0000739187",
+      "currency": "SEK",
+      "price_kind": "unadjusted_nav",
+      "value": "100.00"
+    },
+    {
+      "source": "synthetic-market",
+      "observed_at": "2026-10-21T17:30:00+02:00",
+      "available_at": "2026-10-21T20:00:00+02:00",
+      "instrument": "SE0000739187",
+      "currency": "SEK",
+      "price_kind": "unadjusted_nav",
+      "value": "100.00"
+    },
+    {
+      "source": "synthetic-market",
+      "observed_at": "2026-10-22T17:30:00+02:00",
+      "available_at": "2026-10-22T20:00:00+02:00",
+      "instrument": "SE0000739187",
+      "currency": "SEK",
+      "price_kind": "unadjusted_nav",
+      "value": "100.00"
+    },
+    {
+      "source": "synthetic-market",
+      "observed_at": "2026-10-16T17:30:00+02:00",
+      "available_at": "2026-10-16T20:00:00+02:00",
+      "instrument": "SE0000862278",
+      "currency": "SEK",
+      "price_kind": "unadjusted_nav",
+      "value": "100.00"
+    },
+    {
+      "source": "synthetic-market",
+      "observed_at": "2026-10-19T17:30:00+02:00",
+      "available_at": "2026-10-19T20:00:00+02:00",
+      "instrument": "SE0000862278",
+      "currency": "SEK",
+      "price_kind": "unadjusted_nav",
+      "value": "100.00"
+    },
+    {
+      "source": "synthetic-market",
+      "observed_at": "2026-10-20T17:30:00+02:00",
+      "available_at": "2026-10-20T20:00:00+02:00",
+      "instrument": "SE0000862278",
+      "currency": "SEK",
+      "price_kind": "unadjusted_nav",
+      "value": "100.00"
+    },
+    {
+      "source": "synthetic-market",
+      "observed_at": "2026-10-21T17:30:00+02:00",
+      "available_at": "2026-10-21T20:00:00+02:00",
+      "instrument": "SE0000862278",
+      "currency": "SEK",
+      "price_kind": "unadjusted_nav",
+      "value": "100.00"
+    },
+    {
+      "source": "synthetic-market",
+      "observed_at": "2026-10-22T17:30:00+02:00",
+      "available_at": "2026-10-22T20:00:00+02:00",
+      "instrument": "SE0000862278",
+      "currency": "SEK",
+      "price_kind": "unadjusted_nav",
+      "value": "100.00"
+    },
+    {
+      "source": "synthetic-market",
+      "observed_at": "2026-10-16T17:30:00+02:00",
+      "available_at": "2026-10-16T20:00:00+02:00",
+      "instrument": "SE0000739195",
+      "currency": "SEK",
+      "price_kind": "unadjusted_nav",
+      "value": "100.00"
+    },
+    {
+      "source": "synthetic-market",
+      "observed_at": "2026-10-19T17:30:00+02:00",
+      "available_at": "2026-10-19T20:00:00+02:00",
+      "instrument": "SE0000739195",
+      "currency": "SEK",
+      "price_kind": "unadjusted_nav",
+      "value": "100.00"
+    },
+    {
+      "source": "synthetic-market",
+      "observed_at": "2026-10-20T17:30:00+02:00",
+      "available_at": "2026-10-20T20:00:00+02:00",
+      "instrument": "SE0000739195",
+      "currency": "SEK",
+      "price_kind": "unadjusted_nav",
+      "value": "100.00"
+    },
+    {
+      "source": "synthetic-market",
+      "observed_at": "2026-10-21T17:30:00+02:00",
+      "available_at": "2026-10-21T20:00:00+02:00",
+      "instrument": "SE0000739195",
+      "currency": "SEK",
+      "price_kind": "unadjusted_nav",
+      "value": "100.00"
+    },
+    {
+      "source": "synthetic-market",
+      "observed_at": "2026-10-22T17:30:00+02:00",
+      "available_at": "2026-10-22T20:00:00+02:00",
+      "instrument": "SE0000739195",
+      "currency": "SEK",
+      "price_kind": "unadjusted_nav",
+      "value": "100.00"
+    }
+  ],
+  "reports": [
+    {
+      "source": "atlas-q2",
+      "observed_at": "2026-07-16T11:00:00+02:00",
+      "available_at": "2026-07-16T11:00:00+02:00",
+      "instrument": "SE0017486897",
+      "period_end": "2026-06-30",
+      "locator": "Rapportens sida 1, kvartalets nyckeltal och kortsiktiga utsikter.",
+      "outlook": "Kundaktiviteten väntas ligga kvar på nuvarande nivå.",
+      "tone_evidence": "Rapporten lyfter rekordorder och ökning i omsättning och resultat.",
+      "operating_profit_msek": "9249",
+      "prior_year_operating_profit_msek": "8493",
+      "operating_cash_flow_msek": "6758",
+      "prior_year_operating_cash_flow_msek": "6114",
+      "quarterly_eps_sek": "1.45"
+    },
+    {
+      "source": "atlas-q3",
+      "observed_at": "2026-10-22T12:00:00+02:00",
+      "available_at": "2026-10-22T12:00:00+02:00",
+      "instrument": "SE0017486897",
+      "period_end": "2026-09-30",
+      "locator": "S. 1 nyckeltal och utsikter, s. 2 Market development, s. 13 beräkning av operativt kassaflöde.",
+      "outlook": "Kundaktiviteten väntas ligga kvar på nuvarande nivå, samma bedömning som i juli.",
+      "tone_evidence": "Organiska order ökade 25 % från året före. Jämfört med föregående kvartal var den organiska ordervolymen i huvudsak oförändrad. Justerad rörelsemarginal var 21,3 % i båda årens tredje kvartal.",
+      "operating_profit_msek": "9950",
+      "prior_year_operating_profit_msek": "8546",
+      "operating_cash_flow_msek": "8728",
+      "prior_year_operating_cash_flow_msek": "7330",
+      "quarterly_eps_sek": "1.58"
+    }
+  ],
+  "exposures": [
+    {
+      "source": "amf-h1",
+      "observed_at": "2026-06-30T18:00:00+02:00",
+      "available_at": "2026-11-30T00:00:00+01:00",
+      "fund": "SE0000739195",
+      "instrument": "SE0017486897",
+      "weight": "0.0881",
+      "locator": "S. 18, fondinnehav per 2026-06-30, raden Atlas Copco B."
+    }
+  ],
+  "events": [
+    {
+      "source": "synthetic-market",
+      "observed_at": "2026-10-19T09:00:00+02:00",
+      "available_at": "2026-10-19T09:00:00+02:00",
+      "instrument": "SE0017486897",
+      "kind": "dividend",
+      "amount": "2.50"
+    }
+  ],
+  "event_coverage": [
+    {
+      "source": "synthetic-market",
+      "observed_at": "2026-10-21T17:30:00+02:00",
+      "available_at": "2026-10-21T17:35:00+02:00",
+      "instrument": "SE0017486897",
+      "starts_on": "2026-10-16",
+      "ends_on": "2026-10-21"
+    },
+    {
+      "source": "synthetic-market",
+      "observed_at": "2026-10-22T17:30:00+02:00",
+      "available_at": "2026-10-22T17:35:00+02:00",
+      "instrument": "SE0017486897",
+      "starts_on": "2026-10-16",
+      "ends_on": "2026-10-22"
+    }
+  ],
+  "snapshot": {
+    "source": "synthetic-opening",
+    "observed_at": "2026-10-21T18:30:00+02:00",
+    "available_at": "2026-10-21T20:00:00+02:00",
+    "nav_sek": "100000.00",
+    "cash_sek": "10000.00",
+    "fund_values_sek": {
+      "SE0000739187": "55000.00",
+      "SE0000862278": "25000.00",
+      "SE0000739195": "10000.00"
+    }
+  }
+}

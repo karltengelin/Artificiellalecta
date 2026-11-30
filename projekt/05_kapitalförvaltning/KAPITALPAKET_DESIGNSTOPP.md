@@ -281,6 +281,8 @@ månadsstängningar hanteras fortsatt i paket B:s etablerade ordning.
 
 ## 7. Byggordning och leveransgrindar
 
+[Genomfört steg 0–1 och körväg för Atlas Copco-fallet](KAPITALPAKET_STEG_0_1.md).
+
 | Steg | Leverans | Beroende och godkänt när |
 | --- | --- | --- |
 | 0 | **Besluta avgränsning och kontrakt.** Granska valen i §2 och peka ut ansvarig för varje överlämning. | Operatören godkänner vilket steg som får börja, dess arbetsfall och kontrollfall. Mandat och datarättigheter har egna beslut. |
