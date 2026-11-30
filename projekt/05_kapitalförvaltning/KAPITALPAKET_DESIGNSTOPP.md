@@ -35,7 +35,7 @@ Portföljtabellerna införs senare med samma miljögrindar som i paket A och B.
 
 | Val | Förslag | Godkännandet behöver ange |
 | --- | --- | --- |
-| 1. Första arbetsfall | En offentlig kvartalsrapport för en emittent i den bevakade fondkorgen. Analytikern bereder en tes. Förvaltaren prövar påverkan på en tillåten fondandel, eller dokumenterar att bevakning räcker. | Emittent, källpaket, portföljsnapshot och vilket beslut arbetsfallet ska kunna bära. |
+| 1. Första arbetsfall | En offentlig kvartalsrapport för en emittent i den bevakade fondkorgen. Analytikern jämför rapport och tidigare tes, uppdaterar antaganden och granskar värdering samt kurshistorik. Förvaltaren bedömer effekten på fondexponering och portfölj. | Emittent, källpaket, aktieslag, jämförelseindex, portföljsnapshot och vilket beslut arbetsfallet ska kunna bära. |
 | 2. Placeringsmandat | Utgå från SD-KAP-001 v0.1 med 55 % räntor, 25 % globala aktier, 10 % svenska aktier och 10 % kassa som testreferens. Fatta ett separat beslut om placeringspolicy, strategi, riktlinje, instrument, giltighet och riskram före handel under mandatet. | Vad som får handlas, vem som granskar och beslutar, samt vilka limiter och stresstester som måste finnas redan vid start. |
 | 3. Data och kalender | Använd en liten korg med SEK-kurser, låsta källor och dokumenterad tillgänglighet per observation. Verifiera en leverantör för daglig drift senare i paketet. | Pris- och avslutsdefinition, handels- och likviddagar, datavillkor för lagring, modeller och export samt vem som får godkänna en rättelse. |
 | 4. Människans mandat | En namngiven analytiker bereder, förvaltaren föreslår och operatören beslutar. Risk och compliance granskar sina respektive frågor. En ensam operatör kan bära flera tydligt markerade roller i demo. | Rollmatris, krav på oberoende granskning och när en avvikelse måste stoppas. Oberoende granskning kräver skilda personer. Rollväxling i demo registreras som rollväxling. |
@@ -62,19 +62,20 @@ konton med serverprövade uppgifter enligt rollmatrisen.
 | Vy | Praktiskt arbete för analytiker och förvaltare |
 | --- | --- |
 | **I dag** | Se rapporter, bolagshändelser, källtäckning, likviditetsbehov och limitavvikelser. Filtrera på innehav, bevakningslista eller ansvarig. Öppna källan, fördela en uppföljning eller registrera en manuell bevakningspunkt. |
-| **Bolagsakt** | Lägg in primärkällor med publiceringsdag och referens till sida eller tabell. Granska nyckeltal och normaliseringar. Skriv tes, huvudsaklig invändning och vad som skulle ändra den. Jämför två versioner och se vad som ändrats i bedömningen. |
-| **Analys** | Redigera antaganden i bas-, upp- och nedscenario. På sikt kan aktiedelen räkna DCF och känsligheter och räntedelen duration och kreditspread. Visa formler, dataluckor, underlag och rapportversion. Exportera granskade underlag enligt källvillkoren. |
-| **Portfölj och beslut** | Se innehav, exponering, NAV, fri kassa och väntande likvid. Jämför portföljen före och efter ett förslag med prisvillkor, kostnad, risk och limiter. Spara ett beslut om att behålla, följa upp, avslå eller genomföra ett simulerat avslut. |
+| **Bolagsakt** | Lägg in primärkällor med publiceringstid och referens till sida eller tabell. Jämför guidning, riskspråk och nyckeltal mellan rapporter. Skriv tes, huvudsaklig invändning och vad som skulle ändra den. |
+| **Analys** | Jämför utfall med tidigare prognos och godkända jämförelser. Se P/E, historisk totalavkastning och underlag för varje tal. Redigera bas- och nedscenario, kör om och jämför versioner. DCF, känsligheter, duration och kreditspread byggs ut efter underlag och mandat. |
+| **Portfölj och beslut** | Se innehav, indirekt exponering, NAV, fri kassa och väntande likvid. Jämför att behålla, bevaka eller ändra en tillåten exponering. Visa storlek, kostnad, risk och limiter före och efter. Spara beslut och uppföljning. |
 | **Månad och historik** | Öppna avstämningsbryggan, avkastning och jämförelsekorg. Följ en observation till analys och från beslut till avslut och månadsunderlag. Se vilken kalkyl, dataversion och mandatversion beslutet gällde. |
 
 Första leveransen i webben är **Bolagsakt → Analys → Portföljbeslut**. Starta
 via en rapport eller via ett fritextuppdrag i teamytan. Visa källor och beräknade
 värden även när ett utkast saknas. Första skivan ska låta förvaltaren dokumentera
 ett motiverat *behåll* och låta operatören granska att källan och analysen hör till
-det beslutet. Första analysen använder ett källbundet nyckeltal och en enkel
-känslighetsanalys som analytikern kan köra om själv. En ändrad rapport,
-dataversion eller tes ger en ny version för granskning. Sidorna ska gå
-att läsa på smal skärm och använda med tangentbord.
+det beslutet. Första analysen omfattar en jämförelse av rapportton och
+guidning, ett stämt resultatmått och ett kassaflödesmått, en daterad
+P/E-beräkning, historisk totalavkastning och ett enkelt bas- och
+nedscenario. En ändrad rapport, dataversion eller tes ger en ny version för
+granskning. Sidorna ska gå att läsa på smal skärm och använda med tangentbord.
 
 Centralen visar läge, källtäckning, väntande beslut och länkar till ansvarig vy.
 Projekt 2 samordnar gemensamma mått med definition, enhet, period, källa, version
@@ -84,20 +85,83 @@ och status. Dialog, rapporter och centralen använder samma värden.
 [Inloggning](../../02_system/operator_inloggning.md) ·
 [Digital klarhet](../../06_design/designsprak.md)
 
+### Aktieanalytikerns analysarbete
+
+Analytikern äger bolagstesen, prognosen och dess motbevis. En ny rapport
+ska mynna ut i en förklaring av vad som förändrats, vilka antaganden som ska
+justeras, vad kursen tycks förutsätta och vad som skulle få analytikern att
+ändra uppfattning. Bevara prognosen som fanns före rapportsläppet så att
+uppföljningen kan skilja ny information från efterhandsbedömning.
+[CFA Institute om aktieanalytikerns arbete](https://www.cfainstitute.org/programs/cfa-program/candidate-resources/practical-skills-modules/analyst-skills)
+
+| Analysområde | Vad analytikern prövar |
+| --- | --- |
+| **Affär och bransch** | Hur bolaget tjänar pengar per segment och kundgrupp. Följ volym, pris, mix, orderbok, konkurrens, prissättningskraft och konjunktur. Jämför sektorns viktigaste drivare med konkurrenternas rapporter. Bedöm även ledningens kapitalallokering, incitament och hållbarhetsrisker som kan påverka kassaflödet. |
+| **Resultat, balans och kassa** | Stäm av rapporterat och justerat resultat mot noter. Undersök vilka justeringar som återkommer, hur vinsten blir kassa, rörelsekapital, investeringar, nettoskuld och refinansiering. Följ kapitalavkastning, utdelning, återköp och större förvärv. |
+| **Ledningens kommunikation** | Jämför vd-ord, utsikter, riskavsnitt och rapportpresentation med tidigare perioder. Håll förberedda uttalanden och frågor och svar isär. Markera en konkret förändring, källställe och motbild i siffrorna. Bedöm om budskapet pekar på en ändrad prognos, en ny osäkerhet eller en fråga att följa upp. |
+| **Prognos och värdering** | Bygg bas-, upp- och nedscenario kring bolagets drivare. Ange prisdatum, aktieslag, vinstdefinition och period för P/E. Håll de senaste tolv månadernas faktiska vinst skild från kommande tolv månaders prognos. Vid negativ eller nära noll vinst visas P/E som olämpligt. Välj relevanta jämförelsebolag och komplettera vid behov med EV/EBIT, kassaflödesmått eller diskonterade kassaflöden. |
+| **Marknadens förväntningar och historik** | Jämför utfall med den egna frysta prognosen och, där rättigheter och tidsstämpel medger det, marknadskonsensus. Mät historisk totalavkastning med utdelning och split korrekt hanterade. Visa period, valuta, jämförelseindex och kursfall från tidigare topp. Skilj på en stark rapport och en positiv överraskning relativt prissättningen. |
+| **Andra källor och uppföljning** | Följ konkurrenter, leverantörer, kunder och offentlig branschstatistik. Pröva alternativa data som platsannonser eller leveransstatistik först när källrätt, täckning och samband med affärsdrivaren går att förklara. Ange en händelse eller nivå att bevaka och ett datum för omprövning. |
+
+Tonalitet sparas som en källbunden observation med belägg, jämförelsepunkt
+och osäkerhet. Generella eller engelskspråkiga ordlistor kräver validering
+för svenska finansrapporter. En människa bedömer om signalen är väsentlig.
+[Forskning om finansiellt språk](https://doi.org/10.1111/j.1540-6261.2010.01625.x) ·
+[Forskning om rapportkonferenser](https://www.nber.org/papers/w20991)
+
+[CFA Institute om bolagsanalys](https://www.cfainstitute.org/insights/professional-learning/refresher-readings/2026/company-analysis-past-and-present) ·
+[CFA Institute om prognoser](https://www.cfainstitute.org/insights/professional-learning/refresher-readings/2026/company-analysis-forecasting) ·
+[CFA Institute om värderingsmultiplar](https://www.cfainstitute.org/insights/professional-learning/refresher-readings/2026/market-based-valuation-price-enterprise-value-multiples) ·
+[ESMA om alternativa nyckeltal](https://www.esma.europa.eu/issuer-disclosure/financial-reporting) ·
+[S&P DJI:s metod för totalavkastning](https://www.spglobal.com/spdji/en/methodology/article/index-mathematics-methodology/) ·
+[BlackRocks exempel på alternativa data](https://www.blackrock.com/uk/professionals/solutions/alt-data-for-systematic-investing)
+
+### Portföljförvaltarens beslut och uppföljning
+
+Förvaltaren äger portföljens sammansättning, riskbudget och uppföljning.
+Utgå från pensionsåtaganden, betalningsberedskap, jämförelseportfölj och
+placeringsmandat. Pröva varje tes mot den exponering bolaget redan har,
+även genom flera fonder. Jämför att behålla, bevaka, omvikta eller använda
+ett annat tillåtet instrument. Redovisa storlek, likviditet, valuta,
+koncentration, kostnad och nedsida före och efter. Ett bra underbyggt
+bolagscase kan landa i ett motiverat beslut att behålla exponeringen.
+
+Överlämningen från analytiker till förvaltare bär tesversion, prognos,
+värderingsintervall, osäkerhet och vad som ska följas upp. Förvaltaren
+sparar sitt ställningstagande och förklarar efter perioden vad som bidrog
+till resultatet relativt jämförelsen. Börja med allokering och instrument
+och särredovisa valuta och kostnader när underlaget medger det. Stäm av
+bidragen mot totalen och visa en eventuell rest.
+[CFA Institute om portföljplanering](https://www.cfainstitute.org/insights/professional-learning/refresher-readings/2026/basics-of-portfolio-planning-and-construction) ·
+[CFA Institute om avkastningsattribution](https://rpc.cfainstitute.org/research/reports/2026/guide-return-attribution-reporting)
+
+### Möjligt rapportprov – Atlas Copco, tredje kvartalet 2026
+
+Rapporten visar att organiska order ökade 25 % från samma kvartal året innan,
+medan organisk ordervolym var i stort sett oförändrad från föregående
+kvartal. Justerad rörelsemarginal var 21,3 % i båda årens tredje kvartal.
+Provet är att skilja jämförelseperioderna åt, undersöka vilka segment som
+driver förändringen och pröva om oförändrade utsikter ger skäl att ändra
+prognosen. Frys tidigare rapport, rätt aktieslag, godkänd kursserie och
+jämförelseindex för värderings- och avkastningsdelen. Förvaltaren behöver en
+daterad genomlysning innan bolagets portföljpåverkan kan bedömas.
+[Atlas Copcos kvartalsrapport](https://www.atlascopcogroup.com/en/media/press-releases/2026/2026-q3) ·
+[Rapport, presentation och rapportsamtal](https://www.atlascopcogroup.com/en/investors/reports-and-presentations.html)
+
 ## 4. Agentteam, skills och poddar
 
 | Roll | Arbete i paket D | Tillåtna förmågor i första körprofilen |
 | --- | --- | --- |
-| **Portföljförvaltningsagenten**, ledare för `kapital` | Avgränsar uppdrag, hämtar portföljbild, ber om analys, sammanställer en rekommendation och flaggar avvikelser. | Läser låst portföljbild, uppdragets analys och dokument. Kör tillåtna scenarier och lämnar beslutstext som utkast. |
-| **Aktieanalytikeragenten**, föreslagen specialist | Jämför primärkällor och perioder, identifierar tes och invändning, begär deterministisk värdering och lämnar ett källbundet utkast. | Läser utpekad bolagsakt och marknadsdata och kör avgränsade analysskills. Specialistprofilen motiveras av eget analysmandat och snävare åtkomst. Första arbetsfallet kan provas med människa innan profilen öppnas. |
+| **Portföljförvaltningsagenten**, ledare för `kapital` | Samordnar analysuppdrag och prövar bolagsteser mot helportföljen. Jämför att behålla, bevaka eller ändra exponering och föreslår storlek, kontroller och uppföljning. | Läser låst portföljbild, uppdragets analys och dokument. Kör tillåtna scenarier och lämnar beslutstext som utkast. |
+| **Aktieanalytikeragenten**, föreslagen specialist | Jämför primärkällor, periodsiffror och språk. Förklarar prognosavvikelser, begär deterministisk värdering, prövar motbevis och lämnar tes samt bevakningspunkter. | Läser utpekad bolagsakt och marknadsdata och kör avgränsade analysskills. Specialistprofilen motiveras av eget analysmandat och snävare åtkomst. Första arbetsfallet kan provas med människa innan profilen öppnas. |
 | **Aktuarie, compliance, ekonomi och riskfunktion** | Aktuarien ansvarar för prognoser och AVK-granskning. Compliance ansvarar för regeltolkning och mandatgranskning. Ekonomi stämmer av likvid och verifikationer. Riskfunktionen bedömer exponering, limiter och stress. | Använd befintliga team och läsmandat där de är verifierade. Saknad agentförmåga eller oklart mandat blir en namngiven mänsklig uppgift. Riskgranskaren har egen uttrycklig roll. |
 | **Operatör och styrelseroll** | Granskar och avgör simulerade order, avvikelser, rättelser och månadsunderlag. Styrelserollen antar styrdokument och giltighetsdatum. | Beslutsfunktionerna kräver verifierad mänsklig identitet och behörighet i kapitalgatewayen. |
 
 | Pod | Föreslagna skills och underlag | Montering i paketet |
 | --- | --- | --- |
-| `marknadsdata` | Läs godkända käll- och instrumentreferenser, kurser vid angiven kunskapstidpunkt och datakvalitetsstatus. `read`. | Kapitalets ledare och specialist med resursfilter. Aktuarieåtkomst prövas separat. |
-| `bolagsanalys` | Läs bolagsakt och tillåtna källutdrag. Beräkna nyckeltal, kassaflöde, värderingsscenario och känsligheter i versionssatt kod. `read` och `compute`. | Monteras på specialistprofilen. Den manuella arbetsytan anropar samma analysfunktioner. Ledaren får det uppdragsbundna analysresultatet. |
-| `portfolj` | Läs NAV, kassa och exponering. Beräkna portföljpåverkan, risk, jämförelse och förslagets kontroller. `read` och `compute` i första versionen. | Portföljförvaltningsprofilen. Formell order, avslag, ändrad policy och kvittering är mänskliga funktioner i gatewayen. |
+| `marknadsdata` | Läs godkända käll- och instrumentreferenser, kurser, bolagshändelser, jämförelseserier och datakvalitetsstatus vid angiven kunskapstidpunkt. `read`. | Kapitalets ledare och specialist med resursfilter. Aktuarieåtkomst prövas separat. |
+| `bolagsanalys` | Läs och jämför versionsbundna rapportutdrag. Beräkna nyckeltal, resultatbryggor, P/E, totalavkastning och scenarier i versionssatt kod. Källbunden tonalitet får en mänsklig granskningspunkt. `read` och `compute`. | Monteras på specialistprofilen. Den manuella arbetsytan anropar samma analysfunktioner. Ledaren får det uppdragsbundna analysresultatet. |
+| `portfolj` | Läs NAV, kassa och fondgenomlysning. Jämför exponering, risk, kostnad, likviditet och limit före och efter. Följ resultatbidrag mot jämförelseportföljen. `read` och `compute` i första versionen. | Portföljförvaltningsprofilen. Formell order, avslag, ändrad policy och kvittering är mänskliga funktioner i gatewayen. |
 | `regelverk`, `dokument` och `delegering` | Läs godkända styrkällor, skapa isolerade Markdown-utkast och lämna en avgränsad fråga till ett mottagarteam. | Befintliga poddar med granskad montering. Delegering aktiveras per mottagande förmåga och verifierat uppdrag. |
 
 Dokumentera varje ny skill i `03_skills/` och katalogen med ägare, typade
@@ -185,9 +249,9 @@ månadsstängningar hanteras fortsatt i paket B:s etablerade ordning.
 | --- | --- | --- |
 | 0 | **Besluta avgränsning och kontrakt.** Granska valen i §2 och peka ut ansvarig för varje överlämning. | Operatören godkänner vilket steg som får börja, dess arbetsfall och kontrollfall. Mandat och datarättigheter har egna beslut. |
 | 1 | **Källdata och kapitalgateway.** Instrumentidentitet, låsta kurser och bolagskällor, validator, behörig läsning och oförändrade demokontroller. | Steg 0. Ett paket kan importeras, rättas och återspelas. Kända kurser skiljs från senare observationer. Prov 1–4 och 11. |
-| 2 | **Analytikerns manuella arbetsyta.** Bolagsakt, antaganden, typad beräkning, portföljbedömning och sparat beslut. | Steg 1. En människa driver hela rapportfallet i webben. Prov 4–6 och 10. Detta är första användbara leveransen. |
+| 2 | **Analytikerns manuella arbetsyta.** Rapporttolkning, jämförbar historik, värdering, prognos och sparat portföljbeslut. | Steg 1. En människa driver hela rapportfallet i webben. Prov 4–6, 10 och 20–22. Detta är första användbara leveransen. |
 | 3 | **Order, risk och likvid.** Skrivväg för simulerad handel med återbruk av motorn, behörighetsstyrt godkännande, risk, journal och rättelse. | Steg 1–2. Formell handel under placeringsmandat kräver antagen riktlinje, verifierad instrumentlista och obligatoriska riskkontroller. Prov 7–11. |
-| 4 | **Kapitalteam i harness.** Portföljledare, avgränsad aktieanalytikerspecialist, skills, poddar, uppdrag, överlämning och manuell återtagning. | Steg 2 för analys och steg 3 för orderförberedelse. Människa och agent kan bereda samma fall och operatören kan fortsätta från ett väntande uppdrag. Prov 5–6 och 10–13. |
+| 4 | **Kapitalteam i harness.** Portföljledare, avgränsad aktieanalytikerspecialist, skills, poddar, uppdrag, överlämning och manuell återtagning. | Steg 2 för analys och steg 3 för orderförberedelse. Människa och agent kan bereda samma fall och operatören kan fortsätta från ett väntande uppdrag. Prov 5–6, 10–13 och 20–22. |
 | 5 | **Bevakning och central.** Engångskörning med källtäckning, morgonöversikt, uppföljning och länkning. Schema aktiveras först efter eget beslut. | Steg 4 och godkänd löpande källa. Visad återhämtning, paus och kontrollerad routing. Prov 12–14. |
 | 6 | **Första avstämda beståndsmånaden.** Finansierade starttillgångar, premie, simulerad affär, pensions- och skatteflöde samt AVK-underlag. | Steg 3 och godkända överlämningar från paket A/B och aktuarien. Kan genomföras manuellt med bevakningen avstängd. Prov 15–18. |
 | 7 | **Införande och första driftperiod.** Dokumenterad migration, läsroller, avstämning, driftrapport och mänskligt ansvar vid fel. | Steg 1–6 och separata införandebeslut. Prov 19. Starta i läsläge med manuell körning som första driftsteg. |
@@ -221,6 +285,9 @@ bredare instrumentmandat får egna beslut efter första avstämda månaden.
 | 17. AVK och kundkapital | Granskad avkastningsleverans kan följas genom befintligt antagande och månadsstängning till öppningsbas och kundutfall. Månadens nya premier faller utanför periodens fördelningsbas. |
 | 18. Noll, saknad avkastning och rättelse | Verifierat nollvärde passerar. Ofullständig eller oförklarad leverans stoppas. Rättelse kan reproduceras från eget underlag och bevarad äldre version. |
 | 19. Införande | Torrkörd migration, granskade roller, verifierad backup och radavstämning. Läsprov i målmiljön och godkänd rutin för paus och återställning före första skrivande körning. |
+| 20. Ton och förändrad prognos | Positivt språk kan jämföras med oförändrad guidning eller svagare delmått. Observationen länkar till rätt rapportversion. En prognosjustering kräver ett dokumenterat antagande. |
+| 21. P/E och historisk avkastning | Beräkningen använder rätt aktieslag, prisdag och vinstperiod. Negativ vinst markeras som olämplig för P/E. Jämförelsen använder samma period och valuta, räknar utdelningen en gång och hanterar split utan artificiellt kursfall. |
+| 22. Attraktiv tes och portföljens mandat | Förvaltaren kan motivera behåll eller bevaka när en tes redan är inprisad, exponeringen är tillräcklig eller likviditetskravet väger tyngre. Saknad genomlysning syns i bedömningen. Beslutet anger bevakningspunkt. |
 
 Verifiera varje steg via `scripts/testing/run_tests.py` enligt
 [teststrategin](../../02_system/teststrategi.md), med berörda grupper och
