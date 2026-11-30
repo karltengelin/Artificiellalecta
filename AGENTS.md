@@ -91,7 +91,7 @@ pågående arbete i en annan agents branch berör samma filer på ett sätt som 
 ### 4.7 Tester
 Följ `02_system/teststrategi.md`. Kör tester med `scripts/testing/run_tests.py`, inte `pytest` direkt:
 använd `--changed` under arbetet och kör berörda grupper med beroenden före leverans och inför
-integration. Kör hela den lokala sviten när ändringen påverkar gemensam infrastruktur eller när
+integration (B-058). Kör hela den lokala sviten när ändringen påverkar gemensam infrastruktur eller när
 påverkan är okänd. Registrering av nya testfiler i befintliga grupper följer gruppernas beroenden
 när resten av testkatalogen är oförändrad. När verktyget varnar att ändringen berör Postgres-prov
 körs de med `--postgres` före leverans (B-040). En helkörning upprepas inte på samma redan verifierade kodläge.

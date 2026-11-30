@@ -8,6 +8,48 @@
 
 ## Beslut
 
+### B-058 | 2026-11-30 | Testurval inför integration: berörda grupper i stället för hela sviten
+
+**Beslut:** Operatören godkände i chatten 2026-11-30 i efterhand ändringen av testurvalet som
+Codex gjorde 2026-11-29 (`5390a04`, mergad till main): ”Logga det”.
+
+1. **Inför integration.** Efter synk med senaste `main` körs det lokala ändringsurvalet
+   (`run_tests.py --changed`) med de berörda gruppernas beroenden, inte hela den lokala sviten.
+2. **Hela sviten består** vid ändringar i gemensam infrastruktur (gemensamma modeller, conftest,
+   testverktyg, projektberoenden) och när påverkan är okänd.
+3. **Registrering av nya testfiler.** Om den enda ändringen i `tests/suites.toml` är att nya
+   testfiler läggs till i befintliga grupper, körs de grupperna med beroenden. Verktyget jämför
+   med katalogen vid förgreningspunkten. Grupper, beroenden, markörer och ändringsregler ska vara
+   oförändrade, och varje tillagd fil ska vara ny i katalogen och ingå i ändringen. Annars, och
+   när jämförelsen inte kan göras, körs hela sviten.
+4. **Efter synk.** Om synken ändrat kodläget körs även relevanta prov för det som tillkom och
+   för delarna som det påverkar. Resultat för samma redan verifierade kodläge återanvänds.
+5. **Oförändrat:** B-040 – Postgres-prov efter aktivt val, berörda Postgres-prov före leverans
+   och `--all --postgres` före migrering eller seed mot Lakebase och som regelbunden kontroll.
+
+**Motivering:** Flera agenter integrerar ofta små, avgränsade ändringar. En helkörning varje
+gång kostar tid utan att tillföra mycket när beroendekartan i `tests/suites.toml` redan pekar
+ut berörda grupper. De breda fallen, gemensam infrastruktur och okänd påverkan, behåller
+helkörningen.
+
+**Övervägda alternativ:** Att behålla hela sviten vid varje integration. Att välja tester
+med automatisk täckningsanalys, vilket teststrategin redan avstått från. Att behandla varje
+ändring i testkatalogen som en ändring av infrastrukturen, vilket var den tidigare regeln.
+
+**Konsekvenser:**
+- Snabbare integration av avgränsade ändringar.
+- Beroendekartan är uttrycklig och inte bevisad. En indirekt import eller ett dynamiskt
+  register som saknas i kartan fångas inte längre av helkörningen före merge, utan först vid
+  nästa breda kontroll enligt B-040 punkt 3. Kartan behöver därför underhållas när koden växer.
+- Redovisningen ska fortfarande ange urval, skäl och resultat och skilja bortvalda eller
+  överhoppade prov från godkända.
+- Ingen databasändring, ny roll eller extern tjänst.
+
+**Ändrar:** `02_system/teststrategi.md` (arbetsgången punkt 3–4 och ändringsreglerna för
+testkatalogen) och AGENTS.md §4.7. **Bygger på** B-040.
+
+---
+
 ### B-057 | 2026-11-28 | Paket B steg 9: nytt startläge med pensionärer
 
 **Beslut:** Operatören godkände valen Q1–Q10 för byggsteg 9 i paket B
