@@ -102,8 +102,10 @@ Märket används som ikon (`src/design/icon.py`). `--db` installerar bara den va
 `--dry-run` visar resultatet utan att skriva. En äldre separat genväg med suffixet *(Lakebase)*
 kan finnas kvar; den vanliga genvägen är nu ingången till beståndet.
 
-Genvägarna kör `scripts/web/open_ui.ps1`, som startar servern dolt om den inte redan kör.
-I webbläsaren öppnas Certa. Den [lokala startkonfigurationen](operator_inloggning.md#moduler-vid-start)
+Genvägarna kör `scripts/web/open_ui.ps1`, som startar servern dolt om den inte redan kör
+och öppnar Certa i Chrome i app-läge och helskärm (`--app` och `--start-fullscreen`, med
+egen lokal profilmapp per databasläge och fallback till standardwebbläsaren om Chrome saknas;
+`F11` lämnar helskärmen och `Ctrl+W`/`Alt+F4` stänger fönstret). Den [lokala startkonfigurationen](operator_inloggning.md#moduler-vid-start)
 avgör om aktuariedialogen och Demo-piloten ansluts.
 Standard är Lakebase på **8765**, separat testbestånd på **8766** och demo på **8767**.
 En egen port kan anges med `-Port` (eller `--port` i Pythonkommandona).
