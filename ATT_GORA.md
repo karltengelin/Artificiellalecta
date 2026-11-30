@@ -128,6 +128,10 @@ Körordning och väntade värden: [rapporten](scripts/simulation/paket_b_steg3/R
   En påminnelse är schemalagd till 2027-01-01 kl. 09.00 ("Decembers stängning i Lakebase"); den kör bara granskningarna.
 - [ ] **Skattetabeller:** Skatteverkets textfil för 2026 (`allmanna-tabeller-manad.txt`) och engångstabellen;
   2027 års tabeller med den nya kolumnen för födda 1960 när de publiceras.
+  *2026-11-30:* 2026 års filer finns hos Karl: textfilen (7 966 rader à 49 tecken enligt Skatteverkets
+  postbeskrivning, sha256 `6370ef2a…2054` med CRLF) och engångstabellen som PDF (läsbar som bild; textlagret tappar
+  siffror). 2027 års tabeller är inte publicerade. De första utbetalningarna görs 2027 (skatteår 2027), och ingen
+  pensionär har huvudinkomst, så X4 behöver 2027 års tabeller men brådskar inte.
 
 ### Paket A steg 8: period 2026-10 – kvar att följa upp
 
