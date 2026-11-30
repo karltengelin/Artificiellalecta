@@ -70,7 +70,17 @@ def relative_path(value: str) -> str:
 
 def load_catalog(root: Path = ROOT) -> Catalog:
     try:
-        raw = tomllib.loads((root / CATALOG).read_text(encoding="utf-8"))
+        source = (root / CATALOG).read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as exc:
+        raise SelectionError(f"Testkatalogen kunde inte läsas: {exc}") from exc
+    catalog = _parse_catalog(source)
+    validate_catalog(catalog, root)
+    return catalog
+
+
+def _parse_catalog(source: str) -> Catalog:
+    try:
+        raw = tomllib.loads(source)
         if raw.get("version") != 1 or set(raw) != {"version", "suites", "markers", "rules"}:
             raise SelectionError("Okänd version eller okända fält i testkatalogen")
         suites = {}
@@ -87,10 +97,8 @@ def load_catalog(root: Path = ROOT) -> Catalog:
             rules.append(Rule(tuple(row["paths"]), tuple(row.get("suites", ())),
                               row.get("full", False), row.get("documentation", False),
                               tuple(row.get("postgres", ()))))
-        catalog = Catalog(suites, markers, tuple(rules))
-        validate_catalog(catalog, root)
-        return catalog
-    except (OSError, KeyError, TypeError, tomllib.TOMLDecodeError) as exc:
+        return Catalog(suites, markers, tuple(rules))
+    except (AttributeError, KeyError, TypeError, tomllib.TOMLDecodeError) as exc:
         raise SelectionError(f"Testkatalogen kunde inte läsas: {exc}") from exc
 
 
@@ -191,13 +199,35 @@ def full_plan(catalog: Catalog, reasons: tuple[str, ...] = ("Hela den befintliga
     return Plan(names, catalog.tests, reasons, full=True)
 
 
-def changed_plan(catalog: Catalog, paths: list[str]) -> Plan:
+def _registration_suites(before: Catalog, after: Catalog, paths: set[str]) -> set[str]:
+    """Känn bara igen tillägg av nya testfiler i befintliga grupper."""
+    if before.rules != after.rules or before.markers != after.markers or before.suites.keys() != after.suites.keys():
+        return set()
+    old_tests = set(before.tests)
+    affected = set()
+    for name, current in after.suites.items():
+        previous = before.suites[name]
+        additions = set(current.tests) - set(previous.tests)
+        remaining = tuple(path for path in current.tests if path not in additions)
+        if replace(current, tests=remaining) != previous or additions & old_tests or not additions <= paths:
+            return set()
+        if additions:
+            affected.add(name)
+    return affected
+
+
+def changed_plan(catalog: Catalog, paths: list[str], *, base_catalog: Catalog | None = None) -> Plan:
+    changed_paths = {relative_path(path) for path in paths}
+    registrations = (
+        _registration_suites(base_catalog, catalog, changed_paths)
+        if base_catalog is not None and CATALOG in changed_paths else set()
+    )
     names: set[str] = set()
     direct: set[str] = set()
     reasons: list[str] = []
     postgres: set[str] = set()
     broad = False
-    for path in sorted({relative_path(p) for p in paths}):
+    for path in sorted(changed_paths):
         matched = [r for r in catalog.rules if any(fnmatch.fnmatchcase(path, p) for p in r.paths)]
         # Postgres-regler väljer inga grupper; de pekar ut vilka Postgres-prov ändringen berör.
         touched = {s for r in matched for s in r.postgres}
@@ -205,6 +235,10 @@ def changed_plan(catalog: Catalog, paths: list[str]) -> Plan:
         if touched:
             postgres |= touched
             reasons.append(f"{path}: berör Postgres-prov")
+        if path == CATALOG and registrations:
+            names.update(registrations)
+            reasons.append(f"{path}: nya testfiler i " + ", ".join(sorted(registrations)))
+            continue
         matched = [r for r in matched if not r.postgres]
         if path in catalog.tests:
             direct.add(path)
@@ -248,6 +282,20 @@ def git_changes(root: Path, base: str) -> list[str]:
     working = git("diff", "--name-only", "--no-renames", "-z", "HEAD", "--")
     untracked = git("ls-files", "--others", "--exclude-standard", "-z")
     return sorted(committed | working | untracked)
+
+
+def git_base_catalog(root: Path, base: str) -> Catalog | None:
+    """Läs katalogen vid samma förgreningspunkt som Git-urvalet använder."""
+    try:
+        fork = subprocess.run(
+            ["git", "merge-base", "--", base, "HEAD"], cwd=root, capture_output=True, check=True,
+        ).stdout.decode("ascii").strip()
+        source = subprocess.run(
+            ["git", "show", f"{fork}:{CATALOG}"], cwd=root, capture_output=True, check=True,
+        ).stdout.decode("utf-8")
+        return _parse_catalog(source)
+    except (OSError, UnicodeError, SelectionError, subprocess.CalledProcessError):
+        return None  # Den vanliga fullregeln gäller utan en läsbar historisk katalog.
 
 
 def marker_matches(nodeid: str, selector: str) -> bool:

@@ -91,6 +91,10 @@ separata OK. Varje skript granskar `READ ONLY` som standard och skriver loggen t
 8. Tidigast 2027-01-01: `adopt_avk_december.py --rate 0.002` (satsen +0,20 % beslutad 2026-11-29, tillägg till B-057), och
    `../paket_b_steg3/close_month.py --month 2026-12-01`. Därefter bankfil, godkännande och kvitton på pensionssidan
    (steg 8).
+   Före stängningen ska paket A:s period 2026-11 vara körd ([`../period_2026_11/`](../period_2026_11/RAPPORT.md), med
+   bankdelen tidigast 2026-12-16). Då bokar decembers stängning också novembers premier och oktobers rester, 16 754,36 kr.
+   De gäller bara premiebetalande försäkringar. De 35 nya har fribrev, så pensionärernas månadsbelopp och facit ovan
+   påverkas inte.
 9. `verify.py` efter varje punkt, med `--replaced <loggen från punkt 4>` från och med punkt 4.
 
 ## Utfört i Lakebase 2026-11-29

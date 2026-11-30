@@ -55,6 +55,12 @@
 > `calculation_basis`. **Första operativa perioden 2026-10 (§11 punkt 3), 2026-11-08:** SvenskIndustries AB #02 (en saknad rad, en nolla, en okänd person) och TeknikNorden AB #01 (utan avvikelser), verklig kalender, simulatorns seed 2026, backup `backups/20261108T094751Z`. Filintag, godkännande och fakturering (INV-000001 och INV-000002, förfallodag 2026-12-08) med två öppna ärenden `salary_file_deviation`; skrivskyddad
 > kontroll av §7: 31 av 31 för fall 1–7 och 18. **Bankdelen (fall 12, 13 och 15), 2026-11-14,** efter Karls OK och val av betalningsmönster:
 > backup `backups/20261114T085221Z`, simulatorns seed 2026 och bankdag 2026-11-09, dagen efter fakturadagen. SvenskIndustries delbetalade hälften, 15 362,24 kr; lika mycket står kvar som öppen fordran och de tolv premieraderna förblir `invoiced` (fall 12). TeknikNorden betalade 36 261,66 kr två gånger; fakturan är betald, de 15 premieraderna är `paid` med betalningsdag 2026-11-09 och den andra betalningen ligger på avstämningskontot med ärendet CASE-000011 `payment_unmatched` (fall 13). Samma händelser igen, i samma fil och i en andra fil med egen referens, gav inga nya händelser eller allokeringar (fall 15). Skrivskyddad kontroll: 18 av 18, med inbetalt 87 885,56 kr = fördelat 51 623,90 kr + avstämningskonto 36 261,66 kr och fakturerat − fördelat = 15 362,24 kr i öppna fordringar. Bara `bank_events`, `payment_allocations`, `cases` och `operation_events` fick fler rader. Fall 14 är verifierat lokalt men inte kört i Lakebase. CASE-000011 står öppet hos handläggaren; återbetalning ingår inte i första versionen (PA5). Körskripten för perioden finns i `scripts/simulation/period_2026_10/`. **Ärendena CASE-000009–000010, 2026-11-14,** efter Karls OK, backup `backups/20261114T091438Z` och kontroll att inga andra klienter var anslutna: SvenskIndustries kompletterande fil `SIM1-5553972661-202610-S2026-K1` har exakt den saknade raden (lön 30 936,00 kr). Den godkändes, och premien 1 392,12 kr fakturerades på INV-000003 med förfallodag 2026-12-14. Intag, godkännande och fakturering är gjorda med ärendenumret, och CASE-000010 är stängt som `approved`. CASE-000009 (okänd person) är stängt som `no_action`, eftersom raden aldrig registrerades. Skrivskyddad kontroll: 15 av 15. Avstämningen går fortfarande ihop: inbetalt 87 885,56 kr är oförändrat och öppna fordringar är 16 754,36 kr (resten av INV-000001 plus INV-000003).
+> **Andra operativa perioden 2026-11 (novemberlönerna), körskript byggda och mergade 2026-11-29** (main `79af2fa`) efter Karls OK till valen P1–P5. Skripten finns i `scripts/simulation/period_2026_11/` med [rapporten](../../scripts/simulation/period_2026_11/RAPPORT.md). **Inget är kört i Lakebase.** Ordningen är:
+> 1. intag och fakturering tidigast 2026-12-08, med samma två arbetsgivare och filer utan avvikelser;
+> 2. förfallobevakning 2026-12-09 och 2026-12-15 för oktobers rester;
+> 3. bankdelen tidigast 2026-12-16.
+>
+> Varje punkt kräver backup och Karls separata OK. De 35 från paket B steg 9 har fribrev och kommer inte med i filerna. SvenskIndustries betalar oktobers rester sent, 16 754,36 kr, och påminnelserna stängs som `no_action`. CASE-000011 och avstämningskontots 36 261,66 kr rörs inte. Novembers premier och oktobers rester får mottagningsdag i december och bokas i decembers stängning (paket B, tidigast 2027-01-01).
 > **Uppdrag:** [ATT_GORA, paket A](../../ATT_GORA.md#-månadssimulering--byggluckor-och-samordning)
 > och raden *Kommande verksamhetsuppdrag*; gap V-01–03 i
 > [processöversikten](../../01_domän/processer_översikt.md#3-gap-i-verksamhetsförmågorna).
@@ -439,6 +445,9 @@ och i `svc_test`:
 2. Efter separat OK: skapa tabellerna tomma och kontrollera att övriga radantal är oförändrade.
 3. Efter ytterligare OK: kör första operativa perioden 2026-10 med simulerade filer
    för en eller ett par arbetsgivare och kontrollera fallen i §7 i skrivskyddad läsning.
+4. Efter separat OK för varje punkt: kör den andra perioden 2026-11 med `scripts/simulation/period_2026_11/`, med
+   intag tidigast 2026-12-08 och bankdelen tidigast 2026-12-16. Det ska vara gjort före decembers stängning, som
+   annars inte får några premier.
 
 Agentrollerna får inga rättigheter på de nya tabellerna i första versionen.
 

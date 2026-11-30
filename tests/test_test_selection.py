@@ -9,6 +9,7 @@ import pytest
 
 from testing import cli, pytest_plugin
 from testing.selection import (
+    CATALOG,
     ROOT,
     SelectionError,
     changed_plan,
@@ -58,7 +59,7 @@ suites = ["a"]
 paths = ["src/future/**"]
 suites = ["future"]
 [[rules]]
-paths = ["tests/conftest.py", "pyproject.toml"]
+paths = ["tests/conftest.py", "pyproject.toml", "tests/suites.toml"]
 full = true
 [[rules]]
 paths = ["README.md"]
@@ -156,6 +157,42 @@ def test_produktregel_i_markdown_ar_systemindata(small):
 def test_andrad_testfil_valjs_direkt_utan_att_kora_hela_omradet(small):
     _, catalog = small
     assert changed_plan(catalog, ["tests/test_a.py"]).tests == ("tests/test_a.py",)
+
+
+@pytest.mark.parametrize(("group", "affected"), [("a", ("a", "b")), ("b", ("b",))])
+def test_ny_testfil_i_befintlig_grupp_foljer_gruppens_beroenden(small, group, affected):
+    _, before = small
+    path = "tests/test_new.py"
+    suite = before.suites[group]
+    after = replace(before, suites=before.suites | {group: replace(suite, tests=(*suite.tests, path))})
+    plan = changed_plan(after, [CATALOG, path], base_catalog=before)
+    assert not plan.full and plan.suites == affected
+    assert path in plan.tests
+    assert ("tests/test_a.py" in plan.tests) == ("a" in affected)
+
+
+@pytest.mark.parametrize("change", ["dependencies", "removed_test", "existing_test", "markers", "rules", "no_base"])
+def test_ovriga_katalogandringar_behaller_helsviten(small, change):
+    _, before = small
+    path = "tests/test_new.py"
+    suite = before.suites["b"]
+    after = replace(before, suites=before.suites | {"b": replace(suite, tests=(*suite.tests, path))})
+    match change:
+        case "dependencies":
+            after = replace(after, suites=after.suites | {"b": replace(after.suites["b"], dependents=("a",))})
+        case "removed_test":
+            after = replace(after, suites=after.suites | {"b": replace(after.suites["b"], tests=(path,))})
+        case "existing_test":
+            after = replace(after, suites=after.suites | {"b": replace(after.suites["b"], tests=(
+                *suite.tests, path, "tests/test_a.py",
+            ))})
+        case "markers":
+            after = replace(after, markers=after.markers | {"integration": (path,)})
+        case "rules":
+            after = replace(after, rules=after.rules[:-1])
+        case "no_base":
+            before = None
+    assert changed_plan(after, [CATALOG, path, "tests/test_a.py"], base_catalog=before).full
 
 
 @pytest.mark.parametrize("paths", [["src/future/motor.py"], ["src/future/motor.py", "okand.json"]])
@@ -295,11 +332,7 @@ def test_git_tar_med_committat_stageat_ostageat_nytt_och_omnamning(tmp_path):
     root = tmp_path / "repo"
     root.mkdir()
 
-    def git(*args):
-        return subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
-                               "-c", "core.autocrlf=false", *args], cwd=root, check=True,
-                              capture_output=True).stdout.decode("utf-8").strip()
-
+    git = _test_git(root)
     git("init", "-q")
     (root / "first.py").write_text("start\n")
     (root / "old.py").write_text("old\n")
@@ -319,6 +352,42 @@ def test_git_tar_med_committat_stageat_ostageat_nytt_och_omnamning(tmp_path):
         git_changes(root, "missing-ref")
     with pytest.raises(SelectionError, match="Ogiltig Git-bas"):
         git_changes(root, "--output=oops")
+
+
+def _test_git(root):
+    def git(*args):
+        return subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                               "-c", "core.autocrlf=false", *args], cwd=root, check=True,
+                              capture_output=True).stdout.decode("utf-8").strip()
+    return git
+
+
+def test_cli_valjer_grupp_for_enkel_registrering_mot_git_bas(small, monkeypatch, capsys):
+    if not shutil.which("git"):
+        pytest.skip("Git krävs för ändringsurval")
+    root, _ = small
+    git = _test_git(root)
+    git("init", "-q")
+    git("add", ".")
+    git("commit", "-qm", "base")
+    base = git("rev-parse", "HEAD")
+    catalog = root / CATALOG
+    previous = catalog.read_text(encoding="utf-8")
+    (root / "tests/test_new.py").write_text("def test_new(): pass\n", encoding="utf-8")
+    catalog.write_text(previous.replace('"tests/test_c.py"]\ndependents',
+                                        '"tests/test_c.py", "tests/test_new.py"]\ndependents'), encoding="utf-8")
+    monkeypatch.setattr(cli, "ROOT", root)
+    monkeypatch.setattr(cli, "load_catalog", lambda: load_catalog(root))
+    assert cli.main(["--changed", "--base", base]) == 0
+    out = capsys.readouterr().out
+    assert "Urval: b" in out and "Valda testfiler: 3" in out
+
+    # Ändrad regel och tillagd testfil i samma diff ska fortfarande välja hela sviten.
+    catalog.write_text(catalog.read_text(encoding="utf-8").replace('paths = ["README.md"]',
+                                                                    'paths = ["README.md", "CHANGELOG.md"]'),
+                       encoding="utf-8")
+    assert cli.main(["--changed", "--base", base]) == 0
+    assert "Urval: hela befintliga sviten" in capsys.readouterr().out
 
 
 def test_cli_visar_plan_utan_att_kora_och_nekar_otestat_omrade(small, monkeypatch, capsys):

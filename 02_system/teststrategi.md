@@ -6,9 +6,9 @@
 
 ## Syfte
 
-Under utveckling körs relevanta tester för ändringen och dess användare. Hela den befintliga
-sviten används som bred integrationskontroll. En helkörning behöver inte upprepas på samma
-oförändrade, redan verifierade kodläge utan nya fel eller annan olöst osäkerhet.
+Under utveckling och inför integration körs relevanta tester för ändringen och dess användare.
+Hela den befintliga lokala sviten används vid ändringar i gemensam infrastruktur eller när
+påverkan är okänd. En helkörning behöver inte upprepas på samma redan verifierade kodläge.
 
 Verksamhetsindelningen följer det framtida bolaget: försäkring, premier, pension, betalning,
 kapital, ekonomi, risk, regelefterlevnad, kommunikation, insikter, rapportering och simulering. Tekniska grupper följer dagens
@@ -83,11 +83,19 @@ en uttrycklig grupp eller en bas före integrationsändringen för den kontroll 
 | Premiemotor/produktparametrar | Premier och kända beroenden, bland annat tjänster, agenter, webb och insikter |
 | Beståndsanalys | Insikter och tjänstelagrets operation som använder beräkningen, vidare till dess användare |
 | Tjänstelager/åtkomst | Brett urval av tjänster och deras användare |
-| Gemensamma modeller, conftest, testkatalog, testverktyg eller projektberoenden | Hela befintliga sviten |
+| Gemensamma modeller, conftest, testverktyg eller projektberoenden | Hela befintliga sviten |
+| Enbart registrering av nya testfiler i befintliga grupper i testkatalogen | Grupperna som får nya testfiler, med beroenden |
+| Övriga ändringar i testkatalogen | Hela befintliga sviten |
 | Ändrad testfil | Den filen direkt; delade testhjälpare ger hela sviten och kodändringar i samma diff kan utvidga urvalet |
 | Produktregler, regelverkskällor eller agentinstruktioner i Markdown | Berörda systemtester; filerna behandlas som systemindata |
 | Känd förklarande dokumentation | Ingen Python-testkörning om ingen annan regel också matchar; granska innehåll och länkar |
 | Okänd sökväg/påverkan | Hela befintliga sviten |
+
+För enkel registrering jämför verktyget testkatalogen i arbetskopian med versionen vid
+förgreningspunkten mot Git-basen. Varje tillagd testfil ska vara ny i katalogen och ingå i
+ändringsurvalet. Befintliga grupper, tidigare testmedlemskap, gruppberoenden, markörer och
+ändringsregler ska vara oförändrade. Om jämförelsen inte kan göras gäller det breda urvalet.
+Övriga ändrade filer kan fortfarande bredda urvalet enligt sina regler.
 
 Detta är en uttrycklig, konservativ beroendekarta, inte automatisk kodtäckningsanalys.
 Importberoenden, dynamiska register och lästa filer behöver granskas när koden växer.
@@ -145,13 +153,15 @@ alla dess testfall, även när filen också innehåller mindre komponenttester.
 
 ## Arbetsgång för människor och byggagenter
 
-1. Under utveckling: kör ändrade funktioners tester eller en uttrycklig grupp.
+1. Under utveckling: välj tester med `--changed` och använd vid behov en uttrycklig grupp för ett snävare prov.
 2. Före leverans: granska ändringsplanen och kör berörda grupper med beroenden.
-3. Inför integration: synka senaste main och kör hela lokala sviten för kodändringar,
-   samt de Postgres-prov som `--changed` pekar ut (`--postgres`). Ren förklarande dokumentation
-   kräver normalt innehålls-/länkkontroll, inte en ny helkörning av Python-sviten.
-4. Verifiera det sammanslagna resultatet enligt AGENTS.md §4.4/4.6/4.7. Om samma trädtillstånd
-   redan testats behövs ingen identisk helkörning; nytt otrövat kombinerat kodläge testas på nytt.
+3. Inför integration: synka senaste `main` och kör det lokala ändringsurvalet med beroenden.
+   Vid ändringar i gemensam infrastruktur eller okänd påverkan gäller hela den lokala sviten.
+   Kör även de Postgres-prov som `--changed` pekar ut (`--postgres`). Förklarande dokumentation
+   granskas normalt genom kontroll av innehåll och länkar.
+4. Verifiera det sammanslagna resultatet enligt AGENTS.md §4.4/4.6/4.7. Om synken ändrat
+   kodläget, kör även relevanta prov för det som tillkom och för delarna som det påverkar.
+   Återanvänd resultat för samma redan verifierade kodläge.
 5. Redovisa kodläge, testurval, skäl och resultat. Skilj överhoppade/bortvalda prov från godkända.
 
 När ett område byggs ut: lägg till testfilen i rätt verksamhets- och teknikgrupper, ändra
