@@ -1,0 +1,1 @@
+"""Kapitalförvaltningens egna domänoperationer."""

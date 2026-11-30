@@ -31,7 +31,7 @@ dependents = ["reporting"]
 [suites.capital]
 description = "Portföljmodeller och fristående paper trading med pris- och likvidprov"
 status = "partial"
-tests = ["tests/test_portfolio_models.py", "tests/test_paper_portfolio_month.py", "tests/test_paper_portfolio_history.py"]
+tests = ["tests/test_portfolio_models.py", "tests/test_paper_portfolio_month.py", "tests/test_paper_portfolio_history.py", "tests/test_capital_report_case.py"]
 dependents = []
 
 [suites.economy]
@@ -192,7 +192,7 @@ paths = ["src/services/**"]
 suites = ["services", "insurance", "premiums", "insights", "data"]
 
 [[rules]]
-paths = ["src/services/paper_portfolio.py", "src/simulation/paper_portfolio_*.py", "scripts/simulation/run_paper_portfolio_month.py", "data/examples/paper_nav_2025_10.json"]
+paths = ["src/capital/**", "src/services/paper_portfolio.py", "src/simulation/paper_portfolio_*.py", "scripts/simulation/run_paper_portfolio_month.py", "scripts/simulation/run_capital_report_case.py", "data/examples/paper_nav_2025_10.json", "data/examples/capital_atlas_q3_2026.json", "data/examples/.gitattributes"]
 suites = ["capital"]
 
 [[rules]]

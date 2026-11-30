@@ -24,6 +24,10 @@ beståndskoppling och analysgränssnitt återstår.
 förslaget för en egen handelssimulering, kapitalteamets morgonbevakning och
 arbetsyta samt byggordningen fram till en avstämd försäkringsmånad.
 
+[Paket D, föreslaget designstopp](KAPITALPAKET_DESIGNSTOPP.md), bryter ned
+det återstående arbetet i byggsteg med beslut, ansvar, gränssnitt för
+analytiker, agentmandat och verifieringsfall.
+
 **Fas 2c, steg 1 och 2 klara 2026-10-24:** [Modellval A–F](DATAMODELL_BESLUTSFORSLAG.md)
 har tillämpats inom operatörens mandat att välja modell och fortsätta efter
 designstoppet. `Portfolio`, `PortfolioHolding` och `Trade` finns i `src/models/`,
@@ -32,6 +36,11 @@ dokumenterade i databasschemat §§9d–9f. Separat startkassa, härledda saldon
 Lokala SQLite-tester samt kompilering av Postgres-DDL utan anslutning;
 ingen gateway, extern handelsplattform, seed eller Lakebase-körning ingår.
 Modellerna registreras automatiskt för befintligt `create_tables.py`, som inte körts.
+
+## Paket D steg 0–1 – rapport från Atlas Copco
+
+Atlas Copco B är arbetsfallet för kapitalets lokala källarkiv och domäningång.
+[Arbetsfall, rättigheter, kontrollfall och körväg](KAPITALPAKET_STEG_0_1.md).
 
 ## Kör den fristående portföljmånaden
 
