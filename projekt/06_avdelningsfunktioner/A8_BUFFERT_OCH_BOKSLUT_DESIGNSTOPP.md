@@ -1,0 +1,91 @@
+# Designstopp – A8: kapitalbuffert E_min och kvartalsbokslut per 2026-12-31
+
+> **ID:** P6-A8-001 | **Version:** 0.1 | **Datum:** 2026-11-30
+> **Status:** förslag. Valen A8-1–A8-10 väntar på Karls besked. Inget är byggt och ingen post är förd i beslutsloggen.
+> **Uppdrag:** Karl 2026-11-30 (”Ja, ta A8”), efter att startinsättningen 520 000 kr enligt B-057 Q6 bekräftats.
+> **Utgångspunkt:** `main` vid `c2477f4`, arbetsbranch `claude/nasta-pa-tur-22aac7`.
+> **Underlag:** [PR-ITP1-028](../../01_domän/produktregler/PR-ITP1-028-garantifinansiering.md),
+> [värderingskontraktet A1](VARDERINGSKONTRAKT.md), [aktuarieteamets plan](AKTUARIETEAM_PLAN.md) §2.2, §3.2–3.3 och §4.4,
+> [P1-PENSION-001](../01_ärendehantering/PENSIONSAVRAKNING_DESIGNSTOPP.md) §9 och B-057 Q6.
+
+## 1. Varför nu
+
+- **B-057 Q6 är ett uttalat avsteg.** Bolagskontot får 520 000 kr (24 × decembers ΣM) utan stressgapet i
+  PR-028. E_min ska räknas av aktuarien före live.
+- **Kohorten född 1961–1962** får standardstart från februari 2027. Det behövs ett grundat belopp för nästa
+  insättning före januaris stängning (tidigast 2027-02-01).
+- **Den första basvärderingen saknas.** SIM-V gäller från 2026-12-31. Decembers stängning (tidigast 2027-01-01)
+  ger journalens läge och avkastning till och med december, och då kan den första kvartalsbasen låsas.
+- **Pensionärerna värderas inte i dag.** Journalutdraget märker uttagsdelar med beslutad plan som *ej beräknat*
+  (`NOT_CALCULATED["payout_plan"]`). Från december har fyra pensionärer fem delar i utbetalning. Både FTA och
+  E_min behöver värdera garantin på den beslutade planen.
+
+## 2. Vad som redan finns
+
+| Del | Var | Räcker för A8? |
+|---|---|---|
+| Dödlighet, svans och annuitetsfaktor med livsvarig och tidsbegränsad plan och pauser | `skills/calculation/actuarial_annuity.py` | Ja. `MortalityBasis.scaled(0.80)` finns redan för PR-028:s stress, och svansens ankare räknas om från den lägre q100 |
+| FTA, VÅ och U per försäkring på SIM-V | `skills/calculation/fta_valuation.py`, `services/valuation.py` | Delvis: alla delar antas ha referensplanen livsvarigt från 66 |
+| Journalutdrag (`source="ledger"`) | `services/ledger_extract.py` | Delvis: delar med beslutad plan blir *ej beräknade* |
+| Kundkapital per uttagsdel, G_j per del och beslutade M | journalen, `payout_plans`, `payout_amounts` | Ja |
+| Likviditetsdelen 12 × ΣM och stressgapet ”ej beräknat” | `services/month_close.py`, `services/pension_claims.py` | Ersätts av A8:s resultat |
+| `run_valuation`, `lock_valuation`, värderingssidorna | tjänstelagret, `/team/aktuarie/varderingar` | Ja |
+| Flödesmotor med grindar som binder underlagets hash | `agents/flows` | Ja |
+
+## 3. Förslag att godkänna
+
+| Val | Förslag | Alternativ |
+|---|---|---|
+| **A8-1 Uppdelning** | Tre steg i ordning: **(a)** värdering av garantin på beslutad plan, gemensam för FTA och E_min; **(b)** månadskontrollen E_min; **(c)** kvartalsbokslutet per 2026-12-31. Rapportunderlaget till compliance ingår inte (A8-9) | Allt i en leverans |
+| **A8-2 Garantin på planen** | Journalutdraget tar med delar med beslutad plan. Varje del värderas från första månaden efter värderingsdagen på sin återstående plan: livsvarig, eller tidsbegränsad med återstående rättigheter, med pauser. Det garanterade månadsbeloppet är `max(ceil_öre(ΣG_j), bindande golv)`. Golvet gäller bara återstående rättigheter av de första 60 för livsvarig del (PR-009); därefter `ceil_öre(ΣG_j)`. Obetalda anspråk och betalningsskuld är inte FTA; de visas bredvid som journalens skuld | Golvet över hela livslängden (enklare och mer försiktigt) |
+| **A8-3 E_min-formeln** | PR-028 ordagrant, per uttagsdel i. `V_stress_i = Σ_j G_j × A_j_stress + (ceil_öre(ΣG_j) − ΣG_j) × max_j A_j_stress`, och minst `golv × max_j A_j_stress` om ett bindande golv är högre. Varje G_j räknas på sin historiska garantigrund (SIM-HIST eller SIM-G) med dödsrisken × 0,80, 0 % ränta och full svans. Ej startad del värderas på sin beslutade plan, annars på referensplanen livsvarigt från 66. `E_min = Σ_i max(0, V_stress_i − C_i) + 12 × ΣM_nästa månad` | – (regeln är godkänd i PR-ITP1 v1.0) |
+| **A8-4 Tidpunkt och källa** | Beräknas på journalens stängda läge per månadsslut t för månad t+1, efter stängningen och efter månadens planbeslut. Källan är bara journalen. Första körningen görs per 2026-11-30, efter novembers stängning och `pensioners.py --phase start`, så att 520 000 kr kan prövas mot E_min före decembers stängning | Bara vid kvartalsslut |
+| **A8-5 Bruten buffert** | Om bolagskontot efter stängningen understiger E_min: ett ärende `capital_buffer` till operatören, och en varning i stängningens och centralens sammanställning med bristen i kronor. Inga operationer stoppas automatiskt i v1, eftersom produkten saknar en operation för *nya produktutfästelser* att stoppa. Gapet dokumenteras | Spärra nya planbeslut tills kapital tillförts |
+| **A8-6 Lagring och flöde** | En ny tabell `actuarial_checks` (period, slag, underlagets kontrollsumma, resultat och aggregat per orsak, status). Operationerna `run_capital_buffer_check` (system, `write`) och `get_capital_buffer_check` (agenten läser aggregat). Flödet `monthly_actuarial_check` i flödesmotorn: beräkning → kontroller → aktuariens granskning (G1, människa) som binder kontrollsumman. Stängningens text ”ej beräknat” ersätts av en hänvisning till senaste granskade E_min. `register_company_capital` får hänvisa till kontrollens id (`emin_reference` finns redan) | Ingen tabell: räkna vid läsning |
+| **A8-7 Första basen** | Basvärdering per 2026-12-31 med journalen som källa (det ”egna beslut” som P1-PENSION-001 §10 nämner), efter decembers stängning. Ingen förändringsanalys för den första basen, eftersom det saknas en låst IB. Den låsta basen blir IB för 2027-03-31. Känsligheterna i kontraktet §8 räknas: kurvan ±50 och ±100 bp, dödsrisken −10 % och −20 %, driftkostnaden +10 % och en avkastningschock på C | En informativ brygga från journalens ingående läge 2026-10-31 som scenario |
+| **A8-8 Flödet `valuation_close`** | Datautdrag → kvalitetskontroll → värdering → känsligheter → agentens kommentar och utkast → **G1** aktuarien granskar och låser (`lock_valuation`) → avsättningsunderlag → **G2** människa godkänner underlaget. Avsättningsunderlaget är verifikationsförslag utan konton: FTA (livförsäkringsavsättning), villkorad återbäring och underskott U, med period, belopp och källkörningens kontrollsumma. För den första basen är beloppen ingående balanser | Utan agentkommentar i v1 |
+| **A8-9 Compliance** | Rapportunderlaget till compliance (FI-rader) väntar tills M6 är gjord: compliance kontrollerar radkoderna mot gällande FFFS 2019:22 (kontraktet §12). Flödet slutar efter G2 | Gör M6 först och ta med rapportunderlaget |
+| **A8-10 Behörigheter, prov och Lakebase** | `agent_aktuarie` får läsa kontrollens aggregat, inga individrader. Prov lokalt och mot `svc_test`. I Lakebase: migrationen för `actuarial_checks` efter backup, torrkörning och Karls OK; varje skarp körning (E_min per månad, basen och låsningen) efter Karls separata OK | – |
+
+## 4. Acceptansfall
+
+1. **Kontrollfall för V_stress.** En ej startad del med G_j på SIM-G och samma del på SIM-HIST: A_j_stress
+   räknas med risk × 0,80 × 0,80 respektive grundens faktor × 0,80, och svansens ankare flyttas med den lägre q100.
+   Facit räknas i provet, utanför koden.
+2. **Öresgolv och beloppsgolv.** ΣG_j = 1 234,561 ger tillägget 0,009 × max A_j_stress. Ett bindande golv
+   på 1 300 kr ger minst 1 300 × max A_j_stress.
+3. **Startad del.** En livsvarig del med 24 utförda rättigheter värderas med golvet för de 36 återstående
+   av de första 60 och därefter ΣG_j (A8-2). En tidsbegränsad del med 120 rättigheter och 10 utförda värderas på 110.
+4. **C täcker.** När C_i ≥ V_stress_i bidrar delen med 0 kr till stressdelen.
+5. **Likviditetsdelen** är 12 × ΣM för nästa månads beslutade belopp. Med dagens fyra pensionärer blir den
+   12 × 21 664,63 = 259 975,56 kr.
+6. **Bruten buffert.** Ett bolagskonto under E_min ger ärendet `capital_buffer` och en varning, men inga
+   operationer stoppas.
+7. **Idempotens.** Samma stängda läge och grunder ger samma kontrollsumma och ingen ny rad.
+8. **Basvärderingen** per 2026-12-31 värderar alla delar inklusive pensionärernas. K10 (VÅ − U = ΣC − FTA)
+   stämmer på öret, och inga delar är *ej beräknade* av skälet `payout_plan`.
+9. **Grindarna.** Utan G1 kan ingen bas låsas, och utan G2 finns inget godkänt avsättningsunderlag. Ändrat
+   underlag efter granskningen kräver ny granskning.
+10. **Paket B och main.** Stängningens belopp är oförändrade. Bara texten om stressgapet ändras, och
+    jämförelsen med main enligt B-052 är identisk i övrigt.
+
+## 5. Datum och spärrar
+
+| Steg | Tidigast | Villkor |
+|---|---|---|
+| Bygge (a)–(c) | nu | Godkända val |
+| Migrationen för `actuarial_checks` i Lakebase | efter mergen | Backup, torrkörning och Karls OK |
+| Första E_min per 2026-11-30 | efter novembers stängning (2026-12-01) och `--phase start` | Karls OK |
+| Bas per 2026-12-31, G1 och G2 | efter decembers stängning (2027-01-01 och efter paket A:s bankdel 2026-12-16) | Karls OK per grind |
+| E_min per 2027-01-31 och insättningen för kohorten 1961–1962 | efter januaris stängning, före februaris utbetalning | Karls OK |
+
+## 6. Utanför A8
+
+Rapportunderlaget till compliance och FI (A8-9), solvens och kapitalkrav (A10), ALM och tillgångssida
+(projekt 5, Codex), konsolideringsnivån, förändringsanalysen för perioder utan låst IB, optionsjustering (M5)
+och 2027 års skattesats (`customer_tax_rate`), som läggs in när SLR publicerats.
+
+## 7. Föreslagen beslutsloggspost
+
+Efter Karls besked: en post B-059 som beskriver valen A8-1–A8-10 och avsteget från PR-028 i B-057 Q6 som
+upphör när den första granskade E_min finns. Posten förs in först efter Karls OK.
