@@ -39,7 +39,7 @@ Portföljtabellerna införs senare med samma miljögrindar som i paket A och B.
 | 2. Placeringsmandat | Utgå från SD-KAP-001 v0.1 med 55 % räntor, 25 % globala aktier, 10 % svenska aktier och 10 % kassa som testreferens. Fatta ett separat beslut om placeringspolicy, strategi, riktlinje, instrument, giltighet och riskram före handel under mandatet. | Vad som får handlas, vem som granskar och beslutar, samt vilka limiter och stresstester som måste finnas redan vid start. |
 | 3. Data och kalender | Använd en liten korg med SEK-kurser, låsta källor och dokumenterad tillgänglighet per observation. Verifiera en leverantör för daglig drift senare i paketet. | Pris- och avslutsdefinition, handels- och likviddagar, datavillkor för lagring, modeller och export samt vem som får godkänna en rättelse. |
 | 4. Människans mandat | En namngiven analytiker bereder, förvaltaren föreslår och operatören beslutar. Risk och compliance granskar sina respektive frågor. En ensam operatör kan bära flera tydligt markerade roller i demo. | Rollmatris, krav på oberoende granskning och när en avvikelse måste stoppas. Oberoende granskning kräver skilda personer. Rollväxling i demo registreras som rollväxling. |
-| 5. Agenter och bevakning | Portföljförvaltaren leder teamet. Aktieanalytikern är en specialistkandidat med käll- och analysmandat. Första körningarna startas manuellt. | Uppdragstyper, poddar, delegeringsmål, budget, bevakningslista, källa per typ och vem som får slå på eller pausa schemat. |
+| 5. Agenter och bevakning | Portföljförvaltaren leder teamet. Aktieanalytikern är en specialistkandidat med käll- och analysmandat. Börja med manuella körningar i teamytan och ett avgränsat analysuppdrag från Fråga bolaget. | Uppdragstyp och mottagningsväg i centralen, poddar, specialistbeställning, delegeringsmål, delad budget, bevakningslista och vem som får slå på eller pausa schemat. |
 | 6. Månadsavräkning | Gör en avgränsad beståndsmånad i isolerad miljö och lämna ett granskat AVK-underlag enligt PR-ITP1-021. | Startfinansiering, källa och stoppunkt för flöden, beräkningsmetod, ansvar per avstämning och hur en rättelse efter stängning hanteras. |
 | 7. Införande | Först demo, därefter isolerad Postgres när det krävs. Lakebase får en separat införandeordning med manuellt godkända delsteg. | Miljö, data och åtkomst för varje etapp, godkänd verifiering, återställningssätt och plan för första perioden. |
 
@@ -182,6 +182,41 @@ kontouppgifter eller kundjournal.
 [Agentekosystemet](../../02_system/agentekosystem.md) ·
 [Skillkatalogen](../../03_skills/skillkatalog.md)
 
+### Uppdragsvägen från Fråga bolaget till kapitalteamet
+
+Kapital finns som team-id i `ecosystem.yaml`. För en aktiv väg från
+centralen behövs kapitalets körprofiler, en mottagningsväg i teamkatalogen
+och ett avgränsat genomförandekontrakt i bolagspiloten. Kontraktet anger
+vilka underlag som krävs, vilken körprofil som får anropas och hur resultatet
+valideras. Paketet föreslår en första uppdragstyp för analys av en
+bolagsrapports betydelse för portföljen. Operatören ska kunna
+skriva till exempel *Vad ändrar den här rapporten i synen på vår exponering,
+och vad bör vi bevaka?* [Bolagspilotens uppdragskontrakt](../../02_system/bolagsorkestrator_pilot.md#uppdragskontrakt-och-gränser)
+
+| Steg i uppdraget | Ansvar och överlämning |
+| --- | --- |
+| **Beställ och avgränsa** | Fråga bolaget tar emot fritext i befintliga `company_missions`. Bolagsorkestratören väljer den registrerade kapitalförmågan via `coordinate_company_work`. Betrodd kod prövar mottagare, miljö, portfölj, period och godkända källversioner och länkar beställningen till ett kapitaluppdrag. Saknade underlag blir en precisering till operatören. |
+| **Portföljledaren bereder** | Kapitalteamets ledare får en typad `RunRequest` i ordinarie harness. Ledaren läser portföljen, avgränsar analysfrågan och begär vid behov ett specialistunderlag. Teamytans direkta beställningar använder samma kapitaluppdragskontrakt, analysfunktioner och kvittenser. |
+| **Aktieanalytikern utför** | Kapitalets uppdragskoordinator startar en sekventiell specialistkörning med analytikerns egen profil, avgränsade källreferenser, egna tillåtna poddar och en reservation ur rotbudgeten. Specialisten returnerar källbundna observationer, beräkningsreferenser, tes, osäkerhet och bevakningspunkt. Mottagarens rättighet till resultatet prövas vid återlämningen. |
+| **Ledaren bedömer, centralen visar** | Ledaren prövar underlaget mot exponering, likviditet, kostnad och mandat. Ett validerat resultat med kontrollsumma ger centralen slutsats, källor, begränsningar, förslag till uppföljning och länk till samma kapitaluppdrag i teamytan. Beslut om en order fattas i kapitalets granskning med den egna kontrollsumman. |
+
+Kapitalets interna specialistbeställning är en namngiven, tillåten funktion
+i kapitalets uppdragskoordinator. `delegate_to_team` används för granskade
+överlämningar till ett annat teams ledare, exempelvis när ett uttryckligen
+öppnat uppdrag behöver aktuariens aggregerade likviditetsunderlag. Första
+centralprovet använder kapitalets egna förmågor. Övriga behov följs upp som
+mänskliga uppgifter tills mottagarens kontrakt och behörighet har verifierats.
+
+Alla delkörningar länkas med uppdrags-id, `root_run_id` och `parent_run_id`.
+Registrera specialistens kostnad i samma rotbudget som övriga segment och
+redovisa den en gång. Samma beställningsversion och nyckel leder till samma
+uppdrag eller avstämning. Väntan på underlag eller människa syns i centralen,
+med återtagning i teamytan. Ett avbrott med okänt utfall kräver kontroll av
+det föregående kvittot före omkörning. Vid ändrade källor görs en ny
+uppdragsversion med nya granskningsreferenser.
+[Typade uppdrag i harness](../../02_system/harness.md#61-kontextbygge) ·
+[Delegering och rotbudget](../../02_system/harness.md#102-delegeringsregler-för-fas-3c)
+
 ## 5. Data, beslut och förmågor i gemensam kod
 
 Kapitalets domängateway exponerar samma typade funktioner till webb, skript och
@@ -217,8 +252,9 @@ läsas. Ofullständig täckning ska synas och saknade dagar kunna hämtas ikapp.
 Använd befintligt mönster för varaktiga uppdrag, reservering och återhämtning.
 Förslaget i tidigare designstopp är kl. 07.00 i `Europe/Stockholm`. Aktivera först
 efter verifiering av schema, budget, driftansvar, paus och återstart.
-Anslut en godkänd uppdragstyp för kapital till *Fråga bolaget* efter att kapitalteamet kan
-driva samma uppdrag i sin egen yta. Centralen länkar till granskningsobjektet.
+Anslut analysuppdraget till *Fråga bolaget* efter att kapitalteamet kan driva
+samma uppdrag i sin egen yta. Prova routingen med låsta källor. Morgonschemat
+beror på en verifierad löpande källa och får ett eget aktiveringsbeslut.
 [Befintlig bevakningsdesign](KAPITALFORVALTNING_DESIGNSTOPP.md#4-morgonbevakning) ·
 [Etablerad arbetarväg](../../02_system/arendedialog_och_automation.md) ·
 [Bolagsorkestratören](../../02_system/bolagsorkestrator_pilot.md)
@@ -252,7 +288,7 @@ månadsstängningar hanteras fortsatt i paket B:s etablerade ordning.
 | 2 | **Analytikerns manuella arbetsyta.** Rapporttolkning, jämförbar historik, värdering, prognos och sparat portföljbeslut. | Steg 1. En människa driver hela rapportfallet i webben. Prov 4–6, 10 och 20–22. Detta är första användbara leveransen. |
 | 3 | **Order, risk och likvid.** Skrivväg för simulerad handel med återbruk av motorn, behörighetsstyrt godkännande, risk, journal och rättelse. | Steg 1–2. Formell handel under placeringsmandat kräver antagen riktlinje, verifierad instrumentlista och obligatoriska riskkontroller. Prov 7–11. |
 | 4 | **Kapitalteam i harness.** Portföljledare, avgränsad aktieanalytikerspecialist, skills, poddar, uppdrag, överlämning och manuell återtagning. | Steg 2 för analys och steg 3 för orderförberedelse. Människa och agent kan bereda samma fall och operatören kan fortsätta från ett väntande uppdrag. Prov 5–6, 10–13 och 20–22. |
-| 5 | **Bevakning och central.** Engångskörning med källtäckning, morgonöversikt, uppföljning och länkning. Schema aktiveras först efter eget beslut. | Steg 4 och godkänd löpande källa. Visad återhämtning, paus och kontrollerad routing. Prov 12–14. |
+| 5 | **Central och bevakning.** Anslut kapitaluppdraget i Fråga bolaget. Prova därefter en engångskörning för morgonöversikten med uppföljning och källtäckning. | Steg 4 för centralprovet på låsta källor. Godkänd löpande källa och separat beslut för schemat. Prov 12–14 och 23–25. |
 | 6 | **Första avstämda beståndsmånaden.** Finansierade starttillgångar, premie, simulerad affär, pensions- och skatteflöde samt AVK-underlag. | Steg 3 och godkända överlämningar från paket A/B och aktuarien. Kan genomföras manuellt med bevakningen avstängd. Prov 15–18. |
 | 7 | **Införande och första driftperiod.** Dokumenterad migration, läsroller, avstämning, driftrapport och mänskligt ansvar vid fel. | Steg 1–6 och separata införandebeslut. Prov 19. Starta i läsläge med manuell körning som första driftsteg. |
 
@@ -288,6 +324,9 @@ bredare instrumentmandat får egna beslut efter första avstämda månaden.
 | 20. Ton och förändrad prognos | Positivt språk kan jämföras med oförändrad guidning eller svagare delmått. Observationen länkar till rätt rapportversion. En prognosjustering kräver ett dokumenterat antagande. |
 | 21. P/E och historisk avkastning | Beräkningen använder rätt aktieslag, prisdag och vinstperiod. Negativ vinst markeras som olämplig för P/E. Jämförelsen använder samma period och valuta, räknar utdelningen en gång och hanterar split utan artificiellt kursfall. |
 | 22. Attraktiv tes och portföljens mandat | Förvaltaren kan motivera behåll eller bevaka när en tes redan är inprisad, exponeringen är tillräcklig eller likviditetskravet väger tyngre. Saknad genomlysning syns i bedömningen. Beslutet anger bevakningspunkt. |
+| 23. Samma uppdrag från två ingångar | En fritextfråga når kapitalteamets ledare genom den registrerade förmågan och blir läsbar i både centralen och kapitalytan. En direkt beställning i kapitalytan använder samma kontrakt och ger samma verifierade beräkningar på samma underlag. |
+| 24. Specialistens gräns och budget | Ledaren beställer analys för det aktuella uppdraget. Analytikern har egen profil och snävare källurval. Direkt specialistbeställning från centralen, poddärvning och resursbyte avvisas. Specialisten delar rotbudgeten med övriga segment. |
+| 25. Väntan och ändrat underlag i centralen | Samma beställningsnyckel ger återfinnbart uppdrag. Saknad källa, väntan på människa eller avbrott med okänt utfall syns i centralen och kan följas upp i kapitalytan. Ändrat underlag kräver ny analys och granskning. |
 
 Verifiera varje steg via `scripts/testing/run_tests.py` enligt
 [teststrategin](../../02_system/teststrategi.md), med berörda grupper och
