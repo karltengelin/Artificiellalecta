@@ -1,0 +1,290 @@
+{% extends "base.html" %}
+{% block title %}Kapitalförvaltning{% endblock %}
+{% macro hidden(name, value) %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endmacro %}
+{% macro source_ref(key, view, links, location=none) -%}
+  {% set source = view.data.sources[key] %}
+  {% if links[key] %}<a href="{{ links[key] }}" rel="noreferrer">{{ source.title }}</a>{% else %}{{ source.title }}{% endif %}
+  {% if location %}<span class="muted"> · {{ location }}</span>{% endif %}
+{%- endmacro %}
+{% macro valuation(value) %}{% if value is none %}Olämpligt vid låg eller negativ vinst{% else %}{{ value | number }}{% endif %}{% endmacro %}
+{% macro ratio(value) %}{{ ((value * 100) | round(2)) | number }} %{% endmacro %}
+{% macro thesis_field(name, label) %}
+  <label for="capital-{{ name }}">{{ label }}</label>
+  <textarea id="capital-{{ name }}" name="{{ name }}" rows="3" maxlength="1500" required>{{ editor.get(name, '') }}</textarea>
+{% endmacro %}
+{% block content %}
+<div class="capital-workspace" hx-boost="false">
+  {% if item %}<p class="capital-breadcrumb"><a href="{{ root }}">Kapitalförvaltning</a> <span aria-hidden="true">/</span> Uppdrag</p>{% endif %}
+  <header class="capital-heading">
+    <div>
+      <p class="capital-kicker">DEMO · DIAGNOSTISK PAPER TRADING</p>
+      <h1>{{ 'Atlas Copco B' if item else 'Kapitalförvaltning' }}</h1>
+      {% if item %}<p>{{ item.question }}</p>{% else %}<p>Rapportanalys och granskade portföljställningstaganden.</p>{% endif %}
+    </div>
+    {% if item %}<span class="pill">{{ statuses[item.status(latest.version_id)] }}</span>{% endif %}
+  </header>
+  {% if error_message %}<div class="alert alert--error" role="alert">{{ error_message }}</div>{% endif %}
+  {% if item %}
+  <nav class="tabs capital-tabs" aria-label="Uppdragets delar">
+    <a href="#bolagsakt">Bolagsakt</a><a href="#analys">Analys</a><a href="#portfolj">Portfölj och beslut</a><a href="#historik">Historik</a>
+  </nav>
+  {% endif %}
+
+  <section class="panel capital-panel" id="bolagsakt" aria-labelledby="capital-filing">
+    <div class="panel__head">
+      <div><h2 id="capital-filing">Bolagsakt{% if not item %} · Atlas Copco B{% endif %}</h2><p class="muted">Nasdaq Stockholm · ATCO B · SE0017486897 · SEK</p></div>
+      {% if not item %}
+      <form method="post" action="{{ root }}/uppdrag">
+        {{ hidden('csrf_token', operator_csrf) }}{{ hidden('request_id', report_request_id) }}
+        <button type="submit">Starta från rapporten</button>
+      </form>
+      {% endif %}
+    </div>
+    {% if reports %}
+    <div class="capital-grid capital-report-grid">
+      {% for report in reports[:2] %}
+      <article class="capital-expanded">
+        <h3>{{ 'Tredje kvartalet 2026' if report.period_end.isoformat() == '2026-09-30' else 'Kvartal till ' ~ report.period_end.isoformat() }}</h3>
+        <p>{{ source_ref(report.source, report_view, source_links, report.locator) }}</p>
+        <p class="muted">Tillgänglig {{ report.available_at.isoformat(sep=' ', timespec='minutes') }}</p>
+        <dl class="capital-facts">
+          <div><dt>Rapportton</dt><dd>{{ report.tone_evidence }}</dd></div>
+          <div><dt>Kortsiktiga utsikter</dt><dd>{{ report.outlook }}</dd></div>
+          <div><dt>Rörelseresultat</dt><dd>{{ report.operating_profit_msek | number }} Mkr <span class="muted">({{ report.prior_year_operating_profit_msek | number }} Mkr året före)</span></dd></div>
+          <div><dt>Operativt kassaflöde</dt><dd>{{ report.operating_cash_flow_msek | number }} Mkr <span class="muted">({{ report.prior_year_operating_cash_flow_msek | number }} Mkr året före)</span></dd></div>
+          <div><dt>Vinst per aktie vid periodslut</dt><dd>{{ report.quarterly_eps_sek | sek }}</dd></div>
+        </dl>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}<p class="alert">Bolagsrapporten saknas vid vald kunskapstidpunkt.</p>{% endif %}
+    <details class="capital-details" id="kallor">
+      <summary>Källpaket och kurstäckning</summary>
+      <p>Källversion <code>{{ report_view.version.version_id }}</code></p>
+      <p>Kunskapstid {{ report_view.request.as_of.isoformat(sep=' ', timespec='minutes') }} · Kursdag {{ report_view.request.price_day }}</p>
+      {% if report_view.price_issues %}
+        <ul>{% for issue in report_view.price_issues %}<li>{{ report_view.data.instruments[issue.instrument].label }} · {{ 'Inaktuell kurs' if issue.status == 'stale' else 'Kurs saknas' }}{% if issue.latest_known_day %}, senast känd {{ issue.latest_known_day }}{% endif %}</li>{% endfor %}</ul>
+      {% else %}<p>Kurser finns för den valda kursdagen.</p>{% endif %}
+      <ul>{% for key, source in report_view.data.sources.items() %}
+        <li>{{ source_ref(key, report_view, source_links) }} · {{ source.rights_basis }}{% if source.artifact_sha256 %} · Original <code>{{ source.artifact_sha256 }}</code>{% endif %}</li>
+      {% endfor %}</ul>
+      {% if not item %}
+      <form method="post" action="{{ root }}/kallpaket" enctype="multipart/form-data" class="capital-form">
+        {{ hidden('csrf_token', operator_csrf) }}
+        <label for="capital-manifest">Importera en rättelse eller komplettering</label>
+        <p id="capital-import-help" class="muted">Välj ett rättighetsprövat JSON-manifest som länkar till den senaste källversionen.</p>
+        <input id="capital-manifest" type="file" name="manifest" accept=".json,application/json" aria-describedby="capital-import-help" required>
+        <div><button type="submit" class="secondary">Importera källpaket som källansvarig</button></div>
+      </form>
+      {% endif %}
+    </details>
+  </section>
+
+  {% if not item %}
+  <div class="capital-grid">
+    <section class="panel capital-panel" aria-labelledby="capital-inbox">
+      <h2 id="capital-inbox">Mina uppdrag</h2>
+      {% if listing %}
+      <ul class="record-list">
+        {% for work in listing %}
+        <li><a href="{{ root }}/uppdrag/{{ work.id }}">{{ work.question }}</a><span>{{ statuses[work.status(latest.version_id)] }}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p>Här visas dina sparade uppdrag när du påbörjat en analys.</p>{% endif %}
+    </section>
+    <section class="panel capital-panel" aria-labelledby="capital-start-question">
+      <h2 id="capital-start-question">Starta med en fråga</h2>
+      <form method="post" action="{{ root }}/uppdrag" class="capital-form">
+        {{ hidden('csrf_token', operator_csrf) }}{{ hidden('request_id', question_request_id) }}
+        <label for="capital-question">Vad vill du undersöka i rapporten?</label>
+        <textarea id="capital-question" name="question" rows="3" maxlength="500" required placeholder="{{ question }}">{{ editor.get('question', '') }}</textarea>
+        <div><button type="submit">Skapa uppdrag</button></div>
+      </form>
+    </section>
+  </div>
+  {% endif %}
+
+  <section class="panel capital-panel" id="analys" aria-labelledby="capital-analysis-title">
+    <div class="panel__head"><h2 id="capital-analysis-title">{{ 'Analys' if item else 'Förhandsöversikt' }}</h2>
+      {% if selected %}<span class="pill">{{ 'Senaste analysversion' if selected.event.checksum == item.analysis.checksum else 'Tidigare analysversion' }}</span>
+      {% elif metrics %}<span class="pill">Syntetiska scenarioantaganden</span>{% endif %}
+    </div>
+    {% if preview_error %}<p class="alert alert--error">{{ preview_error }}</p>{% endif %}
+    {% if metrics %}
+    {% set inputs = selected.reference.assumptions if selected else preview_inputs %}
+    <p>Stängningskurs <strong>{{ metrics.close_sek | sek }}</strong> den {{ report_view.request.price_day }}
+      · {{ source_ref(metrics.close_source, report_view, source_links) }}
+      {% if 'synthetic' in metrics.quote_source_origins.values() %}<span class="pill">Syntetiska värden</span>{% endif %}</p>
+    {% if forecast %}<p>Fryst tidigare prognos <strong>{{ forecast.eps_sek | sek }} per aktie</strong> (syntetisk, känd {{ forecast.known_on }}) för perioden {{ forecast.from_day }} till {{ forecast.to_day }}.
+      Basscenariot skiljer sig med <strong>{{ '%+.2f' | format(forecast_change) | replace('.', ',') }} kr per aktie</strong>.</p>{% endif %}
+    <dl class="capital-metrics">
+      <div><dt>P/E i basscenario</dt><dd>{{ valuation(metrics.forward_pe_base) }}</dd><span>Prognos {{ inputs.base_eps_next_12m_sek | sek }} per aktie</span></div>
+      <div><dt>P/E i nedscenario</dt><dd>{{ valuation(metrics.forward_pe_downside) }}</dd><span>Prognos {{ inputs.downside_eps_next_12m_sek | sek }} per aktie</span></div>
+      <div><dt>Totalavkastning i SEK</dt><dd>{{ ratio(metrics.net_return) }}</dd><span>Efter direkta kostnader</span></div>
+      <div><dt>Jämförelsens totalavkastning</dt><dd>{{ ratio(metrics.comparison_return) }}</dd><span>{{ report_view.data.instruments[inputs.comparison].label }}</span></div>
+    </dl>
+    <p class="muted">P/E avser prognostiserad vinst per B-aktie de tolv månaderna efter kvartalsslutet{% if forecast %} ({{ forecast.from_day }}–{{ forecast.to_day }}){% endif %}. Samma jämförelseperiod i SEK: {{ inputs.start_day }}–{{ report_view.request.price_day }}.</p>
+    {% if selected %}<p><strong>Prognosantagande</strong> {{ selected.reference.assumptions.reason }}</p>{% endif %}
+    {% endif %}
+    {% if selected %}
+    <dl class="capital-facts capital-grid">
+      <div><dt>Rapportobservation</dt><dd>{{ selected.event.details.thesis.observation }}</dd>
+        {% if reports %}<dd class="muted">{{ source_ref(reports[0].source, report_view, source_links, reports[0].locator) }}</dd>{% endif %}</div>
+      <div><dt>Tes</dt><dd>{{ selected.event.details.thesis.thesis }}</dd></div>
+      <div><dt>Huvudinvändning</dt><dd>{{ selected.event.details.thesis.counterargument }}</dd></div>
+      <div><dt>Vad skulle ändra bedömningen?</dt><dd>{{ selected.event.details.thesis.trigger }}</dd></div>
+    </dl>
+    <details class="capital-details"><summary>Analysreferens</summary>
+      <p>Beräkning <code>{{ selected.reference.analysis_version }}</code></p>
+      <p>Källversion <code>{{ selected.reference.request.version_id }}</code></p>
+      <p>Arbetsversion <code>{{ selected.event.checksum }}</code></p>
+    </details>
+    {% endif %}
+    {% if comparison %}
+    <div class="capital-expanded capital-comparison">
+      <h3>Jämför med vald analysversion</h3>
+      <dl class="capital-facts capital-grid">
+        <div><dt>Tes</dt><dd>{{ comparison.event.details.thesis.thesis }}</dd></div>
+        <div><dt>Antagande</dt><dd>{{ comparison.reference.assumptions.reason }}</dd></div>
+        <div><dt>P/E i basscenario</dt><dd>{{ valuation(comparison.metrics.forward_pe_base) }}</dd></div>
+        <div><dt>Totalavkastning i SEK</dt><dd>{{ ratio(comparison.metrics.net_return) }}</dd></div>
+      </dl>
+      <p>Kursdag {{ comparison.reference.request.price_day }} · Källversion <code>{{ comparison.reference.request.version_id }}</code></p>
+    </div>
+    {% endif %}
+    {% if item %}
+    <section class="capital-editor" aria-labelledby="capital-draft-title">
+      <h3 id="capital-draft-title">{{ 'Spara en ny analysversion' if item.analysis else 'Dokumentera analysen' }}</h3>
+      {% if selected and selected.reference.request.version_id != latest.version_id %}
+      <div class="alert" role="status">En ny källversion finns. En ny beräkning på den senaste källversionen behövs för fortsatt beredning.</div>
+      {% endif %}
+      <form method="post" action="{{ root }}/uppdrag/{{ item.id }}/analys" class="capital-form">
+        {{ hidden('csrf_token', operator_csrf) }}{{ hidden('revision', item.revision) }}{{ hidden('version_id', latest.version_id) }}
+        <p class="muted">Roll i provet: analytiker · {{ operator_user }}</p>
+        <details class="capital-details" {% if error_message %}open{% endif %}>
+          <summary>Tidpunkt, kursperiod och jämförelseserie</summary>
+          <div class="capital-grid capital-fields">
+            <div><label for="capital-as-of">Kunskapstid med tidszon (ISO)</label>
+              <input id="capital-as-of" name="as_of" value="{{ editor.as_of }}" required maxlength="45" spellcheck="false"></div>
+            <div><label for="capital-start-day">Första kursdag</label><input id="capital-start-day" type="date" name="start_day" value="{{ editor.start_day }}" required></div>
+            <div><label for="capital-price-day">Sista kursdag</label><input id="capital-price-day" type="date" name="price_day" value="{{ editor.price_day }}" required></div>
+            <div><label for="capital-index">Jämförelseindex</label><select id="capital-index" name="comparison" required>
+              {% for key, label in comparisons.items() %}<option value="{{ key }}"{% if editor.comparison == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select></div>
+          </div>
+        </details>
+        <div class="capital-grid capital-fields">
+          <div><label for="capital-base-eps">Bas · vinst per aktie nästa 12 månader (kr)</label><input id="capital-base-eps" name="base_eps_next_12m_sek" type="number" step="0.0001" value="{{ editor.base_eps_next_12m_sek }}" required></div>
+          <div><label for="capital-down-eps">Nedscenario · vinst per aktie nästa 12 månader (kr)</label><input id="capital-down-eps" name="downside_eps_next_12m_sek" type="number" step="0.0001" value="{{ editor.downside_eps_next_12m_sek }}" required></div>
+        </div>
+        <label for="capital-assumption">Motivera vinstantagandena</label>
+        <textarea id="capital-assumption" name="reason" rows="3" maxlength="1000" required>{{ editor.reason }}</textarea>
+        <div class="capital-grid capital-fields">
+          <div>{{ thesis_field('observation', 'Rapportobservation') }}</div>
+          <div>{{ thesis_field('thesis', 'Bolagstes') }}</div>
+          <div>{{ thesis_field('counterargument', 'Huvudinvändning') }}</div>
+          <div>{{ thesis_field('trigger', 'Vad skulle ändra bedömningen?') }}</div>
+        </div>
+        <div><button type="submit">Beräkna och spara analys</button></div>
+      </form>
+    </section>
+    {% endif %}
+  </section>
+
+  {% if item %}
+  <section class="panel capital-panel" id="portfolj" aria-labelledby="capital-portfolio-title">
+    <div class="panel__head"><h2 id="capital-portfolio-title">Portfölj och beslut</h2><span class="pill">{{ test_guideline }} · testreferens</span></div>
+    {% set snapshot = report_view.data.snapshot %}
+    <p>Syntetisk portföljbild {{ snapshot.observed_at.date() }} · {{ source_ref(snapshot.source, report_view, source_links) }}</p>
+    <dl class="capital-metrics">
+      <div><dt>Portföljvärde (NAV)</dt><dd>{{ snapshot.nav_sek | sek }}</dd></div>
+      <div><dt>Fri kassa i provet</dt><dd>{{ snapshot.cash_sek | sek }}</dd></div>
+      <div><dt>Aktuell Atlas Copco-exponering</dt><dd>Ej verifierad</dd></div>
+    </dl>
+    <ul class="record-list">
+      {% for key, value in snapshot.fund_values_sek.items() %}<li><span>{{ report_view.data.instruments[key].label }}</span><strong>{{ value | sek }}</strong></li>{% endfor %}
+    </ul>
+    {% for row in report_view.data.exposures if row.instrument == 'SE0017486897' %}
+      <p>Historisk fondvikt {{ ratio(row.weight) }} den {{ row.observed_at.date() }} i {{ report_view.data.instruments[row.fund].label }}.
+        {{ source_ref(row.source, report_view, source_links, row.locator) }}</p>
+    {% else %}<p>Ingen daterad innehavsrad för Atlas Copco B var tillgänglig vid vald kunskapstid.</p>{% endfor %}
+    <p class="muted">Behåll och bevaka lämnar portföljvärden och fri kassa som visat. Samlad fondgenomlysning och fullständig riskprövning saknas för den här bilden.</p>
+    {% if not selected %}
+    <p>Spara en analys för att lämna ett ställningstagande.</p>
+    {% elif selected.event.checksum != item.analysis.checksum %}
+    <p>Du läser en tidigare analys. <a href="{{ root }}/uppdrag/{{ item.id }}#portfolj">Öppna senaste analysen och beslutsläget</a>.</p>
+    {% elif item.proposal %}
+    <div class="capital-expanded">
+      <h3>Förslag: {{ 'Behåll' if item.proposal.details.action == 'hold' else 'Bevaka' }}</h3>
+      <dl class="capital-facts">
+        <div><dt>Motivering</dt><dd>{{ item.proposal.details.reason }}</dd></div>
+        <div><dt>Bevakningspunkt</dt><dd>{{ item.proposal.details.follow_up }} · {{ item.proposal.details.follow_up_on }}</dd></div>
+        <div><dt>Förvaltare i provet</dt><dd>{{ item.proposal.actor_id }}</dd></div>
+        <div><dt>Testreferens</dt><dd>{{ item.proposal.details.test_guideline }}</dd></div>
+      </dl>
+      <details class="capital-details"><summary>Versioner före granskning</summary>
+        <p>Förslag <code>{{ item.proposal.checksum }}</code><br>Analys <code>{{ item.proposal.basis }}</code><br>Källa <code>{{ selected.reference.request.version_id }}</code></p>
+      </details>
+    </div>
+    {% if item.events[-1].kind == 'review' %}
+    <p class="alert" role="status"><strong>{{ statuses[item.events[-1].details.outcome] }}</strong> · {{ item.events[-1].actor_id }} · {{ item.events[-1].recorded_at.date() }}<br>{{ item.events[-1].details.note }}</p>
+    {% elif item.status(latest.version_id) == 'awaiting_review' %}
+    <form method="post" action="{{ root }}/uppdrag/{{ item.id }}/granskning" class="capital-form capital-editor">
+      <h3>Granska ställningstagandet</h3>
+      {{ hidden('csrf_token', operator_csrf) }}{{ hidden('revision', item.revision) }}{{ hidden('basis', item.proposal.checksum) }}
+      <p class="muted">Roll i provet: operatör · {{ operator_user }}</p>
+      <label for="capital-review">Granskningsanteckning</label>
+      <textarea id="capital-review" name="note" rows="3" maxlength="1500" required>{{ editor.get('note', '') }}</textarea>
+      <div class="capital-actions">
+        <button type="submit" name="outcome" value="approved">Godkänn ställningstagandet</button>
+        <button type="submit" name="outcome" value="returned" class="secondary">Återremittera</button>
+      </div>
+    </form>
+    {% else %}<p class="alert" role="status">Förslaget behöver ny analys på den senaste källversionen före granskning.</p>{% endif %}
+    {% elif item.status(latest.version_id) == 'analysis_saved' %}
+    <form method="post" action="{{ root }}/uppdrag/{{ item.id }}/forslag" class="capital-form capital-editor">
+      <h3>Förvaltarens ställningstagande</h3>
+      {{ hidden('csrf_token', operator_csrf) }}{{ hidden('revision', item.revision) }}{{ hidden('basis', selected.event.checksum) }}
+      <p class="muted">Roll i provet: förvaltare · {{ operator_user }}</p>
+      <label for="capital-position">Ställningstagande</label>
+      <select id="capital-position" name="action"><option value="hold">Behåll exponeringen</option><option value="watch"{% if position_values.get('action') == 'watch' %} selected{% endif %}>Bevaka exponeringen</option></select>
+      <label for="capital-position-reason">Motivering utifrån portföljbilden och testreferensen</label>
+      <textarea id="capital-position-reason" name="reason" rows="3" maxlength="1500" required>{{ position_values.get('reason', '') }}</textarea>
+      <label for="capital-follow-up">Bevakningspunkt</label>
+      <textarea id="capital-follow-up" name="follow_up" rows="3" maxlength="1500" required>{{ position_values.get('follow_up', '') }}</textarea>
+      <label for="capital-follow-up-on">Datum för uppföljning</label>
+      <input id="capital-follow-up-on" type="date" name="follow_up_on" value="{{ position_values.get('follow_up_on', '') }}" required>
+      <div><button type="submit">Lämna för granskning</button></div>
+    </form>
+    {% endif %}
+  </section>
+
+  <section class="panel capital-panel" id="historik" aria-labelledby="capital-history-title">
+    <h2 id="capital-history-title">Historik</h2>
+    {% if item.events %}
+    {% set roles = {'analyst': 'Analytiker', 'portfolio_manager': 'Förvaltare', 'operator': 'Operatör'} %}
+    {% set event_names = {'analysis': 'Sparad analys', 'proposal': 'Portföljförslag', 'review': 'Granskning'} %}
+    <ol class="capital-history">
+      {% for event in item.events | reverse %}
+      <li><strong>{{ event_names[event.kind] }}</strong> · {{ roles[event.role] }} {{ event.actor_id }} · {{ event.recorded_at.isoformat(sep=' ', timespec='minutes') }}
+        {% if event.kind == 'analysis' %}
+        <div class="capital-actions">
+          <a href="{{ root }}/uppdrag/{{ item.id }}?analys={{ event.checksum }}#analys">Öppna analysversion</a>
+          {% if selected and event.checksum != selected.event.checksum %}<a href="{{ root }}/uppdrag/{{ item.id }}?analys={{ selected.event.checksum }}&amp;jamfor={{ event.checksum }}#analys">Jämför med öppen analys</a>{% endif %}
+        </div>
+        {% elif event.kind == 'proposal' %}
+        <div>{{ 'Behåll' if event.details.action == 'hold' else 'Bevaka' }} · {{ event.details.reason }}</div>
+        <div>Bevaka {{ event.details.follow_up }} · {{ event.details.follow_up_on }}</div>
+        <a href="{{ root }}/uppdrag/{{ item.id }}?analys={{ event.basis }}#analys">Öppna analysen bakom förslaget</a>
+        {% else %}
+        <div>{{ statuses[event.details.outcome] }} · {{ event.details.note }}</div>
+        {% endif %}
+        <details><summary>Kontrollsumma</summary><code>{{ event.checksum }}</code><br>Underlag <code>{{ event.basis }}</code></details>
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}<p>Uppdraget öppnades av analytikern {{ item.owner }}. Sparade analyser, förslag och granskningar visas här.</p>{% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

@@ -149,12 +149,12 @@ frysta referenser även efter att senaste versionen har ändrats.
 
 ## Överlämning till steg 2
 
-Den manuella arbetsytan kan hämta bolagsakten och kvaliteten med `read`,
+[Steg 2:s manuella arbetsyta](KAPITALPAKET_STEG_2.md) hämtar bolagsakten och kvaliteten med `read`,
 låsa arbetsversionen och beräkna scenarier med `capital.analysis.analyze`.
 Spara `AnalysisReference` tillsammans med människans utkast och öppna det
 med `reopen`. Referensen binder källversion, kunskapstid, kursdag,
-antaganden, beräkningsmetod och kontrollsumma. Lägg sedan till den
-verifierade operatörssessionen, beställning, sparat portföljställningstagande,
-motivering, bevakningspunkt och granskning enligt steg 2. Källdata för
+antaganden, beräkningsmetod och kontrollsumma. Steg 2 använder den
+verifierade operatörssessionen för beställning, motivering, bevakningspunkt
+och granskning av ett sparat portföljställningstagande. Källdata för
 verklig värdering och aktuell genomlysning behöver finansierade eller
 tillåtna datakällor med daterad täckning.

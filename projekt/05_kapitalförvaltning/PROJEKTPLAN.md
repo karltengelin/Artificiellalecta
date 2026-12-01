@@ -41,6 +41,8 @@ Modellerna registreras automatiskt för befintligt `create_tables.py`, som inte 
 
 Atlas Copco B är arbetsfallet för kapitalets lokala källarkiv och domäningång.
 [Arbetsfall, rättigheter, kontrollfall och körväg](KAPITALPAKET_STEG_0_1.md).
+I [steg 2](KAPITALPAKET_STEG_2.md) kan en operatör gå från rapport till sparad
+analys och granska ett portföljställningstagande i den lokala demoarbetsytan.
 
 ## Kör den fristående portföljmånaden
 

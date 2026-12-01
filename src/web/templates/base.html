@@ -31,6 +31,7 @@
     {{ nav(insurance_home, 'Försäkring', insurance_area) }}
     {% if management_access %}
       {{ nav('/team/aktuarie', 'Aktuarieteamet', path.startswith('/team/aktuarie')) }}
+      {% if settings.database == 'demo' and operator_user %}{{ nav('/team/kapital', 'Kapitalförvaltning', path.startswith('/team/kapital')) }}{% endif %}
       {% if not settings.portal_login or settings.database == 'demo' %}{{ nav('/central/fragor', 'Fråga bolaget', path.startswith('/central/fragor')) }}{% endif %}
       {% if settings.database == 'demo' %}{{ nav('/central/utveckling', 'Utveckling', path.startswith('/central/utveckling')) }}{% endif %}
     {% endif %}
@@ -134,6 +135,7 @@
   </dialog>
   <footer class="footer">
     {% if path.startswith("/team/aktuarie") %}Källbundna analyser, versionerade grunder och mänskligt granskade leveranser.
+    {% elif path.startswith("/team/kapital") %}Versionssatta källor och mänskligt granskade portföljställningstaganden i Demo.
     {% elif path.startswith("/central/fragor") %}Bolagsfrågor med källbundet underlag och mänskligt granskade leveranser.
     {% elif path.startswith("/central/utveckling") %}Manuell ändringshantering i lokal demo.
     {% elif operator_page %}Ledningsaggregat via försäkringstjänsten. Agentekonomi från deklarerade loggkällor. Läsbar översikt enligt B-038.

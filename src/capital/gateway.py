@@ -188,11 +188,7 @@ class CapitalGateway:
             if existing is not None:
                 self._load(existing)
                 return self._version(existing)
-            current = db.execute("""
-                SELECT id, effective_at FROM capital_source_versions
-                WHERE case_id = ? AND scenario = ? AND portfolio = ?
-                ORDER BY effective_at DESC LIMIT 1
-            """, _scope_key(scope)).fetchone()
+            current = self._latest(db, scope)
             if package.supersedes != (current["id"] if current else None):
                 raise ConflictError("Rättelsen måste länka till källpaketets senaste version.")
             if current is not None and current["effective_at"] >= effective_at:
@@ -206,6 +202,22 @@ class CapitalGateway:
                   _utc(imported_at), access.actor_id, raw))
         return SourceVersion(version, package.supersedes, package.effective_at.astimezone(UTC),
                              imported_at, access.actor_id)
+
+    @staticmethod
+    def _latest(db: sqlite3.Connection, scope: Scope) -> sqlite3.Row | None:
+        return db.execute("""
+            SELECT * FROM capital_source_versions WHERE case_id = ? AND scenario = ? AND portfolio = ?
+            ORDER BY effective_at DESC LIMIT 1
+        """, _scope_key(scope)).fetchone()
+
+    def head(self, scope: Scope, access: CapitalAccess) -> SourceVersion | None:
+        self._authorize(access, scope, "read", "human")
+        with closing(self._connect()) as db:
+            row = self._latest(db, scope)
+        if row is None:
+            return None
+        self._load(row)
+        return self._version(row)
 
     @staticmethod
     def _version(row: sqlite3.Row) -> SourceVersion:

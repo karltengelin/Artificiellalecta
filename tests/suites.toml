@@ -31,7 +31,7 @@ dependents = ["reporting"]
 [suites.capital]
 description = "Portföljmodeller och fristående paper trading med pris- och likvidprov"
 status = "partial"
-tests = ["tests/test_portfolio_models.py", "tests/test_paper_portfolio_month.py", "tests/test_paper_portfolio_history.py", "tests/test_capital_report_case.py"]
+tests = ["tests/test_portfolio_models.py", "tests/test_paper_portfolio_month.py", "tests/test_paper_portfolio_history.py", "tests/test_capital_report_case.py", "tests/test_web_capital.py"]
 dependents = []
 
 [suites.economy]
@@ -103,7 +103,7 @@ dependents = ["agents", "services", "web", "tooling"]
 [suites.web]
 description = "HTTP, formulär och handläggarflöden"
 status = "active"
-tests = ["tests/test_web_actuary.py", "tests/test_web_pensions.py", "tests/test_actuarial_workspace.py", "tests/test_web_valuations.py", "tests/test_web_development.py", "tests/test_web_case_workspace.py", "tests/test_web_auth.py", "tests/test_web_cases.py", "tests/test_web_changes.py", "tests/test_web_database.py", "tests/test_web_enrollment.py", "tests/test_web_environments.py", "tests/test_web_insured.py", "tests/test_web_insured_listing.py", "tests/test_web_journal.py", "tests/test_web_parameters.py", "tests/test_web_premium_payments.py", "tests/test_web_operator.py", "tests/test_premium_deliveries.py", "tests/test_design_web_css.py"]
+tests = ["tests/test_web_actuary.py", "tests/test_web_pensions.py", "tests/test_actuarial_workspace.py", "tests/test_web_valuations.py", "tests/test_web_development.py", "tests/test_web_case_workspace.py", "tests/test_web_auth.py", "tests/test_web_cases.py", "tests/test_web_changes.py", "tests/test_web_database.py", "tests/test_web_enrollment.py", "tests/test_web_environments.py", "tests/test_web_insured.py", "tests/test_web_insured_listing.py", "tests/test_web_journal.py", "tests/test_web_parameters.py", "tests/test_web_premium_payments.py", "tests/test_web_operator.py", "tests/test_premium_deliveries.py", "tests/test_design_web_css.py", "tests/test_web_capital.py"]
 dependents = ["tooling"]
 
 [suites.data]

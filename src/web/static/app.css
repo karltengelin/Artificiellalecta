@@ -443,3 +443,51 @@ pre.draft { white-space: pre-wrap; background: var(--color-background); border-r
 .dialogue-human { border-left: 4px solid var(--color-brand); }
 .dialogue-chart { display: block; width: 100%; height: auto; }
 .dialogue-messages { display: grid; gap: 1rem; }
+
+/* Kapitalförvaltningens rapportarbete delar plattformens färger, typografi och formulär. */
+.capital-workspace { margin-inline: auto; max-width: 1080px; }
+.capital-breadcrumb { margin: 0 0 var(--space-3); font-size: .875rem; }
+.capital-breadcrumb span { color: var(--color-text-muted); margin-inline: var(--space-1); }
+.capital-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-4);
+  padding-block: var(--space-3) var(--space-4); }
+.capital-heading h1 { margin: 0; }
+.capital-heading p { max-width: 68ch; margin: var(--space-2) 0 0; }
+.capital-heading .capital-kicker { color: var(--color-link); font-size: .75rem; font-weight: var(--font-weight-emphasis);
+  letter-spacing: .07em; margin: 0 0 var(--space-2); }
+.capital-panel { scroll-margin-block-start: var(--space-4); }
+.capital-panel .panel__head p { margin: var(--space-1) 0 0; }
+.capital-tabs { margin: 0 0 var(--space-4); }
+.capital-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.capital-expanded { padding: var(--space-4); border: 1px solid var(--color-border);
+  border-radius: var(--radius-card); background: var(--color-background); overflow-wrap: anywhere; }
+.capital-expanded h3 { margin-top: 0; }
+.capital-facts { margin-block: var(--space-3); display: grid; gap: var(--space-3); }
+.capital-facts dt, .capital-metrics dt { color: var(--color-text-muted); font-weight: var(--font-weight-label); font-size: .875rem; }
+.capital-facts dd, .capital-metrics dd { margin: var(--space-1) 0 0; overflow-wrap: anywhere; }
+.capital-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-3); margin-block: var(--space-4); }
+.capital-metrics > div { border-top: 2px solid var(--brand-line); padding-top: var(--space-2); }
+.capital-metrics dd { font-size: 1.25rem; font-weight: var(--font-weight-emphasis); }
+.capital-metrics span { display: block; color: var(--color-text-muted); font-size: .8rem; }
+.capital-editor { border-top: 1px solid var(--color-border); margin-top: var(--space-4); padding-top: var(--space-4); }
+.capital-editor h3 { margin: 0 0 var(--space-2); }
+.capital-form { display: grid; gap: var(--space-2); }
+.capital-form label { display: block; font-weight: var(--font-weight-label); }
+.capital-form p { margin-block: 0; }
+.capital-form :is(input:not([type=hidden]), textarea, select) { width: 100%; min-width: 0; }
+.capital-form textarea { resize: vertical; }
+.capital-fields { margin-block: var(--space-1); }
+.capital-fields label { margin-bottom: var(--space-1); }
+.capital-details { margin-top: var(--space-3); overflow-wrap: anywhere; }
+.capital-details summary, .capital-history summary { cursor: pointer; color: var(--color-link); }
+.capital-details[open] > summary { margin-bottom: var(--space-3); }
+.capital-details .capital-form { margin-top: var(--space-3); }
+.capital-comparison { margin-top: var(--space-4); }
+.capital-actions { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-block: var(--space-2); }
+.capital-history { margin: 0; padding-inline-start: var(--space-5); overflow-wrap: anywhere; }
+.capital-history li { padding-block: var(--space-2); }
+.capital-workspace code { overflow-wrap: anywhere; }
+@media (max-width: 680px) {
+  .capital-heading { flex-wrap: wrap; }
+  .capital-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+}

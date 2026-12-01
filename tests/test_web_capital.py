@@ -1,0 +1,259 @@
+"""Paket D steg 2: manuellt rapportarbete via verifierad Certa-session."""
+
+import json
+from dataclasses import replace
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+from argon2 import PasswordHasher
+from fastapi.testclient import TestClient
+
+from capital.report_case import ATLAS_FIXTURE, ATLAS_QUESTION, atlas_access
+from capital.workspace import CapitalWorkspace
+from services import AccessDeniedError, ServiceLayer
+from web.app import create_app
+from web.config import WebSettings
+from web.routes.capital import workspace_path
+
+ROOT = "/team/kapital"
+ORIGIN = {"Origin": "https://testserver"}
+PASSWORD = "lokalt-syntetiskt-testlosenord"
+THESIS = {
+    "observation": "Organiska order steg i årstakt samtidigt som utsikterna var oförändrade.",
+    "thesis": "Stark vakuumefterfrågan stöder basprognosen.",
+    "counterargument": "Sekventiell ordervolym och marginal visar svagare stöd.",
+    "trigger": "Ompröva vid försvagat kassaflöde eller smalare orderuppgång.",
+}
+POSITION = {
+    "action": "hold", "reason": "Befintlig fondandel och otillräcklig genomlysning motiverar oförändrad vikt.",
+    "follow_up": "Följ organisk orderingång och operativt kassaflöde vid nästa rapport.",
+    "follow_up_on": "2027-01-30",
+}
+
+
+@pytest.fixture(scope="module")
+def test_hash():
+    return PasswordHasher(time_cost=1, memory_cost=8192, parallelism=1).hash(PASSWORD)
+
+
+@pytest.fixture
+def config(tmp_path: Path, test_hash):
+    return WebSettings(demo_path=tmp_path / "demo.db", allowed_hosts=("testserver",), portal_login=True,
+                       operator_password_hash=test_hash, handler_password_hash=test_hash)
+
+
+def app(config):
+    return create_app(service=ServiceLayer(), settings=config)
+
+
+def login(client, username="karl"):
+    form = client.get("/logga-in")
+    response = client.post("/logga-in", headers=ORIGIN, follow_redirects=False, data={
+        "username": username, "password": PASSWORD, "csrf_token": form.context["session_csrf"],
+    })
+    assert response.status_code == 303
+
+
+@pytest.fixture
+def operator(config):
+    with TestClient(app(config), base_url="https://testserver") as client:
+        login(client)
+        yield client
+
+
+def start_work(client, question=None):
+    board = client.get(ROOT)
+    data = {"csrf_token": board.context["operator_csrf"],
+            "request_id": board.context["report_request_id" if question is None else "question_request_id"]}
+    if question is not None:
+        data["question"] = question
+    response = client.post(ROOT + "/uppdrag", data=data, headers=ORIGIN, follow_redirects=False)
+    assert response.status_code == 303, response.text
+    return response.headers["Location"]
+
+
+def submit_analysis(client, path, **changes):
+    page = client.get(path)
+    editor = page.context["editor"]
+    data = {field: editor[field] for field in ("as_of", "price_day", "comparison", "start_day", "reason",
+                                               "base_eps_next_12m_sek", "downside_eps_next_12m_sek")}
+    data.update(THESIS)
+    if not data["reason"]:
+        data["reason"] = "Oförändrade utsikter trots högre organiska order i årstakt."
+    data.update(version_id=page.context["latest"].version_id, revision=page.context["item"].revision,
+                csrf_token=page.context["operator_csrf"])
+    data.update(changes)
+    return client.post(path + "/analys", headers=ORIGIN, data=data, follow_redirects=False)
+
+
+def submit_proposal(client, path, **changes):
+    data = position_form(client, path) | changes
+    return client.post(path + "/forslag", headers=ORIGIN, data=data, follow_redirects=False)
+
+
+def position_form(client, path):
+    context = client.get(path).context
+    item = context["item"]
+    return POSITION | {"revision": item.revision, "basis": item.analysis.checksum,
+                       "csrf_token": context["operator_csrf"]}
+
+
+def review_form(client, path, outcome="approved"):
+    context = client.get(path).context
+    item = context["item"]
+    return {"revision": item.revision, "basis": item.proposal.checksum,
+            "csrf_token": context["operator_csrf"], "outcome": outcome,
+            "note": "Källreferens, tidigare prognos och avgränsning har granskats."}
+
+
+def test_manual_report_to_review_survives_restart(operator, config):
+    board = operator.get(ROOT)
+    assert board.status_code == 200 and board.headers["cache-control"] == "no-store"
+    assert "Starta från rapporten" in board.text and "Starta med en fråga" in board.text
+    assert "1.58" not in board.text and "1,58" in board.text
+    assert "Market development" in board.text and "30,33" in board.text
+    assert board.context["forecast"].eps_sek == Decimal("5.80") and "5,80" in board.text
+    assert "/team/kapital" in operator.get("/central").text
+    path = start_work(operator)
+    assert operator.get(path).context["item"].question == ATLAS_QUESTION
+    assert submit_analysis(operator, path).status_code == 303
+    saved = operator.get(path).context["item"].analysis
+
+    with TestClient(app(config), base_url="https://testserver") as reopened:
+        login(reopened)
+        draft = reopened.get(path)
+        assert draft.context["item"].analysis == saved
+        assert draft.context["metrics"]["forward_pe_base"].to_eng_string() == "30.33"
+        assert draft.context["metrics"]["comparison_return"].to_eng_string() == "0.01000000"
+        assert "Ej verifierad" in draft.text and "10\u00a0000,00" in draft.text
+        assert submit_proposal(reopened, path).status_code == 303
+        assert "1 väntar på granskning" in reopened.get("/central").text
+        data = review_form(reopened, path)
+        assert reopened.post(path + "/granskning", headers=ORIGIN, data=data).status_code == 200
+        assert reopened.post(path + "/granskning", headers=ORIGIN, data=data).status_code == 409
+        approved = reopened.get(path).context["item"]
+        analysis, proposal, review = approved.events
+        assert proposal.basis == analysis.checksum and review.basis == proposal.checksum
+        assert proposal.details["test_guideline"] == "SD-KAP-001 v0.1" and not proposal.details["placement_mandate"]
+        assert analysis.details["prior_forecast"]["eps_sek"] == "5.80"
+        assert [event.role for event in approved.events] == ["analyst", "portfolio_manager", "operator"]
+        assert {event.actor_id for event in approved.events} == {"karl"}
+        assert review.details["outcome"] == "approved"
+
+
+def test_reconsider_compare_and_handle_negative_earnings(operator):
+    path = start_work(operator, "På vilket sätt kan svagare efterfrågan ändra vår tes?")
+    assert submit_analysis(operator, path).status_code == 303
+    first = operator.get(path).context["item"].analysis
+    assert submit_proposal(operator, path).status_code == 303
+    assert operator.post(path + "/granskning", data=review_form(operator, path, "returned"),
+                         headers=ORIGIN, follow_redirects=False).status_code == 303
+    assert "Återremitterat" in operator.get(path).text
+    rejected = submit_analysis(operator, path, base_eps_next_12m_sek="-1.00")
+    assert rejected.status_code == 422 and "Motivera de ändrade" in rejected.text
+    assert submit_analysis(operator, path, base_eps_next_12m_sek="-1.00", thesis="Ny prognos med negativ vinst.",
+                           reason="Svaga order och ogynnsam mix.", downside_eps_next_12m_sek="-2.00").status_code == 303
+    comparison = operator.get(path, params={"jamfor": first.checksum})
+    assert "Olämpligt vid låg eller negativ vinst" in comparison.text
+    assert "Jämför med vald analysversion" in comparison.text
+    assert comparison.context["comparison"]["metrics"]["forward_pe_base"].to_eng_string() == "30.33"
+    assert comparison.context["selected"]["event"].checksum != first.checksum
+    assert comparison.context["selected"]["reference"].analysis_version != first.basis
+    assert submit_proposal(operator, path, action="watch").status_code == 303
+    assert operator.get(path).context["item"].proposal.details["action"] == "watch"
+
+
+def test_source_correction_blocks_pending_review_and_keeps_old_analysis(operator):
+    path = start_work(operator)
+    assert submit_analysis(operator, path).status_code == 303
+    assert submit_proposal(operator, path).status_code == 303
+    old_approval = review_form(operator, path)
+    page = operator.get(path)
+    old = page.context["item"].analysis
+    old_source = page.context["latest"].version_id
+
+    data = json.loads(ATLAS_FIXTURE.read_bytes())
+    effective_at = "2026-10-22T20:30:00+02:00"
+    data.update(supersedes=old_source, correction_reason="Rättad syntetisk stängning.", effective_at=effective_at)
+    row = next(row for row in data["quotes"]
+               if row["instrument"] == "SE0017486897" and row["observed_at"].startswith("2026-10-21"))
+    row.update(value="183.00", available_at=effective_at)
+    imported = operator.post(ROOT + "/kallpaket", headers=ORIGIN,
+                             data={"csrf_token": old_approval["csrf_token"]},
+                             files={"manifest": ("rattelse.json", json.dumps(data).encode(), "application/json")},
+                             follow_redirects=False)
+    assert imported.status_code == 303
+    updated = operator.get(path)
+    assert updated.context["latest"].version_id != old_source
+    assert "Ny källversion" in updated.text and ">Godkänn ställningstagandet<" not in updated.text
+    denied = operator.post(path + "/granskning", headers=ORIGIN, data=old_approval)
+    assert denied.status_code == 409 and "Källpaketet har ändrats" in denied.text
+    assert submit_analysis(operator, path, reason="Nytt kursunderlag.").status_code == 303
+    compared = operator.get(path, params={"jamfor": old.checksum}).context
+    assert compared["comparison"]["metrics"]["close_sek"] == 182
+    assert compared["selected"]["metrics"]["close_sek"] == 183
+    assert compared["item"].proposal is None
+
+
+def test_bad_proposal_form_preserves_fields_and_keeps_revision(operator):
+    path = start_work(operator)
+    assert submit_analysis(operator, path).status_code == 303
+    stale = position_form(operator, path)
+    bad = submit_proposal(operator, path, follow_up_on="2026-10-20")
+    assert bad.status_code == 422 and POSITION["reason"] in bad.text
+    assert bad.context["item"].revision == stale["revision"]
+    assert submit_analysis(operator, path, reason="Nya antaganden").status_code == 303
+    assert operator.post(path + "/forslag", headers=ORIGIN, data=stale).status_code == 409
+
+
+def test_direct_links_roles_scope_environment_and_form_guards(operator, config):
+    path = start_work(operator)
+    csrf = operator.get(path).context["operator_csrf"]
+    assert operator.post(ROOT + "/uppdrag", headers=ORIGIN, data={"csrf_token": "fel"}).status_code == 403
+    assert operator.post(ROOT + "/uppdrag", data={"csrf_token": csrf}).status_code == 403
+    assert operator.post(ROOT + "/uppdrag", headers=ORIGIN,
+                         data={"csrf_token": csrf, "actor": "obehörig"}).status_code == 400
+    assert operator.get(path, params={"analys": "0"*64}).status_code == 404
+    assert operator.get(ROOT + "/uppdrag/" + "0"*32).status_code == 404
+
+    with TestClient(app(config), base_url="https://testserver") as visitor:
+        assert visitor.get(path, follow_redirects=False).status_code == 303
+        login(visitor, "handlaggare")
+        assert visitor.get(path, follow_redirects=False).status_code == 403
+        assert ROOT not in visitor.get("/sok").text
+    with TestClient(app(replace(config, operator_id="annan")), base_url="https://testserver") as another:
+        login(another, "annan")
+        assert another.get(path).status_code == 404
+    with TestClient(app(replace(config, database="lakebase")), base_url="https://testserver") as production:
+        login(production)
+        assert production.get(path).status_code == 403
+        assert production.post(ROOT + "/uppdrag", headers=ORIGIN, data={"csrf_token": csrf}).status_code == 403
+
+    workspace = CapitalWorkspace(workspace_path(config.demo_path))
+    access = atlas_access("karl", "analyst")
+    with pytest.raises(AccessDeniedError):
+        workspace.open(path.rsplit("/", 1)[-1], replace(access, team="aktuarie"))
+    with pytest.raises(AccessDeniedError):
+        workspace.start("Ett uppdrag", replace(access, role="portfolio_manager"))
+
+
+def test_upload_requires_csrf_and_enforces_size(operator):
+    csrf = operator.get(ROOT).context["operator_csrf"]
+    url = ROOT + "/kallpaket"
+    assert operator.post(url, headers=ORIGIN, data={"csrf_token": "fel"},
+                         files={"manifest": ("a.json", b"{}")}).status_code == 403
+    assert operator.post(url, headers=ORIGIN, data={"csrf_token": csrf},
+                         files={"manifest": ("a.json", b"x" * (512 * 1024 + 9000))}).status_code == 413
+    assert operator.post(url, headers=ORIGIN, data={"csrf_token": csrf},
+                         files={"manifest": ("a.json", b"{}")}).status_code == 422
+
+def test_start_is_idempotent_and_invalid_eps_can_be_corrected(operator):
+    board = operator.get(ROOT).context
+    data = {"csrf_token": board["operator_csrf"], "request_id": board["report_request_id"]}
+    first = operator.post(ROOT + "/uppdrag", data=data, headers=ORIGIN, follow_redirects=False)
+    again = operator.post(ROOT + "/uppdrag", data=data, headers=ORIGIN, follow_redirects=False)
+    assert first.status_code == again.status_code == 303
+    assert first.headers["Location"] == again.headers["Location"]
+    assert len(operator.get(ROOT).context["listing"]) == 1
+    assert submit_analysis(operator, first.headers["Location"], base_eps_next_12m_sek="ogiltigt").status_code == 422
