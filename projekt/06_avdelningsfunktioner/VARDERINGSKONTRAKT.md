@@ -219,7 +219,8 @@ förändringen i U.
 **Känsligheter** vid varje kvartalsvärdering: räntekurvan ±50 och ±100 bp parallellt,
 dödsrisken −10 % och −20 %, driftkostnader +10 % och en avkastningschock på `C` (−20 % aktier).
 Utfallet är ΔFTA, ΔVÅ och ΔU per kohort. Konsolideringsnivån är ej beräknad tills det finns en
-tillgångssida.
+tillgångssida. *Precisering 2026-12-01 (Karl, A8 steg c):* avkastningschocken på `C` är också ej beräknad tills
+tillgångssidan ger aktieandelen; ingen andel antas.
 
 ## 9. FI-radkoppling
 

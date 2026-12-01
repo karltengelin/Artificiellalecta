@@ -10,7 +10,6 @@ import json
 from collections import defaultdict
 from dataclasses import replace
 from datetime import date
-from decimal import Decimal
 from types import SimpleNamespace
 from typing import Literal
 from uuid import UUID
@@ -27,7 +26,6 @@ from analytics.actuarial_experience import (
 from models import (
     ActuarialDataset,
     ValuationBasis,
-    ValuationExtractRecord,
     ValuationRun,
 )
 from services import valuation_bases as vb
@@ -38,8 +36,12 @@ from services.errors import (
     ConflictError,
     NotFoundError,
 )
-from services.valuation import compute_valuation, policy_inputs
-from services.valuation_extract import ValuationExtract
+from services.valuation import (
+    ValuationError,
+    compute_valuation,
+    policy_inputs,
+    restore_run,
+)
 from skills.calculation import actuarial_annuity as aa
 from skills.calculation import fta_valuation as fv
 
@@ -224,39 +226,10 @@ def _saved(session, run_id):
     run = session.get(ValuationRun, run_id)
     if run is None:
         raise NotFoundError("Värderingskörningen saknas")
-    record = session.get(ValuationExtractRecord, run.extract_id)
-    extract = ValuationExtract.model_validate(record.content)
-    if (not run.checks_passed or not record.approved or extract.checksum != run.extract_checksum
-            or record.checksum != extract.checksum):
-        raise BlockedError("Värderingsunderlaget är inte godkänt eller innehållskontrollerat")
-    # Kontrollera hela serialiserade utdraget med dess ursprungliga kontrollmetod.
-    from services.valuation_extract import extract_checksum
-
-    if extract_checksum(extract) != extract.checksum:
-        raise BlockedError("Utdragets innehåll har ändrats")
-    basis = session.scalar(select(ValuationBasis).where(ValuationBasis.code == run.basis_code))
-    curve = session.scalar(select(ValuationBasis).where(ValuationBasis.code == run.curve_code))
-    if basis is None or curve is None:
-        raise BlockedError("Körningens grunder saknas")
-    vb.verify_checksum(basis)
-    vb.verify_checksum(curve)
-    if basis.checksum != run.basis_checksum or curve.checksum != run.curve_checksum:
-        raise BlockedError("Körningens grundversion stämmer inte")
-    model = fv.ValuationModel.from_assumptions(basis.assumptions, curve.assumptions, float(run.tax_reduction))
-    values = fv.value_policies(model, run.valuation_date, policy_inputs(extract))
-    total = fv.totals(values)
-    payload = fv.results_payload(values, total)
-    payload["inputs"] = {"extract": extract.checksum, "basis": basis.checksum, "curve": curve.checksum,
-                         "tax_reduction": str(run.tax_reduction)}
-    # Postgres bevarar beloppet men kan ändra Decimalens presentationsskala.
-    tax_strings = {str(run.tax_reduction), str(run.tax_reduction.normalize())}
-    tax_strings.update(format(run.tax_reduction, f".{scale}f") for scale in range(13)
-                       if Decimal(format(run.tax_reduction, f".{scale}f")) == run.tax_reduction)
-    candidates = [{**payload, "inputs": {**payload["inputs"], "tax_reduction": value}} for value in tax_strings]
-    if (not any(vb.checksum(p) == run.result_checksum for p in candidates) or total.fta != run.fta_sek
-            or total.policies != run.policies or total.capital != run.capital_sek
-            or total.expenses != run.expenses_sek or total.surplus != run.surplus_sek or total.deficit != run.deficit_sek):
-        raise BlockedError("Källkörningens resultat kan inte återskapas på den sparade grunden")
+    try:
+        extract, model, _values = restore_run(session, run)
+    except ValuationError as exc:
+        raise BlockedError(str(exc)) from exc
     return run, extract, model
 
 

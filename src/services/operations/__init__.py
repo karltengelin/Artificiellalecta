@@ -35,5 +35,6 @@ from services.operations import (  # noqa: F401
     salary,
     salary_files,
     valuation_bases,
+    valuation_close,
     valuations,
 )

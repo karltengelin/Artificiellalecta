@@ -51,6 +51,7 @@ from .salary_file import SalaryFile
 from .salary_report import SalaryReport
 from .trade import Trade
 from .valuation_basis import ValuationBasis
+from .valuation_closing import ValuationClosing
 from .valuation_run import ValuationExtractRecord, ValuationResult, ValuationRun
 
 __all__ = [
@@ -109,6 +110,7 @@ __all__ = [
     "TaxStatus",
     "Trade",
     "ValuationBasis",
+    "ValuationClosing",
     "ValuationExtractRecord",
     "ValuationResult",
     "ValuationRun",

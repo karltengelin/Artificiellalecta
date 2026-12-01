@@ -5,7 +5,9 @@
 > ”Logga och bygg” samma dag. **Steg (a)** – garantin på beslutad plan i journalutdraget – byggt 2026-11-30
 > (`services/payout_valuation.py`, `tests/test_payout_valuation.py`). **Steg (b)** – månadskontrollen E_min – byggt
 > 2026-12-01 (`services/capital_buffer.py`, tabellen `actuarial_checks`, `tests/test_capital_buffer.py`); inte
-> infört i Lakebase. Steg (c) återstår. **Avvikelse, godkänd och loggad i B-059 2026-12-01:** flödesmotorn som A8-6 och A8-8 bygger på
+> infört i Lakebase. **Steg (c)** – kvartalsbokslutet med känsligheter, avsättningsunderlag och G2 – byggt
+> 2026-12-01 (`services/valuation_close.py`, tabellen `valuation_closings`, `tests/test_valuation_close.py`);
+> inte infört i Lakebase. Se §9. **Avvikelse, godkänd och loggad i B-059 2026-12-01:** flödesmotorn som A8-6 och A8-8 bygger på
 > avvecklades 2026-11-14 (bolagsorkestratören); G1 för E_min är därför en egen människooperation
 > (`review_capital_buffer_check`), som `lock_valuation`. Se §8.
 > **Uppdrag:** Karl 2026-11-30 (”Ja, ta A8”), efter att startinsättningen 520 000 kr enligt B-057 Q6 bekräftats.
@@ -113,3 +115,23 @@ upphör när den första granskade E_min finns. Posten förs in först efter Kar
   tillägg i B-059.
 - **Stängningens text:** den senast granskade E_min före månaden ersätter "ej beräknat" i stängningens och
   bolagskontots sammanställning. Utan granskad kontroll och utan tabellen är texten som förut (acceptansfall 10).
+
+## 9. Byggt i steg (c) (2026-12-01)
+
+- **Ordningen** enligt A8-8, med grindarna som operationer (tillägget i B-059): `run_valuation` med
+  `source="ledger"` per kvartalsslut → `prepare_valuation_close` (känsligheter och avsättningsunderlag) →
+  aktuarieagentens rapport i arbetsbänken → **G1** `lock_valuation` → **G2** `approve_valuation_close`.
+- **Känsligheterna** enligt kontraktet A1 §8 (`skills/calculation/valuation_sensitivity.py`): räntekurvan ±50 och
+  ±100 bp, dödsrisken −10 % och −20 % (`MortalityBasis.scaled`, som PR-028:s stress), driftkostnaderna +10 %.
+  ΔFTA, ΔVÅ och ΔU per kohort med småcellsskydd. *Karls val 2026-12-01:* avkastningschocken på C är ej beräknad
+  tills tillgångssidan ger aktieandelen.
+- **Avsättningsunderlaget:** FTA (livförsäkringsavsättning), villkorad återbäring och underskott utan konton, med
+  period, belopp och källkörningens kontrollsumma. För den första basen är beloppen ingående balanser; senare
+  baser visar IB ur den låsta basen före och förändringen.
+- **Agentens kommentar** (*Karls val 2026-12-01*): aktuarieagenten läser underlaget (`get_valuation_close`, podden
+  `aktuariell` och arbetsbänken) och skriver en rapport. Aktuarien kan binda rapporten i G2; den ska bygga på en
+  läsning av just detta underlag. Inga nya skrivrättigheter för agenten.
+- **Lagring:** `valuation_closings` (databasschema §9n), i samma migration som `actuarial_checks`
+  (`migrate_actuarial_checks.py`), som ännu inte körts i Lakebase.
+- **Utanför:** förändringsanalysen för den första basen (A8-7), rapportunderlaget till compliance (A8-9),
+  bokföring och en sida i teamytan för bokslutet.

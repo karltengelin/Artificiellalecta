@@ -3,7 +3,8 @@
 - `run_valuation` (write, APPROVAL i registret) bygger datautdraget, värderar beståndet och
   sparar en körning med status `draft`: utdraget med kontrollsumma, grund och kurva med
   kontrollsummor, skatteavdrag, kodversion, totaler, segment och kontroller. Körs som systemsteg
-  i betrodd kod (flödet `valuation_close`, A8) eller av människa; den monteras inte för agenter.
+  i betrodd kod före kvartalsbokslutet (`prepare_valuation_close`, A8) eller av människa; den monteras inte
+  för agenter.
 - `list_valuation_runs` och `get_valuation_run` (read, AGENT, podden `aktuariell`) visar bara
   aggregat: totaler, segment per läge och födelsedecennium med småcellsskydd och ej beräknade
   fall per orsak. De läser aldrig utdraget med individrader (`valuation_extracts`).

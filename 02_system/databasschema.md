@@ -38,6 +38,7 @@
 | `valuation_bases` | Antagandebiblioteket: aktuariella grunder och diskonteringskurvor med oföränderligt innehåll (§9j) | 🟡 A4 (B-042): modell, operationer, startgrunder och tester; 🟢 skapad och seedad i Lakebase 2026-10-31 efter backup `backups/20261031T124616Z` och operatörens OK; läsrätt för `agent_aktuarie` satt |
 | `valuation_extracts` / `valuation_runs` / `valuation_results` | Värderingsmotorn: sparade datautdrag S-04, värderingskörningar med FTA, villkorad återbäring och underskott, och resultat per segment (§9k) | 🟡 A6 (B-042): modeller, operationer, migration och tester; verifierade mot isolerad Postgres. 🟢 Skapade tomma i Lakebase 2026-10-31 efter backup `backups/20261031T173353Z` och operatörens OK; läsrätt för `agent_aktuarie` på körningar och resultat |
 | `actuarial_checks` | Aktuariens månadskontroller; först kapitalbufferten E_min (PR-ITP1-028) per stängt månadsslut, med aggregat och granskning G1 (§9m) | 🟡 A8 steg b (B-059): modell, operationer, migration och tester; verifierade mot isolerad Postgres 2026-12-01. Inte införd i Lakebase: migrationen efter mergen, backup, torrkörning och Karls OK; därefter läsrätt för `agent_aktuarie` |
+| `valuation_closings` | Kvartalsbokslutets underlag på en basvärdering ur journalen: känsligheter per kohort och avsättningsunderlag utan konton, med grinden G2 (§9n) | 🟡 A8 steg c (B-059 med tillägg 2026-12-01): modell, operationer, samma migration som `actuarial_checks` och tester; verifierade mot isolerad Postgres 2026-12-01. Inte införd i Lakebase |
 
 **Kedjan för uppslag:** person → `policies` (personens försäkringar) → `policy_benefits` (förmåner per försäkring) → `premium_transactions` (premier per förmån), med `policy_states` som parallell tidsaxel för premieförloppet och `payout_parts` → `payout_part_states` för pensionsförloppet per uttagsdel (§7b). Uttagsdelen bär journalens garantidelar och kapitalposter (§7c). Alla kopplingar är FK:er så varje fråga "vad hade person X för läge/förmåner/premier vid tidpunkt T" är en join-kedja.
 
@@ -1408,6 +1409,37 @@ Partiellt unikt index: högst en granskad kontroll per slag och period (`uq_actu
 senast granskade E_min före månaden i stället för texten "ej beräknat". `agent_aktuarie` får `SELECT` på
 tabellen efter migrationen (`utils/agent_roles.py`).
 
+## 9n. Tabell: `valuation_closings` – Kvartalsbokslutets underlag (A8 steg c, B-059 med tillägg 2026-12-01)
+
+Modell: `src/models/valuation_closing.py`. Logik: `src/services/valuation_close.py` och
+`src/skills/calculation/valuation_sensitivity.py`. Design: [P6-A8-001](../projekt/06_avdelningsfunktioner/A8_BUFFERT_OCH_BOKSLUT_DESIGNSTOPP.md) A8-7–A8-8.
+
+En rad per underlag och version för en basvärdering per kvartalsslut ur journalen (`valuation_runs` med
+`source = 'ledger'`). Raden har bara aggregat: känsligheterna enligt kontraktet A1 §8 per kohort med
+småcellsskydd och avsättningsunderlaget, aldrig individrader.
+
+| Kolumn | Typ | Villkor | Innehåll |
+|---|---|---|---|
+| `id` | `UUID` | PK | |
+| `run_id` | `UUID` | FK till `valuation_runs` | Basvärderingen som underlaget bygger på |
+| `valuation_date` / `version` | `DATE` / `INTEGER` | `UNIQUE (valuation_date, version)` | Kvartalsslutet och version per datum |
+| `status` | `VARCHAR(20)` | `draft`, `approved`, `superseded` | Godkänt av människa i G2; ett senare godkännande ersätter |
+| `source_checksum` | `VARCHAR(64)` | NOT NULL | Basens resultat, utdrag, grund, kurva och den låsta IB |
+| `checksum` | `VARCHAR(64)` | `UNIQUE` | SHA-256 av `content`; G2 binder den, och samma innehåll ger ingen ny rad |
+| `content` | `JSONB` | NOT NULL | Metod, källor, basens totaler, känsligheterna, avsättningsunderlaget, kontroller och begränsningar |
+| `created_by` / `created_at` | | NOT NULL | |
+| `approved_by` / `approved_at` / `approval_note` | | NOT NULL om inte `draft` | Aktuariens godkännande (G2) |
+| `agent_report_id` / `agent_report_checksum` | `VARCHAR(64)` | båda eller ingen | Aktuarieagentens rapport ur arbetsbänken (`actuarial_analyses`), bunden vid G2 |
+| `supersedes_id` | `UUID` | FK till `valuation_closings` | Det godkända underlag som ersattes |
+
+Partiellt unikt index: högst ett godkänt underlag per datum (`uq_valuation_closings_one_approved`).
+Avkastningschocken på C är märkt *ej beräknad* tills tillgångssidan finns (Karl 2026-12-01).
+
+**Skrivs av** `prepare_valuation_close` (systemsteg; agenter nekas) och `approve_valuation_close` (`HUMAN_ONLY`,
+grind G2 efter att basen låsts med `lock_valuation`; underlaget räknas om och måste ge samma kontrollsumma).
+**Läses av** `get_valuation_close` (`AGENT`, podden `aktuariell` och arbetsbänken). `agent_aktuarie` får
+`SELECT` på tabellen efter migrationen (`utils/agent_roles.py`).
+
 ## 10. Datakvalitet och valideringar
 
 **På applikationsnivå (Python/SQLAlchemy):**
@@ -1569,7 +1601,7 @@ tabellen efter migrationen (`utils/agent_roles.py`).
   - `scripts/simulation/paket_b_steg9/verify.py --replaced <körloggen>` gav inga avvikelser efter varje punkt.
   - `paket_b_steg2/verify.py` och `paket_b_steg3/verify.py` jämför med det första läget; efter ersättningen körs steg 3:s kontroll med `--expected none`.
 
-- **A8 steg b – aktuariens kontroller (§9m, B-059):** `scripts/migrations/migrate_actuarial_checks.py` (`utils/migration_actuarial_checks.py`) skapar `actuarial_checks` tom och vidgar `ck_cases_type` och `ck_cases_subject` med `capital_buffer`, i en transaktion. Torrkörning i en skrivskyddad transaktion är standard; `--apply` kräver `--backup`. Kräver paket B steg 1–7. Inga rader ändras och inga agenträttigheter ges; läsrätten för `agent_aktuarie` ges efteråt med `grant_agent_role.py --team aktuarie`. Verifierad mot isolerad Postgres 2026-12-01 (`tests/test_migration_actuarial_checks.py`). **Inte körd i Lakebase:** efter mergen, backup, torrkörning och Karls OK.
+- **A8 steg b–c – aktuariens kontroller och kvartalsbokslut (§9m, §9n, B-059):** `scripts/migrations/migrate_actuarial_checks.py` (`utils/migration_actuarial_checks.py`) skapar `actuarial_checks` och `valuation_closings` tomma och vidgar `ck_cases_type` och `ck_cases_subject` med `capital_buffer`, i en transaktion. Torrkörning i en skrivskyddad transaktion är standard; `--apply` kräver `--backup`. Kräver paket B steg 1–7. Inga rader ändras och inga agenträttigheter ges; läsrätten för `agent_aktuarie` ges efteråt med `grant_agent_role.py --team aktuarie`. Verifierad mot isolerad Postgres 2026-12-01 (`tests/test_migration_actuarial_checks.py`). **Inte körd i Lakebase:** efter mergen, backup, torrkörning och Karls OK.
 
 ---
 

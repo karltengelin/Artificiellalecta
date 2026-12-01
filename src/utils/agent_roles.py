@@ -107,6 +107,8 @@ AKTUARIE = RoleGrants(
         "valuation_runs",
         # Aktuariens kontroller, bara aggregat (A8 steg b, B-059); kräver migrate_actuarial_checks.py först
         "actuarial_checks",
+        # Kvartalsbokslutets underlag, bara aggregat (A8 steg c, B-059); samma migration
+        "valuation_closings",
     ),
     insert=("operation_events",),
     columns=(

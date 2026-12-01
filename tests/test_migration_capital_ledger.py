@@ -89,7 +89,7 @@ def test_delvis_inford_journal_och_saknad_forutsattning_stoppar():
             migrate_capital_ledger(schema.engine, dry_run=False)
     with isolated_schema() as schema:
         tables = [t for t in Base.metadata.sorted_tables
-                  if t.name not in NOT_IN_LAKEBASE | {"valuation_extracts", "valuation_runs", "valuation_results"}]
+                  if t.name not in NOT_IN_LAKEBASE | {"valuation_extracts", "valuation_runs", "valuation_results", "valuation_closings"}]
         Base.metadata.create_all(schema.engine, tables=tables)
         with pytest.raises(RuntimeError, match="valuation_extracts"):
             migrate_capital_ledger(schema.engine)

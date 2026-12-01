@@ -82,7 +82,8 @@ fastställdes mot Lakebase-beståndet under verifieringen.
 ## Avgränsningar
 
 Detta är en synkron arbetsväg för värdering och mänskligt fastställande.
-`valuation_close`, förändringsanalys, avancerade scenarier, bokföringsunderlag
+Kvartalsbokslutets underlag (`prepare_valuation_close`, G2 `approve_valuation_close`, tjänstelager §9.8b)
+finns som operationer men har ännu ingen sida här. Förändringsanalys, avancerade scenarier, bokföring
 och rapporteringsflödet återstår. Teamöversikten visar senast fastställd bas;
 operatörscentralens måttadapter ansluts separat. Motorns ej beräknade fall och
 S-04-märkning följer tjänstens resultat. Tillgångssida och konsolidering saknas.

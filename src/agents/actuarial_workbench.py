@@ -35,7 +35,8 @@ from services.operations.actuarial_analysis import (
 )
 
 READS = ("get_company_metrics", "get_portfolio_snapshot", "get_premium_flows", "get_product_parameters",
-         "list_valuation_bases", "get_valuation_basis", "list_valuation_runs", "get_valuation_run")
+         "list_valuation_bases", "get_valuation_basis", "list_valuation_runs", "get_valuation_run",
+         "get_valuation_close")
 TITLES = {"valuation": "Provvärdering av beståndet", "scenario": "Värderingsscenario",
           "monthly_fta_change": "Avstämd FTA-månad",
           "cashflows": "Framtida kassaflöden", "experience": "Utfall mot antagande",
@@ -44,7 +45,8 @@ TITLES = {"valuation": "Provvärdering av beståndet", "scenario": "Värderingss
           "get_company_metrics": "Bolagsmått", "get_portfolio_snapshot": "Beståndsunderlag",
           "get_premium_flows": "Premieflöden", "get_product_parameters": "Produktparametrar",
           "list_valuation_bases": "Antaganderegister", "get_valuation_basis": "Aktuariell grund",
-          "list_valuation_runs": "Värderingsregister", "get_valuation_run": "Värderingsunderlag"}
+          "list_valuation_runs": "Värderingsregister", "get_valuation_run": "Värderingsunderlag",
+          "get_valuation_close": "Kvartalsbokslutets underlag"}
 FIELD_LABELS = {"age": "Ålder", "year": "År", "death_probability": "Årlig dödsrisk", "survival": "Kvar i livet",
                 "label": "Underlag", "fta_sek": "FTA, kr", "capital_sek": "Pensionskapital, kr",
                 "expenses_sek": "Kostnader, kr", "surplus_sek": "Villkorad återbäring, kr",

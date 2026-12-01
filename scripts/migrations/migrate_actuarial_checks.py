@@ -1,7 +1,8 @@
-"""Schemamigration mot Lakebase: aktuariens kontroller, A8 steg b (B-059, P6-A8-001 A8-6 och A8-10).
+"""Schemamigration mot Lakebase: aktuariens kontroller och kvartalsbokslut, A8 steg b–c (B-059, P6-A8-001 A8-6,
+A8-8 och A8-10).
 
-Skapar i en transaktion tabellen `actuarial_checks` och vidgar `ck_cases_type` och `ck_cases_subject` med
-ärendetypen `capital_buffer` – databasschema §9m. Inga rader ändras. Agentrollerna får inga rättigheter här;
+Skapar i en transaktion tabellerna `actuarial_checks` och `valuation_closings` och vidgar `ck_cases_type` och
+`ck_cases_subject` med ärendetypen `capital_buffer` – databasschema §9m och §9n. Inga rader ändras. Agentrollerna får inga rättigheter här;
 läsrätten för `agent_aktuarie` ges efteråt med scripts/setup/grant_agent_role.py.
 
 Standard är torrkörning i en skrivskyddad transaktion: visar SQL, läge, hinder och radantal, och ändrar
@@ -9,8 +10,8 @@ ingenting. En skarp körning kräver --apply och --backup med backupmappen. Kör
 av enligt AGENTS.md §4.5 först och ta backup med scripts/maintenance/backup_database.py. Varje Lakebase-ingrepp
 kräver Karls separata OK, och först efter paket B steg 7:s migration (införd 2026-11-29).
 
-Koden fungerar utan migrationen: kontrollens operationer blockeras med en hänvisning hit, och stängningen och
-bolagskontot visar stressgapet som förut (Karls val W7).
+Koden fungerar utan migrationen: kontrollens och bokslutets operationer blockeras med en hänvisning hit, och
+stängningen och bolagskontot visar stressgapet som förut (Karls val W7).
 
 Användning (från repo-roten, i .venv):
     python scripts/migrations/migrate_actuarial_checks.py                                     # torrkörning

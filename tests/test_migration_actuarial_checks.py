@@ -1,9 +1,10 @@
-"""Migrationen för aktuariens kontroller (A8 steg b, B-059, P6-A8-001 A8-6 och A8-10).
+"""Migrationen för aktuariens kontroller och kvartalsbokslut (A8 steg b–c, B-059, P6-A8-001 A8-6, A8-8 och A8-10).
 
 Mot en isolerad Postgres (svc_test, eget schema per test) som Lakebase ser ut efter paket B steg 7: utan
-`actuarial_checks` och med ärendevillkoren utan `capital_buffer`. Kontrollens operationer ska då blockeras, och
-bolagskontot visar stressgapet som förut. Migrationen ska ge exakt samma schema som create_all utan att röra
-några rader eller ge agentrollerna rättigheter, och torrkörningen ska inte kunna skriva.
+`actuarial_checks` och `valuation_closings` och med ärendevillkoren utan `capital_buffer`. Kontrollens och
+bokslutets operationer ska då blockeras, och bolagskontot visar stressgapet som förut. Migrationen ska ge exakt
+samma schema som create_all utan att röra några rader eller ge agentrollerna rättigheter, och torrkörningen ska
+inte kunna skriva.
 """
 
 from __future__ import annotations
@@ -68,12 +69,13 @@ def test_migrationen_kraver_postgres():
 def test_ddl_ror_bara_kontrollerna_och_arendena():
     statements = compile_ddl(postgresql.dialect())
     assert all(any(t in s for t in (*TABLES, "cases")) for s in statements)
-    assert sum(s.startswith("CREATE TABLE") for s in statements) == 1
+    assert sum(s.startswith("CREATE TABLE") for s in statements) == 2
     assert not any(s.lstrip().upper().startswith(("GRANT", "DROP TABLE", "DELETE", "UPDATE", "INSERT"))
                    for s in statements)
     joined = "\n".join(statements)
     assert joined.count("'capital_buffer'") >= 3  # tabellens slag och båda ärendevillkoren
     assert "uq_actuarial_checks_one_reviewed" in joined and "'inheritance_pool'" in joined
+    assert "uq_valuation_closings_one_approved" in joined and "REFERENCES valuation_runs" in joined
 
 
 def test_villkoren_fore_ar_steg_7_utan_bufferten():
@@ -89,8 +91,9 @@ def test_migrationen_infor_kontrollerna_och_blir_identisk_med_create_all():
         with lakebase_like.session_factory() as s:
             assert not buffer.checks_present(s)
             assert buffer.stress_gap_text(s, cl.opening_batch(s).period_end) == buffer.NOT_REVIEWED
-        with pytest.raises(BlockedError, match="migrate_actuarial_checks"):
-            service.execute("get_capital_buffer_check", HUMAN, {})
+        for name in ("get_capital_buffer_check", "get_valuation_close"):
+            with pytest.raises(BlockedError, match="migrate_actuarial_checks"):
+                service.execute(name, HUMAN, {})
 
         dry = migrate_actuarial_checks(lakebase_like.engine)  # torrkörning är standard
         assert not dry.applied and not dry.already_applied and dry.problems == []

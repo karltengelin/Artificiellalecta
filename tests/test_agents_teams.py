@@ -129,7 +129,7 @@ class TestKorpolicyn:
         assert visible == {"compliance_agent": common_tools, "actuary_agent": common_tools | {
             "get_company_metrics", "get_portfolio_snapshot", "get_premium_flows", "list_valuation_bases",
             "get_valuation_basis", "list_valuation_runs", "get_valuation_run",
-            "get_capital_buffer_check"}}
+            "get_capital_buffer_check", "get_valuation_close"}}
         assert eco.teams["compliance"].lead == "compliance_agent" and eco.agents["actuary_agent"].model_role == "deep"
 
     def test_inga_personuppgifter_for_teamen(self, eco, skills, service):

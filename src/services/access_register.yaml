@@ -86,7 +86,7 @@ operations:
   adopt_valuation_basis: HUMAN_ONLY    # antagande med giltighetsdag och beslutsreferens
   reject_valuation_basis: HUMAN_ONLY   # avslag av ett förslag med anteckning
 
-  # Värderingsmotorn (A6, B-042). Körningen är ett systemsteg i betrodd kod (valuation_close, A8) och
+  # Värderingsmotorn (A6, B-042). Körningen är ett systemsteg i betrodd kod (före bokslutet, A8) och
   # monteras inte för agenter; aktuarien läser bara aggregaten i podden aktuariell. Låset görs av
   # ansvarig aktuarie (B-042 punkt 3).
   run_valuation: APPROVAL              # datautdrag S-04 och FTA/VÅ/U som utkast med kontrollsummor
@@ -98,6 +98,11 @@ operations:
   run_capital_buffer_check: APPROVAL   # E_min per stängt månadsslut, utkast med kontrollsummor och aggregat
   get_capital_buffer_check: AGENT      # kontrollen som aggregat med småcellsskydd, inga individrader
   review_capital_buffer_check: HUMAN_ONLY  # aktuariens granskning G1, binder kontrollsumman
+  # Kvartalsbokslutet på en basvärdering ur journalen (A8 steg c, B-059 med tillägg 2026-12-01). Förberedelsen
+  # är ett systemsteg som nekar agenter; G1 är lock_valuation och G2 godkännandet nedan (människa).
+  prepare_valuation_close: APPROVAL    # känsligheter och avsättningsunderlag som utkast med kontrollsumma
+  get_valuation_close: AGENT          # underlaget som aggregat med småcellsskydd, inga individrader
+  approve_valuation_close: HUMAN_ONLY  # grinden G2 efter låsningen; binder kontrollsumman och agentens rapport
   get_operation_events: HUMAN_ONLY     # händelseloggen, personuppgifter (loggas)
 
   # Skrivningar (Fas 1f T3). PR-ITP1 v1.0 är infört (B-031) men gäller först från 2026-11-01;

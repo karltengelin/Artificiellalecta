@@ -473,7 +473,7 @@ Beslutat i **B-042** (val I och L) och värderingskontraktet A1 §2–7. Kod: `s
 | `get_valuation_run` | `read` | Nej | `AGENT` | En körning som aggregat: indata med kontrollsummor, totaler, segment per läge och födelsedecennium med småcellsskydd, ej beräknade fall per orsak, kontrollerna och vad varje belopp är |
 | `lock_valuation` | `write` | Nej | `HUMAN_ONLY` | Fastställer en basvärdering. Prövar kontrollerna och kontrollsummorna igen; en tidigare låst körning för datumet blir `superseded` |
 
-**Systemsteg, inte agentverktyg:** `run_valuation` körs i betrodd kod av flödet `valuation_close` (A8) eller av människa, och monteras inte i någon podd. Nivån `APPROVAL` betyder att en agent bara kan föreslå en körning. Operationen bär PR-ITP1-028 (underskottet bärs av bolagets kapital) och PR-ITP1-031 (deterministisk beräkning på låst grund); utan regel skulle golvet göra den `HUMAN_ONLY` (§4). Aktuarieagenten har bara läsverktygen i podden `aktuariell`, och rollen `agent_aktuarie` har `SELECT` på körningar och resultat men inte på utdragen.
+**Systemsteg, inte agentverktyg:** `run_valuation` körs i betrodd kod före kvartalsbokslutet (§9.8b, A8) eller av människa, och monteras inte i någon podd. Nivån `APPROVAL` betyder att en agent bara kan föreslå en körning. Operationen bär PR-ITP1-028 (underskottet bärs av bolagets kapital) och PR-ITP1-031 (deterministisk beräkning på låst grund); utan regel skulle golvet göra den `HUMAN_ONLY` (§4). Aktuarieagenten har bara läsverktygen i podden `aktuariell`, och rollen `agent_aktuarie` har `SELECT` på körningar och resultat men inte på utdragen.
 
 **Bas och scenario:** en basvärdering görs per kvartalsslut med den SIM-V och den kurva som gäller datumet. Ett scenario får ha vilket månadsslut som helst och en uttryckligen angiven grund och kurva (kontraktet §2). Det märks och kan aldrig låsas, varken i operationen eller i databasen.
 
@@ -490,8 +490,8 @@ Inga nya tabeller eller rättigheter behövs. Läsning fortsätter utan åtkomst
 individutdragen. När totalsummor undertrycks döljs även kontrollernas detaljtexter.
 
 Människans arbetsväg finns på `/team/aktuarie/varderingar`, se
-[teamytans värderingssidor](aktuarie_varderingar.md). Det framtida agentflödets
-systemsteg återanvänder `run_valuation`; `valuation_close` är ännu inte byggt.
+[teamytans värderingssidor](aktuarie_varderingar.md). Kvartalsbokslutet på en
+basvärdering ur journalen beskrivs i §9.8b.
 
 **Spärras:**
 - *Blockeras:* ett datum som inte är ett månadsslut, en basvärdering som inte är per kvartalsslut eller saknar gällande grund eller kurva, ett underkänt datautdrag (§5.3), saknad skattesats eller ett s_y under grundens golv, och ändrade grunder. Låset blockeras för scenarier, för körningar som inte är utkast, för underkända kontroller och när utdragets eller grundernas kontrollsummor inte stämmer.
@@ -524,6 +524,34 @@ domänens egen beslutsväg, som `lock_valuation`.
 - *Konflikt:* fel granskningssumma, eller ett underlag som ändrats sedan kontrollen räknades (journal, planer,
   grunder eller bolagskonto).
 - *Nekas:* agenter vid körning och granskning, och systemaktören vid granskning.
+
+### 9.8b Kvartalsbokslutet på en basvärdering (A8 steg c, B-059 med tillägg 2026-12-01) – vad som stöds och vad som blockeras
+
+Ordningen enligt P6-A8-001 A8-8, med grindarna som domänens egna människooperationer (tillägget i B-059):
+`run_valuation` (bas ur journalen per kvartalsslut) → `prepare_valuation_close` → agentens rapport i
+arbetsbänken → **G1** `lock_valuation` → **G2** `approve_valuation_close`. Logiken ligger i
+`services/valuation_close.py`, tabellen i databasschema §9n.
+
+- `prepare_valuation_close` (`write`, `APPROVAL` i registret; agenter nekas i operationen) återskapar basen ur
+  det sparade utdraget och grunderna och räknar känsligheterna enligt kontraktet A1 §8 – räntekurvan ±50 och
+  ±100 bp, dödsrisken −10 % och −20 %, driftkostnaderna +10 % – som ΔFTA, ΔVÅ och ΔU per kohort med
+  småcellsskydd. Avkastningschocken på C är *ej beräknad* tills tillgångssidan finns. Samma steg tar fram
+  avsättningsunderlaget: FTA, villkorad återbäring och underskott utan konton, som ingående balanser för den
+  första basen och annars med IB och förändring. Samma underlag ger ingen ny rad.
+- `get_valuation_close` (`read`, `AGENT`, podden `aktuariell`) visar underlaget som aggregat med
+  granskningssumman. Aktuarieagenten läser det i arbetsbänken och skriver sin kommentar som rapport.
+- `approve_valuation_close` (`write`, `HUMAN_ONLY`) är grinden G2. Basen ska vara låst (G1). Underlaget räknas
+  om och måste ge samma kontrollsumma. En bifogad rapport ur arbetsbänken binds med id och kontrollsumma, och
+  den ska bygga på en läsning av just detta underlag. Ett senare godkännande för samma datum ersätter det förra.
+
+Inget bokförs: underlaget saknar konton, och rapportunderlaget till compliance väntar på M6 (A8-9).
+
+**Spärras:**
+- *Blockeras:* ett scenario, en bas som inte är ur journalen eller per kvartalsslut, en ersatt eller underkänd
+  körning, G2 innan basen är låst, en rapport som inte bygger på underlaget, tabellen saknas.
+- *Konflikt:* fel granskningssumma, eller ett underlag som ändrats sedan det förbereddes (bas, IB, grunder
+  eller metod).
+- *Nekas:* agenter vid förberedelse och godkännande, och systemaktören vid godkännande.
 
 ### 9.9 Premieunderlag ur löneunderlag (paket A steg 1, B-046) – vad som stöds och vad som blockeras
 
