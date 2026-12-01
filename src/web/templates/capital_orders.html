@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+{% block title %}Order och likvid{% endblock %}
+{% macro hidden(name, value) %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endmacro %}
+{% macro pct(value) %}{{ ('%.2f' | format(value | float * 100)) | replace('.', ',') }} %{% endmacro %}
+{% macro risk_table(before, after) %}
+{% set metrics = [('fund_max', 'Största fondvikt'), ('issuer_max', 'Största icke-statliga emittent'),
+                  ('group_max', 'Största icke-statliga grupp'), ('foreign_currency', 'Valutaexponering'),
+                  ('sovereign_share', 'Stat inom räntedelen'), ('credit_share', 'Säkerställd kredit av NAV'),
+                  ('liquid_share', 'Likvida fonder av NAV'), ('stress_loss', 'Kombinerad stressförlust')] %}
+<div class="oc-table"><table class="table">
+  <caption>Risk före och efter ordergruppen</caption>
+  <thead><tr><th scope="col">Kontroll</th><th scope="col">Före</th><th scope="col">Efter</th></tr></thead>
+  <tbody>
+    {% for key, name in [('sek_fixed_income', 'Räntor'), ('global_equity', 'Globala aktier'),
+                         ('swedish_equity', 'Svenska aktier'), ('cash', 'Nettokassa')] %}
+    <tr><th scope="row">{{ name }}</th><td>{{ pct(before.weights[key]) }}</td><td>{{ pct(after.weights[key]) }}</td></tr>
+    {% endfor %}
+    {% for key, label in metrics %}<tr><th scope="row">{{ label }}</th><td>{{ pct(before[key]) }}</td><td>{{ pct(after[key]) }}</td></tr>{% endfor %}
+    <tr><th scope="row">Modifierad duration i räntedelen</th><td>{{ before.duration | number }}</td><td>{{ after.duration | number }}</td></tr>
+    <tr><th scope="row">Krav på fri kassa</th><td>{{ before.cash_required | sek }}</td><td>{{ after.cash_required | sek }}</td></tr>
+    <tr><th scope="row">Hårda limitbrott</th>
+      {% for risk in (before, after) %}<td>{{ risk.violations.keys() | join(', ') if risk.violations else 'Inga' }}</td>{% endfor %}
+    </tr>
+  </tbody>
+</table></div>
+{% if after.stress_warning %}<p class="alert" role="status">Riskvarning. Den syntetiska stresströskeln på 15 % har passerats.</p>{% endif %}
+{% endmacro %}
+{% block content %}
+<div class="capital-workspace" hx-boost="false">
+  <p class="capital-breadcrumb"><a href="/team/kapital">Kapitalförvaltning</a> <span aria-hidden="true">/</span>
+    {% if group %}<a href="{{ root }}">Order och likvid</a>{% else %}Order och likvid{% endif %}</p>
+  <header class="capital-heading">
+    <div><p class="capital-kicker">DEMO · DIAGNOSTISK PAPER TRADING</p>
+      <h1>{{ 'Ordergrupp' if group else 'Order och likvid' }}</h1>
+      <p>Syntetisk fondportfölj i SEK · {{ policy }} · utan placeringsmandat.</p>
+    </div>
+    {% if group %}<span class="pill">{{ statuses[group.status] }}</span>{% endif %}
+  </header>
+  {% if error %}<div class="alert alert--error" role="alert">{{ error }}</div>{% endif %}
+  <section class="panel capital-panel" aria-labelledby="order-cash">
+    <div class="panel__head">
+      <div><h2 id="order-cash">Kassa och innehav</h2><p class="muted">Simulerat läge {{ cutoff.strftime('%Y-%m-%d %H:%M') }} UTC</p></div>
+      <form method="get" class="filter" aria-label="Visa portfölj på en provdag">
+        {% if linked %}{{ hidden('uppdrag', linked) }}{% endif %}
+        {% if replacement %}{{ hidden('ersatter', replacement) }}{% endif %}
+        <label for="order-position-day">Visa provdag</label>
+        <input id="order-position-day" type="date" name="dag" min="{{ first_day }}" max="{{ last_day }}" value="{{ day or cutoff.date() }}" required>
+        <button type="submit" class="secondary">Visa</button>
+      </form>
+    </div>
+    <dl class="capital-metrics">
+      <div><dt>Portföljvärde (NAV)</dt><dd>{{ value.nav_sek | sek }}</dd></div>
+      <div><dt>Fri kassa</dt><dd>{{ value.free_cash_sek | sek }}</dd></div>
+      <div><dt>Avvecklad kassa</dt><dd>{{ value.settled_cash_sek | sek }}</dd></div>
+      <div><dt>Köpreservation</dt><dd>{{ value.reserved_cash_sek | sek }}</dd></div>
+      <div><dt>Försäljningsfordran</dt><dd>{{ value.receivable_sek | sek }}</dd></div>
+      <div><dt>Köpskuld</dt><dd>{{ value.payable_sek | sek }}</dd></div>
+    </dl>
+    <ul class="record-list">
+      {% for key, amount in value.market_values_sek.items() %}
+      <li><span>{{ instruments[key] }} · {{ value.quantities[key] | number }} andelar</span><strong>{{ amount | sek }}</strong></li>
+      {% endfor %}
+    </ul>
+    {% if risk_error %}<p class="alert alert--error">{{ risk_error }}</p>
+    {% elif risk.violations %}<p class="alert" role="status">Limitavvikelse · {{ risk.violations.keys() | join(', ') }}</p>{% endif %}
+  </section>
+
+  {% if not group %}
+    {% if linked %}<p class="alert">Ordergruppen kan länkas till <a href="/team/kapital/uppdrag/{{ linked }}">det granskade rapportuppdraget</a>.</p>{% endif %}
+    {% if replacement %}<p class="alert">Ombokning efter <a href="{{ root }}/{{ replacement }}">den journalförda rättelsen</a>.</p>{% endif %}
+    <div class="capital-grid">
+      <section class="panel capital-panel" aria-labelledby="order-rebalance">
+        <h2 id="order-rebalance">Ombalansering</h2>
+        <p>Räkna fram en ordergrupp utifrån målvikterna och senast kända NAV för vald provdag.</p>
+        <form method="post" action="{{ root }}" class="capital-form">
+          {{ hidden('csrf_token', operator_csrf) }}{{ hidden('mode', 'rebalance') }}{{ hidden('request_id', rebalance_key) }}
+          {% if linked %}{{ hidden('work_id', linked) }}{% endif %}
+          {% if replacement %}{{ hidden('replaces', replacement) }}{% endif %}
+          <label for="rebalance-day">Förslagsdag</label>
+          <input id="rebalance-day" name="day" type="date" min="{{ first_day }}" max="{{ last_day }}"
+            value="{{ values.day if values.mode == 'rebalance' else default_day }}" required>
+          <label for="rebalance-reason">Varför föreslår du ombalansering?</label>
+          <textarea id="rebalance-reason" name="reason" rows="3" maxlength="1500" required>{{ values.reason if values.mode == 'rebalance' else '' }}</textarea>
+          <div><button type="submit">Beräkna orderförslag</button></div>
+        </form>
+      </section>
+      <section class="panel capital-panel" aria-labelledby="order-manual">
+        <h2 id="order-manual">Enskild fondorder</h2>
+        <form method="post" action="{{ root }}" class="capital-form">
+          {{ hidden('csrf_token', operator_csrf) }}{{ hidden('mode', 'manual') }}{{ hidden('request_id', manual_key) }}
+          {% if linked %}{{ hidden('work_id', linked) }}{% endif %}
+          {% if replacement %}{{ hidden('replaces', replacement) }}{% endif %}
+          <label for="manual-day">Förslagsdag</label><input id="manual-day" name="day" type="date" min="{{ first_day }}"
+            max="{{ last_day }}" value="{{ values.day if values.mode == 'manual' else default_day }}" required>
+          <label for="manual-fund">Fond</label>
+          <select id="manual-fund" name="instrument">{% for key, label in instruments.items() %}
+            <option value="{{ key }}"{% if values.instrument == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+          <div class="capital-grid capital-fields">
+            <div><label for="manual-side">Sida</label><select id="manual-side" name="side">
+              <option value="buy">Köp</option><option value="sell"{% if values.side == 'sell' %} selected{% endif %}>Sälj</option>
+            </select></div>
+            <div><label for="manual-quantity">Antal andelar</label><input id="manual-quantity" name="quantity" type="number"
+              min="0.0001" step="0.0001" value="{{ values.quantity | default('') }}" required></div>
+          </div>
+          <label for="manual-reason">Motivering</label>
+          <textarea id="manual-reason" name="reason" rows="3" maxlength="1500" required>{{ values.reason if values.mode == 'manual' else '' }}</textarea>
+          <div><label class="paper-checkbox"><input type="checkbox" name="risk_reducing" value="true"
+            {% if values.risk_reducing == 'true' %}checked{% endif %}> Pröva riskminskning vid befintligt limitbrott</label></div>
+          <div><button type="submit" class="secondary">Beräkna fondorder</button></div>
+        </form>
+      </section>
+    </div>
+    <section class="panel capital-panel" aria-labelledby="order-journal">
+      <h2 id="order-journal">Orderjournal</h2>
+      {% if groups %}<ul class="record-list">{% for item in groups %}
+        <li><a href="{{ root }}/{{ item.id }}">{{ item.proposal.request.day }} · {{ item.proposal.request.reason }}</a>
+          <span>{{ statuses[item.status] }}</span></li>
+      {% endfor %}</ul>{% else %}<p>Orderjournalen är tom.</p>{% endif %}
+    </section>
+  {% else %}
+    {% set terms = group.proposal.terms %}
+    {% set projection = group.proposal.projection %}
+    <section class="panel capital-panel" aria-labelledby="order-proposal">
+      <h2 id="order-proposal">Ordervillkor och beräknad effekt</h2>
+      <p>{{ group.proposal.request.reason }} · Förvaltare {{ group.events[0].actor_id }}</p>
+      <p>Beslutskurs {{ group.proposal.request.day }} · Affärsdag {{ terms.execution_date }} · Likviddag {{ group.proposal.settlement_date }}</p>
+      {% if group.proposal.analysis_link %}
+      <p><a href="/team/kapital/uppdrag/{{ group.proposal.analysis_link.work_id }}">Länkat rapportuppdrag</a></p>
+      {% endif %}
+      {% if group.proposal.replacement_for %}
+      <p>Ombokning efter <a href="{{ root }}/{{ group.proposal.replacement_for.proposal }}">tidigare rättelse</a>.</p>
+      {% endif %}
+      <div class="oc-table"><table class="table">
+        <caption>Andelar och gränser i orderförslaget</caption>
+        <thead><tr><th scope="col">Fond</th><th scope="col">Sida</th><th scope="col">Andelar</th>
+          <th scope="col">Beslutskurs</th><th scope="col">Prisgräns</th><th scope="col">Högsta kostnad</th><th scope="col">Kassa / likvid</th></tr></thead>
+        <tbody>{% for line in terms.orders %}
+          <tr><th scope="row">{{ instruments[line.instrument] }}</th><td>{{ 'Köp' if line.side == 'buy' else 'Sälj' }}</td>
+            <td>{{ line.quantity | number }}</td><td>{{ line.decision_price.price_sek | sek }}</td>
+            <td>{{ line.limit_price | sek }}</td><td>{{ line.max_cost_sek | sek }}</td>
+            <td>{% if line.side == 'buy' %}Högst {{ line.max_cash_sek | sek }}{% else %}Lägst {{ line.min_proceeds_sek | sek }}{% endif %}</td></tr>
+        {% endfor %}</tbody>
+      </table></div>
+      <p>Beräknad fri kassa före och efter bokning {{ projection.before.free_cash_sek | sek }} → {{ projection.after.free_cash_sek | sek }}.
+        Beräknad direkt kostnad {{ projection.direct_cost_sek | sek }}. Beräkningen använder beslutskurserna.</p>
+      {{ risk_table(projection.risk_before, projection.risk_after) }}
+      <p class="muted">Åtagandenas likviditetsprofil och ALM: ej beräknade. Kassakravet använder diagnostiska värden.</p>
+      {% if group.proposal.request.risk_reducing %}
+      <p class="muted">Förslaget prövas som riskminskning vid befintligt limitbrott.</p>
+      {% endif %}
+      <details class="capital-details"><summary>Order-, käll- och policyversion</summary>
+        <p>Förslag <code>{{ group.id }}</code><br>Motorns ordergrupp <code>{{ terms.checksum }}</code><br>
+          Marknad <code>{{ group.proposal.market_version }}</code><br>Policy <code>{{ group.proposal.policy_version }}</code></p>
+        {% if group.proposal.analysis_link %}
+        <p>Analys <code>{{ group.proposal.analysis_link.analysis }}</code><br>
+          Primärkälla <code>{{ group.proposal.analysis_link.source }}</code><br>
+          Granskning <code>{{ group.proposal.analysis_link.review }}</code></p>
+        {% endif %}
+      </details>
+    </section>
+    <section class="panel capital-panel" aria-labelledby="order-controls">
+      <h2 id="order-controls">Beslut och kvittenser</h2>
+      {% if group.status == 'proposed' %}
+      <form method="post" action="{{ root }}/{{ group.id }}/beslut" class="capital-form">
+        {{ hidden('csrf_token', operator_csrf) }}{{ hidden('basis', group.id) }}
+        <label for="order-review-note">Operatörens motivering</label>
+        <textarea id="order-review-note" name="note" rows="3" maxlength="1500" required>{{ values.note | default('') }}</textarea>
+        <div class="capital-actions">
+          <button type="submit" name="outcome" value="approved">Godkänn ordergruppen</button>
+          <button type="submit" name="outcome" value="rejected" class="secondary">Avslå</button>
+        </div>
+      </form>
+      {% elif group.status == 'approved' %}
+      <p>Godkänd av {{ group.events[1].actor_id }}. Köpreservationen ligger kvar tills ordergruppen bokas eller återkallas.</p>
+      <form method="post" action="{{ root }}/{{ group.id }}/avslut">
+        {{ hidden('csrf_token', operator_csrf) }}{{ hidden('basis', group.id) }}{{ hidden('approval', group.events[1].checksum) }}
+        <button type="submit">Pröva och boka simulerat avslut</button>
+      </form>
+      <details class="capital-details"><summary>Återkalla före bokning</summary>
+        <form method="post" action="{{ root }}/{{ group.id }}/aterkalla" class="capital-form">
+          {{ hidden('csrf_token', operator_csrf) }}{{ hidden('basis', group.id) }}
+          <label for="order-cancel-note">Motivering för återkallelse</label>
+          <textarea id="order-cancel-note" name="note" rows="2" maxlength="1500" required>{{ values.note | default('') }}</textarea>
+          <div><button type="submit" class="secondary">Återkalla ordergruppen</button></div>
+        </form>
+      </details>
+      {% endif %}
+      {% for event in group.events[1:] %}
+        <article class="capital-expanded capital-comparison">
+          {% if event.kind == 'decision' %}
+          <h3>{{ statuses[event.contents.outcome] }}</h3><p>{{ event.actor_id }} · {{ event.contents.note }}</p>
+          {% elif event.kind == 'executed' %}
+          <h3>Utförandekvittens</h3><p>{{ event.actor_id }} · NAV känt {{ event.effective_at }}.</p>
+          <div class="oc-table"><table class="table"><caption>Bokade avslut</caption>
+            <thead><tr><th scope="col">Fond</th><th scope="col">Sida</th><th scope="col">Andelar</th><th scope="col">Pris</th>
+              <th scope="col">Kostnad</th><th scope="col">Affärsdag</th><th scope="col">Likviddag</th></tr></thead>
+            <tbody>{% for trade in event.contents.trades %}<tr>
+              <th scope="row">{{ instruments[trade.instrument] }}</th><td>{{ 'Köp' if trade.side == 'buy' else 'Sälj' }}</td>
+              <td>{{ trade.quantity | number }}</td><td>{{ trade.price_sek | sek }}</td><td>{{ trade.cost_sek | sek }}</td>
+              <td>{{ trade.executed_at[:10] }}</td><td>{{ trade.settlement_date }}</td>
+            </tr>{% endfor %}</tbody>
+          </table></div>
+          <p><a href="{{ root }}/{{ group.id }}?dag={{ group.proposal.settlement_date }}">Visa kassan på likviddagen</a></p>
+          <p>Direkt kostnad {{ event.contents.position.direct_cost_sek | sek }}.</p>
+          {{ risk_table(event.contents.position.risk_before, event.contents.position.risk_after) }}
+          {% elif event.kind == 'corrected' %}
+          <h3>Rättelse</h3><p>{{ event.actor_id }} · {{ event.contents.reason }}</p>
+          <p>Reversering från {{ event.effective_at }}. Ursprunglig kvittens <code>{{ event.contents.execution }}</code>.</p>
+          <p><a href="{{ root }}?ersatter={{ group.id }}{% if group.proposal.analysis_link %}&amp;uppdrag={{ group.proposal.analysis_link.work_id }}{% endif %}">Förbered ersättande ordergrupp</a></p>
+          {% elif event.kind == 'cancelled' %}
+          <h3>Återkallad</h3><p>{{ event.actor_id }} · {{ event.contents.reason }}</p>
+          {% endif %}
+          <details class="capital-details"><summary>Kontrollsumma</summary><code>{{ event.checksum }}</code></details>
+        </article>
+      {% endfor %}
+      {% if group.status == 'executed' %}
+      <details class="capital-details"><summary>Rätta bokning före likviddag</summary>
+        <form method="post" action="{{ root }}/{{ group.id }}/ratta" class="capital-form">
+          {{ hidden('csrf_token', operator_csrf) }}{{ hidden('basis', group.id) }}{{ hidden('execution', group.events[-1].checksum) }}
+          <label for="order-correct-day">Rättelsedag</label>
+          <input id="order-correct-day" name="day" type="date" min="{{ terms.execution_date }}" value="{{ values.day | default(terms.execution_date) }}" required>
+          <label for="order-correct-reason">Motivering till rättelsen</label>
+          <textarea id="order-correct-reason" name="reason" rows="3" maxlength="1500" required>{{ values.reason | default('') }}</textarea>
+          <div><button type="submit" class="secondary">Boka reversering</button></div>
+        </form>
+      </details>
+      {% endif %}
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

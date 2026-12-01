@@ -85,5 +85,5 @@ python scripts/testing/run_tests.py --changed --base origin/main --run
 
 Webbprovet använder en separat SQLite-fil och ett syntetiskt Certa-konto.
 Rapport → sparad analys → förslag → granskning är provat med tangentbord i
-Chromium vid 390 pixlars vybredd. Handel och ordergranskning tillhör steg 3.
+Chromium vid 390 pixlars vybredd. Diagnostiska orderförslag, risk och likvid finns i [steg 3](KAPITALPAKET_STEG_3.md).
 Agentprofiler, bevakning och routing från **Fråga bolaget** har egna byggsteg.

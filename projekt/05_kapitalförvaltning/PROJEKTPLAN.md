@@ -43,6 +43,8 @@ Atlas Copco B är arbetsfallet för kapitalets lokala källarkiv och domäningå
 [Arbetsfall, rättigheter, kontrollfall och körväg](KAPITALPAKET_STEG_0_1.md).
 I [steg 2](KAPITALPAKET_STEG_2.md) kan en operatör gå från rapport till sparad
 analys och granska ett portföljställningstagande i den lokala demoarbetsytan.
+[Steg 3](KAPITALPAKET_STEG_3.md) lägger till beständiga diagnostiska orderförslag,
+riskprövning, simulerade avslut och avveckling.
 
 ## Kör den fristående portföljmånaden
 
