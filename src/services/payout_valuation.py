@@ -30,7 +30,12 @@ from sqlalchemy.orm import Session
 from models import PayoutPart, PayoutPlan
 from services import capital_ledger as cl
 from services import payout_plans as pl
-from services.valuation_extract import GUARANTEE_FAMILIES, PRECISION, _adopted, _Guarantee
+from services.valuation_extract import (
+    GUARANTEE_FAMILIES,
+    PRECISION,
+    _adopted,
+    _Guarantee,
+)
 from skills.calculation import actuarial_annuity as aa
 from skills.calculation import payout_plan as pp
 
@@ -69,19 +74,27 @@ def plans_for(session: Session, part_ids, valuation_date: date) -> dict[uuid.UUI
     return pl.plans_in_force(session, part_ids, aa.first_month_after(valuation_date))
 
 
-def binding_floor(session: Session, plan: PayoutPlan, month: date) -> Decimal | None:
-    """Senast beslutade M som golv för en livsvarig del: planens M eller ett senare beloppsbeslut (PR-ITP1-009)."""
+def decided_amount(session: Session, plan: PayoutPlan, month: date) -> tuple[Decimal, str]:
+    """(senast beslutade M för månaden, formen beslutet gjordes för): planens M eller ett senare beloppsbeslut."""
     m, form = plan.m_sek, plan.form
     if pl.AMOUNT_TABLE in set(inspect(session.connection()).get_table_names()):
-        from services import pension_claims as pc  # steg 5:s tabeller; importeras bara när de finns
+        from services import (
+            pension_claims as pc,  # steg 5:s tabeller; importeras bara när de finns
+        )
 
         row = pc.amounts_by_part(session, [plan.payout_part_id], month).get(plan.payout_part_id)
         if row is not None and row.effective_month >= plan.effective_month:
             m = row.m_sek
             form = plan.form if row.plan_id == plan.id else session.get(PayoutPlan, row.plan_id).form
+    return Decimal(str(m)).quantize(Decimal("0.01")), form
+
+
+def binding_floor(session: Session, plan: PayoutPlan, month: date) -> Decimal | None:
+    """Senast beslutade M som golv för en livsvarig del: planens M eller ett senare beloppsbeslut (PR-ITP1-009)."""
+    m, form = decided_amount(session, plan, month)
     if plan.form != "lifelong" or form != "lifelong":
         return None
-    return Decimal(str(m)).quantize(Decimal("0.01"))
+    return m
 
 
 def floor_rights(schedule: pp.Schedule, valuation_date: date) -> int:
@@ -129,4 +142,4 @@ def part_plans(session: Session, valuation_date: date, birth_of: dict[uuid.UUID,
     return out
 
 
-__all__ = ["PartPlan", "PartRow", "binding_floor", "floor_rights", "part_plans", "plans_for"]
+__all__ = ["PartPlan", "PartRow", "binding_floor", "decided_amount", "floor_rights", "part_plans", "plans_for"]

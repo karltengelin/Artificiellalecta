@@ -3,7 +3,11 @@
 > **ID:** P6-A8-001 | **Version:** 0.1 | **Datum:** 2026-11-30
 > **Status:** valen A8-1–A8-10 godkända av Karl i chatten 2026-11-30: ”Godkänn alla”, loggade som **B-059** efter
 > ”Logga och bygg” samma dag. **Steg (a)** – garantin på beslutad plan i journalutdraget – byggt 2026-11-30
-> (`services/payout_valuation.py`, `tests/test_payout_valuation.py`); steg (b) och (c) återstår.
+> (`services/payout_valuation.py`, `tests/test_payout_valuation.py`). **Steg (b)** – månadskontrollen E_min – byggt
+> 2026-12-01 (`services/capital_buffer.py`, tabellen `actuarial_checks`, `tests/test_capital_buffer.py`); inte
+> infört i Lakebase. Steg (c) återstår. **Avvikelse att godkänna:** flödesmotorn som A8-6 och A8-8 bygger på
+> avvecklades 2026-11-14 (bolagsorkestratören); G1 för E_min är därför en egen människooperation
+> (`review_capital_buffer_check`), som `lock_valuation`. Se §8.
 > **Uppdrag:** Karl 2026-11-30 (”Ja, ta A8”), efter att startinsättningen 520 000 kr enligt B-057 Q6 bekräftats.
 > **Utgångspunkt:** `main` vid `c2477f4`, arbetsbranch `claude/nasta-pa-tur-22aac7`.
 > **Underlag:** [PR-ITP1-028](../../01_domän/produktregler/PR-ITP1-028-garantifinansiering.md),
@@ -32,7 +36,7 @@
 | Kundkapital per uttagsdel, G_j per del och beslutade M | journalen, `payout_plans`, `payout_amounts` | Ja |
 | Likviditetsdelen 12 × ΣM och stressgapet ”ej beräknat” | `services/month_close.py`, `services/pension_claims.py` | Ersätts av A8:s resultat |
 | `run_valuation`, `lock_valuation`, värderingssidorna | tjänstelagret, `/team/aktuarie/varderingar` | Ja |
-| Flödesmotor med grindar som binder underlagets hash | `agents/flows` | Ja |
+| Flödesmotor med grindar som binder underlagets hash | `agents/flows` | *Rättat 2026-12-01:* avvecklad 2026-11-14 och ersatt av bolagsorkestratören; domänerna har egna beslutsvägar (se §8) |
 
 ## 3. Förslag att godkänna
 
@@ -91,3 +95,21 @@ och 2027 års skattesats (`customer_tax_rate`), som läggs in när SLR publicera
 
 Efter Karls besked: en post B-059 som beskriver valen A8-1–A8-10 och avsteget från PR-028 i B-057 Q6 som
 upphör när den första granskade E_min finns. Posten förs in först efter Karls OK.
+
+## 8. Byggt i steg (b) och avvikelse från A8-6 (2026-12-01)
+
+- **E_min** räknas enligt A8-3 i `skills/calculation/capital_buffer.py` (ren beräkning) och
+  `services/capital_buffer.py` (journalen, planerna, golvet och kapitalet per uttagsdel ur steg a). Golvet
+  värderas som PR-028 säger: minst `golv × max A_j_stress` över hela livslängden när det är högre än
+  `ceil_öre(ΣG_j)`.
+- **Lagring:** `actuarial_checks` (databasschema §9m) med bara aggregat och småcellsskydd. Ärendet
+  `capital_buffer` utan person vid brist. Migrationen `migrate_actuarial_checks.py` kräver paket B steg 1–7.
+- **Operationer:** `run_capital_buffer_check` (systemsteg; agenter nekas), `get_capital_buffer_check` (agent,
+  aggregat) och `review_capital_buffer_check` (människa, G1).
+- **Avvikelse:** A8-6 nämner flödet `monthly_actuarial_check` i flödesmotorn. Flödesmotorn avvecklades
+  2026-11-14 (commit `40c92ee`, bolagsorkestratören), och domänytorna har egna beslutsvägar. G1 är därför en
+  människooperation som binder kontrollsumman efter att underlaget räknats om, som `lock_valuation`. Samma
+  fråga gäller `valuation_close` i A8-8 för steg (c). Förslag till tillägg i B-059 läggs fram för Karl; inget
+  förs in i beslutsloggen utan OK.
+- **Stängningens text:** den senast granskade E_min före månaden ersätter "ej beräknat" i stängningens och
+  bolagskontots sammanställning. Utan granskad kontroll och utan tabellen är texten som förut (acceptansfall 10).

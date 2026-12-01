@@ -105,6 +105,8 @@ AKTUARIE = RoleGrants(
         # valuation_extracts: utdraget har individrader och läses bara i betrodd kod.
         "valuation_results",
         "valuation_runs",
+        # Aktuariens kontroller, bara aggregat (A8 steg b, B-059); kräver migrate_actuarial_checks.py först
+        "actuarial_checks",
     ),
     insert=("operation_events",),
     columns=(

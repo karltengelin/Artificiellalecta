@@ -124,7 +124,8 @@ pods:
 
   # Värderingsmotorns körningar i tjänstelagret (A6, B-042): FTA, villkorad återbäring och underskott som
   # aggregat per läge och födelsedecennium med småcellsskydd, bara läsning. Körningen är ett systemsteg
-  # (run_valuation) och låset görs av människa (lock_valuation); inget av dem monteras här.
+  # (run_valuation) och låset görs av människa (lock_valuation); inget av dem monteras här. Kapitalbuffertens
+  # kontroll E_min (A8 steg b, B-059 A8-10) läses som aggregat; körningen och granskningen G1 monteras inte.
   aktuariell:
     owner_team: aktuarie
     mountable_by: [aktuarie]
@@ -133,6 +134,7 @@ pods:
     skills:
       list_valuation_runs: {service_operation: list_valuation_runs}
       get_valuation_run: {service_operation: get_valuation_run}
+      get_capital_buffer_check: {service_operation: get_capital_buffer_check}
 
   # Delegering till ett annat teams ledande agent (3c-1, B-039). Harness kör barnet med egen profil
   # och gemensam rotbudget; verktyget visas bara när uppdraget anger delegation_targets.
