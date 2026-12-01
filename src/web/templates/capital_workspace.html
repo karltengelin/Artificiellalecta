@@ -21,7 +21,8 @@
       <h1>{{ 'Atlas Copco B' if item else 'Kapitalförvaltning' }}</h1>
       {% if item %}<p>{{ item.question }}</p>{% else %}<p>Rapportanalys och granskade portföljställningstaganden.</p>{% endif %}
     </div>
-    {% if item %}<span class="pill">{{ statuses[item.status(latest.version_id)] }}</span>{% endif %}
+    {% if item %}<span class="pill">{{ statuses[item.status(latest.version_id)] }}</span>
+    {% else %}<a class="button secondary" href="{{ root }}/order">Order och likvid</a>{% endif %}
   </header>
   {% if error_message %}<div class="alert alert--error" role="alert">{{ error_message }}</div>{% endif %}
   {% if item %}
@@ -228,6 +229,7 @@
     </div>
     {% if item.events[-1].kind == 'review' %}
     <p class="alert" role="status"><strong>{{ statuses[item.events[-1].details.outcome] }}</strong> · {{ item.events[-1].actor_id }} · {{ item.events[-1].recorded_at.date() }}<br>{{ item.events[-1].details.note }}</p>
+    {% if item.events[-1].details.outcome == 'approved' %}<a href="{{ root }}/order?uppdrag={{ item.id }}">Öppna det diagnostiska orderprovet med rapportreferensen</a>{% endif %}
     {% elif item.status(latest.version_id) == 'awaiting_review' %}
     <form method="post" action="{{ root }}/uppdrag/{{ item.id }}/granskning" class="capital-form capital-editor">
       <h3>Granska ställningstagandet</h3>

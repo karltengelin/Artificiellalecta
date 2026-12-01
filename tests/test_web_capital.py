@@ -257,3 +257,52 @@ def test_start_is_idempotent_and_invalid_eps_can_be_corrected(operator):
     assert first.headers["Location"] == again.headers["Location"]
     assert len(operator.get(ROOT).context["listing"]) == 1
     assert submit_analysis(operator, first.headers["Location"], base_eps_next_12m_sek="ogiltigt").status_code == 422
+
+
+def test_operator_can_prepare_approve_book_and_correct_diagnostic_order(operator):
+    root = ROOT + "/order"
+    start = operator.get(root)
+    assert start.status_code == 200 and "Ombalansering" in start.text
+    form = {"csrf_token": start.context["operator_csrf"], "request_id": start.context["rebalance_key"],
+            "day": "2026-10-26", "mode": "rebalance", "reason": "Diagnostisk ombalansering."}
+    created = operator.post(root, data=form, headers=ORIGIN, follow_redirects=False)
+    assert created.status_code == 303, created.text
+    path = created.headers["Location"]
+    details = operator.get(path)
+    group = details.context["group"]
+    assert group.status == "proposed" and "Risk före och efter ordergruppen" in details.text
+    decision = {"csrf_token": details.context["operator_csrf"], "basis": group.id,
+                "outcome": "approved", "note": "Risk före och efter är granskad."}
+    assert operator.post(path + "/beslut", headers=ORIGIN,
+                         data=decision | {"basis": "0"*64}).status_code == 409
+    assert operator.post(path + "/beslut", headers=ORIGIN, data=decision).status_code == 200
+    pending = operator.get(path)
+    assert pending.context["value"].reserved_cash_sek == Decimal("5068.08")
+    execute = {"csrf_token": pending.context["operator_csrf"], "basis": group.id,
+               "approval": pending.context["group"].events[1].checksum}
+    assert operator.post(path + "/avslut", headers=ORIGIN, data=execute | {"approval": "0"*64}).status_code == 409
+    assert operator.post(path + "/avslut", headers=ORIGIN, data=execute).status_code == 200
+    booked = operator.get(path)
+    assert "Utförandekvittens" in booked.text and booked.context["value"].free_cash_sek == Decimal("5031.29")
+    assert operator.get(path, params={"dag": "2026-10-29"}).context["value"].free_cash_sek == Decimal("9692.87")
+    assert operator.post(path + "/avslut", headers=ORIGIN, data=execute).status_code == 200
+    assert len(operator.get(path).context["group"].events) == 3
+    corrected = operator.post(path + "/ratta", headers=ORIGIN, data={
+        "csrf_token": booked.context["operator_csrf"], "basis": group.id,
+        "execution": booked.context["group"].events[-1].checksum, "day": "2026-10-27",
+        "reason": "Rättelse i det isolerade provet.",
+    })
+    assert corrected.status_code == 200 and corrected.context["value"].free_cash_sek == Decimal("10000")
+    assert "Utförandekvittens" in corrected.text and "Rättelse i det isolerade provet" in corrected.text
+
+
+def test_order_direct_links_are_operator_and_demo_only(operator, config):
+    root = ROOT + "/order"
+    assert operator.get(root + "/" + "0"*64).status_code == 404
+    with TestClient(app(config), base_url="https://testserver") as visitor:
+        assert visitor.get(root, follow_redirects=False).status_code == 303
+        login(visitor, "handlaggare")
+        assert visitor.get(root).status_code == 403
+    with TestClient(app(replace(config, database="lakebase")), base_url="https://testserver") as production:
+        login(production)
+        assert production.get(root).status_code == 403
