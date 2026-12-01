@@ -48,6 +48,15 @@ vid bruten buffert. En informativ brygga från 2026-10-31 för den första basen
 **Bygger på** B-042, B-047, B-053 (W7) och B-057 Q6. **Preciserar** A1 §2 och §8 och aktuarieteamets
 plan §4.4.
 
+**Tillägg 2026-12-01 (grindarna utan flödesmotor):** Karl godkände tillägget i chatten (”logga tillägget”).
+
+- **Punkt 4 (A8-6, A8-8).** Flödesmotorn som A8-6 och A8-8 hänvisar till avvecklades 2026-11-14 (`40c92ee`,
+  bolagsorkestratören). Grindarna byggs därför som domänens egna människooperationer, på samma sätt som
+  `lock_valuation`: G1 för E_min är `review_capital_buffer_check`, och basens grindar i steg (c) blir
+  operationer i `valuation_close`. Varje grind räknar om underlaget och binder dess kontrollsumma. Flödena
+  `monthly_actuarial_check` och `valuation_close` i flödesmotorn byggs inte. I övrigt gäller valen
+  A8-1–A8-10 oförändrade.
+
 ---
 
 ### B-058 | 2026-11-30 | Testurval inför integration: berörda grupper i stället för hela sviten
