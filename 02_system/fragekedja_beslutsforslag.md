@@ -1,5 +1,8 @@
 # OC-3a – beslutsförslag för första fråge- och rapportkedjan
 
+> **Historisk beskrivning.** De fasta bolagsuppdragen har avvecklats. Se
+> [Fråga bolaget och uppdragsarkivet](bolagsorkestrator_pilot.md) för aktuella ingångar.
+
 > **Datum:** 2026-10-27. **Version:** 0.2. **Status:** valen A–L godkända av operatören i chatten
 > 2026-10-27 (”godkänner alla A-L”), utan avvikelser, loggat som **B-041**.
 > **Omfattning:** endast Markdown. Ingen kod, databasändring, behörighet eller körpolicy

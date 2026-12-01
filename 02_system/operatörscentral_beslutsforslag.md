@@ -6,6 +6,8 @@
 > **Omfattning:** endast Markdown. Ingen kod, databasändring, ny behörighet eller
 > styrinställning införs. [B-038](../BESLUTSLOGG.md#b-038--2026-10-26--oc-0-operatörscentralens-kontrakt-och-gemensamma-modell-budgetpolicy)
 > dokumenterar operatörens godkännande separat.
+> *Rättat 2026-12-01:* flödesmotorn och `FlowConsole` som valen nedan bygger på avvecklades 2026-11-14
+> (`40c92ee`) och ersattes av bolagsorkestratören ([bolagsorkestrator_pilot.md](bolagsorkestrator_pilot.md)).
 > **Ägare:** projekt 10; måttägarskap hos projekt 2 och respektive domän består.
 
 ## 1. Godkända beslutsval

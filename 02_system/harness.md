@@ -332,7 +332,7 @@ Lokala skills får bara peka på godkända exekverartyper och implementationsreg
 | Slag | Exempel | Ägare och bevis |
 |---|---|---|
 | Affärsoperation | Registrera löneunderlag | Tjänstelagrets `approval_requests`; `approve` utför åtgärden och loggar den atomiskt |
-| Process-/dokumentgrind | Godkänna en regeltolkning innan nästa steg | Flödesmotorns versionsbundna beslut; godkänner ett underlag, utför inte en försäkringsoperation |
+| Process-/dokumentgrind | Godkänna en regeltolkning innan nästa steg | Bolagsuppdragets versionsbundna beslut (bolagsorkestratören; flödesmotorn avvecklades 2026-11-14) eller domänens egen granskningsoperation som binder underlagets kontrollsumma; godkänner ett underlag, utför inte en försäkringsoperation |
 | Extern verkställighet | Skicka brev, lämna rapport, driftsätta | Respektive domän-/kanalgateway med exakt mänskligt godkänt innehåll, mål och kvitto. För försäkringsoperationer gäller även tjänstelagrets external-golv |
 
 En flödesgrind får aldrig ersätta godkännandet av en APPROVAL-operation. Om ett team/flöde kräver mänsklig granskning även för en AGENT-operation ska **föreslagen `pending_review`** stoppa innan `execute`; godkännandet gäller operation, indatahash, scope och version. Därefter körs den som ursprunglig **agent** och journalen länkar grinden. Dagens `execute` har ingen parameter som tvingar en annars AGENT-operation till kön. Första profilen använder därför inga sådana extra operationsgrindar. I Fas 3c visas grindarna och tjänstekön tillsammans i UI, men deras betydelse hålls isär.

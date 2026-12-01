@@ -71,7 +71,10 @@ inte implementerade. Flödesmotorn 3c-2 finns på main `66d1add`; 3c-1-delegerin
 VD-routning, 3b-9-inställningsvy och BI-dashboardens drift återstod vid planstart.
 Delegeringen finns sedan 2026-10-27 (B-039) men används ännu inte av någon frågeingång.
 Det första flödet, `rule_change_parameter`, och dess UI `/floden` kom i 3c-3.
-UI:t ligger tillfälligt i handläggar-UI:t, och flyttar hit i OC-7 (se nedan).
+*Rättat 2026-12-01:* flödesmotorn, flödena och `/floden` avvecklades 2026-11-14
+(`40c92ee`) och ersattes av bolagsorkestratören i Fråga bolaget
+([bolagsorkestrator_pilot.md](bolagsorkestrator_pilot.md)). `/parametrar` ligger
+kvar i handläggar-UI:t och flyttar hit i OC-7 (se nedan).
 
 - Återanvänd FastAPI/Jinja2/HTMX och Digital klarhet. Ingen ny frontendplattform
   krävs. Ett separat navigationsområde för ledning är ett designförslag;
@@ -90,9 +93,9 @@ UI:t ligger tillfälligt i handläggar-UI:t, och flyttar hit i OC-7 (se nedan).
     ingen hårdkodad demo-knapp byggs in i centralen. Före integration behöver
     scenariobundna antaganden skiljas från återanvändbara funktioner.
     Se MASTER_CONTEXT §1 (operatörens förtydligande 2026-10-25).
-  - Centralen når flödena genom adaptern `agents.flows.console.FlowConsole`,
-    precis som handläggar-UI:t gör i dag. Motorn och definitionerna i
-    `src/agents/flows/` ändras inte vid en flytt.
+  - *Rättat 2026-12-01:* adaptern `FlowConsole` och motorn i `src/agents/flows/`
+    avvecklades 2026-11-14. Regeländringar beställs i Fråga bolaget, och
+    bolagsuppdragets beslut binder underlaget; kvar att flytta hit är `/parametrar`.
   - Flöden startas och drivs härifrån med samma operatörsidentitet och
     formulärskydd som handläggar-UI:t (B-017). Kravet på autentisering i §7
     gäller styrvägen för modellpolicy och budget, inte flödenas steg.

@@ -79,7 +79,7 @@ Godkända regel- och källdokument via `regelverk`, produktparametrarna och utka
 ### Agentinteraktioner
 - Kan delegera till Aktuarieagenten när uppdraget tillåter det (3c-1, B-039).
 - Planerat: eskaleringar från andra team (forsakring → compliance öppnas efter F5-6) och samarbete med Rapporteringsagenten om tillämpliga rapportkrav. Rapporteringsagenten är inte byggd.
-- I det byggda parameterändringsflödet går en godkänd tolkning vidare till Aktuarieagenten genom flödesmotorn. Det ger inget generellt mandat att starta andra team.
+- I ett regeländringsuppdrag i Fråga bolaget går en tolkning som operatören godkänt vidare till Aktuarieagenten genom bolagsorkestratören (flödesmotorn avvecklades 2026-11-14). Det ger inget generellt mandat att starta andra team.
 
 ## Noteringar
 

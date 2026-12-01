@@ -36,7 +36,7 @@ anslutna enligt [webbdokumentationen](../../02_system/aktuarie_varderingar.md).
 | Team och ledande agent | `aktuarie` med `actuary_agent` (modellroll `deep`), tak 12 steg / 16 verktygsanrop / 1,00 USD | `src/agents/ecosystem.yaml` |
 | Poddar | `bestand`, `berakning`, `regelverk`, `dokument` | samma |
 | Verktyg | `estimate_parameter_change_impact` (premieeffekt av godkänd parameterändring), `get_company_metrics` (registrerat bestånd, betalmarkerade premier per månad), `calculate_premium_preview`, regel-/källäsning, `get_product_parameters`, `write_draft` | `02_system/agenter/aktuarieagent.md` |
-| Flöden där teamet deltar | `rule_change_parameter` (steg 2, beståndsinsikt), `company_question` (OC-3a, beståndsöversikt) | `src/agents/flows/definitions/` |
+| Uppdrag där teamet deltar | Bolagsorkestratörens uppdrag i Fråga bolaget, till exempel beståndsinsikt vid regeländring. Flödena `rule_change_parameter` och `company_question` avvecklades med flödesmotorn 2026-11-14 | `src/agents/company_*.py` |
 | Delegering | Tar emot uppdrag från compliance (B-039); delegerar inte själv | `src/agents/delegation.py` |
 | Arbetsyta | `/team/aktuarie`: uppdragslista, detalj och granskning för bolagsfrågan – ingen egen aktuariell funktion | `02_system/fragekedja_webb.md` |
 | Databasroll | `agent_aktuarie`: läser fem tabeller, inga förslag | `src/utils/agent_roles.py` |
@@ -335,14 +335,16 @@ Utöver dagens (tal bara från verktyg, ingen individdata, källor är underlag 
    och rapporteringsgatewayen, med människans godkännande av exakt fil, period och mottagare (§3.5).
 8. **Ansvar.** Agentens leverans är ett utkast tills människan har granskat den. Second opinion är
    stöd, inte godkännande.
-9. **Tunga beräkningar som systemsteg.** Värderingsmotorn körs som systemsteg i flödesmotorn, inte
+9. **Tunga beräkningar som systemsteg.** Värderingsmotorn körs som systemsteg (`run_valuation`), inte
    inom modellens tidstak; agenten startar och tolkar.
 10. **Källor och indata.** Diskonteringskurva, avkastningsserie och FI-parametrar är versionerad
     indata med källa och kontrolldatum, aldrig tal i en prompt.
 
 ### 4.4 Flöden
 
-Återanvänd flödesmotorn (grindar binder underlagets hash):
+*Rättat 2026-12-01:* flödesmotorn avvecklades 2026-11-14. Flödena nedan byggs som domänens egna operationer
+där grindarna är människooperationer som binder underlagets kontrollsumma, som `lock_valuation` och
+`review_capital_buffer_check` (B-059, tillägg 2026-12-01):
 
 | Flöde | Steg | Rytm |
 |---|---|---|

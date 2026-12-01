@@ -181,7 +181,7 @@ Aggregat via `bestand`, regel- och källdokument via `regelverk`, produktparamet
 ### Agentinteraktioner
 - Tar emot delegerade uppdrag från Compliance-agenten (3c-1, B-039). Agenten delegerar inte själv vidare.
 - Planerat: underlag från Data scientist-agenten, leveranser till Rapporteringsagenten och samarbete med Portföljförvaltningsagenten om ALM. Dessa agentfunktioner är inte byggda.
-- I parameterändringsflödet får agenten den tolkning som operatören godkänt i grind 1. Flödesmotorn styr överlämningen.
+- I ett regeländringsuppdrag får agenten den tolkning som operatören godkänt. Bolagsorkestratören styr överlämningen (flödesmotorn avvecklades 2026-11-14).
 
 ## Noteringar
 

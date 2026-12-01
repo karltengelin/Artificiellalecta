@@ -5,7 +5,7 @@
 > ”Logga och bygg” samma dag. **Steg (a)** – garantin på beslutad plan i journalutdraget – byggt 2026-11-30
 > (`services/payout_valuation.py`, `tests/test_payout_valuation.py`). **Steg (b)** – månadskontrollen E_min – byggt
 > 2026-12-01 (`services/capital_buffer.py`, tabellen `actuarial_checks`, `tests/test_capital_buffer.py`); inte
-> infört i Lakebase. Steg (c) återstår. **Avvikelse att godkänna:** flödesmotorn som A8-6 och A8-8 bygger på
+> infört i Lakebase. Steg (c) återstår. **Avvikelse, godkänd och loggad i B-059 2026-12-01:** flödesmotorn som A8-6 och A8-8 bygger på
 > avvecklades 2026-11-14 (bolagsorkestratören); G1 för E_min är därför en egen människooperation
 > (`review_capital_buffer_check`), som `lock_valuation`. Se §8.
 > **Uppdrag:** Karl 2026-11-30 (”Ja, ta A8”), efter att startinsättningen 520 000 kr enligt B-057 Q6 bekräftats.
@@ -109,7 +109,7 @@ upphör när den första granskade E_min finns. Posten förs in först efter Kar
 - **Avvikelse:** A8-6 nämner flödet `monthly_actuarial_check` i flödesmotorn. Flödesmotorn avvecklades
   2026-11-14 (commit `40c92ee`, bolagsorkestratören), och domänytorna har egna beslutsvägar. G1 är därför en
   människooperation som binder kontrollsumman efter att underlaget räknats om, som `lock_valuation`. Samma
-  fråga gäller `valuation_close` i A8-8 för steg (c). Förslag till tillägg i B-059 läggs fram för Karl; inget
-  förs in i beslutsloggen utan OK.
+  fråga gäller `valuation_close` i A8-8 för steg (c). Karl godkände avvikelsen 2026-12-01, loggad som
+  tillägg i B-059.
 - **Stängningens text:** den senast granskade E_min före månaden ersätter "ej beräknat" i stängningens och
   bolagskontots sammanställning. Utan granskad kontroll och utan tabellen är texten som förut (acceptansfall 10).

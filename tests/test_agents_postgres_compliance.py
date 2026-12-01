@@ -139,7 +139,7 @@ def test_nekat_forsok_loggas_med_compliance_roll(db):
 
 
 def test_compliance_kan_inte_lagga_forslag_i_kon(db):
-    """Aktiveringsförslaget läggs av flödesmotorn med den betrodda anslutningen, inte av teamet."""
+    """Aktiveringsförslaget läggs med den betrodda anslutningen efter operatörens beslut, inte av teamet."""
     with pytest.raises(Exception, match="permission denied"):
         compliance_service(db).execute("schedule_product_parameter_change", replace(AGENT, reason="Försök"),
                                        PROPOSAL)
