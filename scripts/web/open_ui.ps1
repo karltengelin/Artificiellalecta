@@ -1,5 +1,5 @@
-﻿# Startar och öppnar handläggar-UI:t. Vanlig start: Lakebase på 8765.
-# Demo använder 8767 och test 8766. En körande server återanvänds bara om
+﻿# Startar och öppnar handläggar-UI:t i Chrome app-läge (helskärm, fallback till standardwebbläsare).
+# Vanlig start: Lakebase på 8765. Demo använder 8767 och test 8766. En körande server återanvänds bara om
 # databasläget kan verifieras. Inga servrar stoppas och ingen data flyttas.
 param(
     [ValidateSet('demo', 'svc_test', 'lakebase')][string]$Db = 'lakebase',
@@ -38,8 +38,43 @@ function Get-UiDatabase {
     return $response.database
 }
 
+function Get-ChromeExecutable {
+    $candidates = @()
+    if ($env:ProgramFiles) { $candidates += Join-Path $env:ProgramFiles 'Google\Chrome\Application\chrome.exe' }
+    if (${env:ProgramFiles(x86)}) { $candidates += Join-Path ${env:ProgramFiles(x86)} 'Google\Chrome\Application\chrome.exe' }
+    if ($env:LOCALAPPDATA) { $candidates += Join-Path $env:LOCALAPPDATA 'Google\Chrome\Application\chrome.exe' }
+    foreach ($candidate in $candidates) {
+        if (Test-Path $candidate) {
+            return $candidate
+        }
+    }
+    $cmd = Get-Command 'chrome.exe' -ErrorAction SilentlyContinue
+    if ($cmd -and $cmd.Source) {
+        return $cmd.Source
+    }
+    return $null
+}
+
+function Open-UiWindow([string]$targetUrl) {
+    $chrome = Get-ChromeExecutable
+    if ($chrome) {
+        $localData = if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { [Environment]::GetFolderPath('LocalApplicationData') }
+        $profileDir = Join-Path $localData "Artificiellalecta\chrome-app-$Db"
+        $chromeArgs = @(
+            "--app=$targetUrl",
+            '--start-fullscreen',
+            "--user-data-dir=`"$profileDir`"",
+            '--no-first-run',
+            '--no-default-browser-check'
+        )
+        Start-Process -FilePath $chrome -ArgumentList $chromeArgs
+        return
+    }
+    Start-Process $targetUrl
+}
+
 if (Get-UiDatabase) {
-    Start-Process $url
+    Open-UiWindow $url
     exit 0
 }
 if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue) {
@@ -68,4 +103,4 @@ while (-not (Get-UiDatabase)) {
     Start-Sleep -Milliseconds 500
 }
 
-Start-Process $url
+Open-UiWindow $url
