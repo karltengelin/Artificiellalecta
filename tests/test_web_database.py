@@ -183,6 +183,66 @@ def test_installationen_ersatter_vanliga_genvagen_med_lakebase_och_skapar_separa
 POWERSHELL = shutil.which("powershell")
 
 
+def _run_launcher_harness(tmp_path, scenario, args, actual, chrome_missing=False):
+    """Kör det riktiga PS5-skriptet med simulerade HTTP-, process- och popupanrop."""
+    harness = tmp_path / "launcher-test.ps1"
+    harness.write_text(r'''
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+$script:probes = 0
+function Invoke-RestMethod {
+    param($Uri, $TimeoutSec)
+    $script:probes++
+    if ($env:UI_SCENARIO -in @('occupied', 'exited') -or
+        ($env:UI_SCENARIO -eq 'start' -and $script:probes -eq 1)) { throw 'not ready' }
+    $app = if ($env:UI_SCENARIO -eq 'unknown') { 'other-app' } else { 'artificiellalecta-handlaggare' }
+    $portal = $env:UI_SCENARIO -ne 'old_version'
+    return [pscustomobject]@{ application = $app; database = $env:UI_DATABASE; portal_login = $portal }
+}
+function Get-NetTCPConnection {
+    param($LocalPort, $State, $ErrorAction)
+    if ($env:UI_SCENARIO -eq 'occupied') { return [pscustomobject]@{ LocalPort = $LocalPort } }
+}
+function Test-Path {
+    param($Path)
+    if ($env:UI_CHROME_MISSING -eq '1' -and $Path -like '*chrome.exe') { return $false }
+    return $true
+}
+function Get-Command {
+    param($Name, $ErrorAction)
+    return $null
+}
+function New-Object {
+    param($ComObject)
+    $popup = [pscustomobject]@{}
+    $popup | Add-Member ScriptMethod Popup { param($message) [Console]::WriteLine('ERROR ' + $message); return 0 }
+    return $popup
+}
+function Start-Process {
+    param([Parameter(Position=0)]$FilePath, $ArgumentList, $WorkingDirectory, $WindowStyle, [switch]$PassThru)
+    if ($PassThru) {
+        [Console]::WriteLine('SPAWN ' + ($ArgumentList -join ' ') + ' ' + $WindowStyle)
+        return [pscustomobject]@{ HasExited = ($env:UI_SCENARIO -eq 'exited') }
+    }
+    if ($ArgumentList) {
+        [Console]::WriteLine('OPEN ' + $FilePath + ' ' + ($ArgumentList -join ' '))
+    } else {
+        [Console]::WriteLine('OPEN ' + $FilePath)
+    }
+}
+$launcherArgs = @{}
+$parsedArgs = ConvertFrom-Json $env:UI_ARGS
+foreach ($property in $parsedArgs.PSObject.Properties) { $launcherArgs[$property.Name] = $property.Value }
+& $env:UI_LAUNCHER @launcherArgs
+exit $LASTEXITCODE
+''', encoding="utf-8-sig")
+    named_args = {key.lstrip("-"): value for key, value in zip(args[::2], args[1::2])}
+    env = dict(os.environ, UI_SCENARIO=scenario, UI_DATABASE=actual, UI_ARGS=json.dumps(named_args),
+               UI_LAUNCHER=str(ROOT / "scripts/web/open_ui.ps1"),
+               UI_CHROME_MISSING="1" if chrome_missing else "0")
+    return subprocess.run([POWERSHELL, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", str(harness)],
+                          check=False, env=env, capture_output=True, text=True, encoding="utf-8", timeout=20), named_args
+
+
 @pytest.mark.skipif(POWERSHELL is None, reason="Windows PowerShell krävs")
 @pytest.mark.parametrize(
     "scenario,args,actual,expected_code,expected_url,spawns",
@@ -204,56 +264,24 @@ POWERSHELL = shutil.which("powershell")
 def test_genvagen_verifierar_databas_fore_oppning(
     tmp_path, scenario, args, actual, expected_code, expected_url, spawns,
 ):
-    """Kör det riktiga PS5-skriptet med simulerade HTTP-, process- och popupanrop."""
-    harness = tmp_path / "launcher-test.ps1"
-    harness.write_text(r'''
-[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
-$script:probes = 0
-function Invoke-RestMethod {
-    param($Uri, $TimeoutSec)
-    $script:probes++
-    if ($env:UI_SCENARIO -in @('occupied', 'exited') -or
-        ($env:UI_SCENARIO -eq 'start' -and $script:probes -eq 1)) { throw 'not ready' }
-    $app = if ($env:UI_SCENARIO -eq 'unknown') { 'other-app' } else { 'artificiellalecta-handlaggare' }
-    $portal = $env:UI_SCENARIO -ne 'old_version'
-    return [pscustomobject]@{ application = $app; database = $env:UI_DATABASE; portal_login = $portal }
-}
-function Get-NetTCPConnection {
-    param($LocalPort, $State, $ErrorAction)
-    if ($env:UI_SCENARIO -eq 'occupied') { return [pscustomobject]@{ LocalPort = $LocalPort } }
-}
-function Test-Path { param($Path) return $true }
-function New-Object {
-    param($ComObject)
-    $popup = [pscustomobject]@{}
-    $popup | Add-Member ScriptMethod Popup { param($message) [Console]::WriteLine('ERROR ' + $message); return 0 }
-    return $popup
-}
-function Start-Process {
-    param([Parameter(Position=0)]$FilePath, $ArgumentList, $WorkingDirectory, $WindowStyle, [switch]$PassThru)
-    if ($PassThru) {
-        [Console]::WriteLine('SPAWN ' + ($ArgumentList -join ' ') + ' ' + $WindowStyle)
-        return [pscustomobject]@{ HasExited = ($env:UI_SCENARIO -eq 'exited') }
-    }
-    [Console]::WriteLine('OPEN ' + $FilePath)
-}
-$launcherArgs = @{}
-$parsedArgs = ConvertFrom-Json $env:UI_ARGS
-foreach ($property in $parsedArgs.PSObject.Properties) { $launcherArgs[$property.Name] = $property.Value }
-& $env:UI_LAUNCHER @launcherArgs
-exit $LASTEXITCODE
-''', encoding="utf-8-sig")
-    named_args = {key.lstrip("-"): value for key, value in zip(args[::2], args[1::2])}
-    env = dict(os.environ, UI_SCENARIO=scenario, UI_DATABASE=actual, UI_ARGS=json.dumps(named_args),
-               UI_LAUNCHER=str(ROOT / "scripts/web/open_ui.ps1"))
-    result = subprocess.run([POWERSHELL, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", str(harness)],
-                            check=False, env=env, capture_output=True, text=True, encoding="utf-8", timeout=20)
+    result, named_args = _run_launcher_harness(tmp_path, scenario, args, actual)
     assert result.returncode == expected_code, result.stdout + result.stderr
     assert result.stdout.count("SPAWN ") == spawns, result.stdout + result.stderr
     if expected_url:
-        assert "OPEN " + expected_url in result.stdout
+        expected_db = named_args.get("Db", "lakebase")
+        assert "chrome.exe " in result.stdout
+        assert f"--app={expected_url}" in result.stdout
+        assert "--start-fullscreen" in result.stdout
+        assert f"chrome-app-{expected_db}" in result.stdout
     else:
         assert "OPEN " not in result.stdout
         assert "ERROR " in result.stdout
     if spawns:
         assert "Hidden" in result.stdout
+
+
+@pytest.mark.skipif(POWERSHELL is None, reason="Windows PowerShell krävs")
+def test_genvagen_faller_tillbaka_till_standardwebblasare_utan_chrome(tmp_path):
+    result, _ = _run_launcher_harness(tmp_path, "existing", [], "lakebase", chrome_missing=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "OPEN http://127.0.0.1:8765/" in result.stdout
