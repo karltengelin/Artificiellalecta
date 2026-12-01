@@ -11,6 +11,7 @@ from ai import load_config
 from management.metrics import DEFINITIONS, company_observations, observation
 from management.telemetry import TEAM_NAMES, read_telemetry
 from web.handler import read, render, settings
+from web.routes.capital import central_status
 
 router = APIRouter()
 
@@ -79,6 +80,7 @@ def operator_overview(request: Request, month: str = "", matt: str = ""):
         "months": choices, "selected_month": selected.strftime("%Y-%m"), "selected_metric": matt, "period": period,
         "now": now, "source_failed": source_failed, "profile_error": profile_error, "profile_ref": profile_ref,
         "dataset_ref": config.dataset_ref,
+        "capital_status": central_status(request) if request.url.path == "/central" else None,
         "actuary_ready": request.app.state.actuarial_dialogue is not None,
         "company_ready": pilot is not None and pilot.ai is not None,
     })

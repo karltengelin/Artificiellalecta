@@ -40,6 +40,7 @@ from web.routes import (
     actuary,
     actuary_valuations,
     auth,
+    capital,
     case_workspace,
     cases,
     changes,
@@ -136,6 +137,7 @@ def create_app(
     app.include_router(mission_archive.router)
     app.include_router(company_missions.router)
     app.include_router(development.router)
+    app.include_router(capital.router)
     app.include_router(actuary.router)
     app.include_router(actuarial_dialogue.router)
     app.include_router(actuary_valuations.router)
@@ -160,7 +162,7 @@ def create_app(
         if exc.status_code == 404 and detail == "Not Found":
             detail = "Adressen finns inte i handläggar-UI:t."
         error = ErrorView("error", title, detail, exc.status_code, nothing_changed=False)
-        if request.url.path.startswith(premium_reports.BASE):
+        if request.url.path.startswith((premium_reports.BASE, capital.ROOT)):
             response = render(request, "error.html", {"error": error}, status_code=exc.status_code, check_database=False)
             response.headers.update(HEADERS)
             return response
@@ -177,6 +179,13 @@ def create_app(
             error = ErrorView("error", "Rapportunderlaget kunde inte läsas",
                               "Kontrollera den lokala körkatalogen och rapportregistret.", 503, nothing_changed=False)
             response = render(request, "error.html", {"error": error}, status_code=503, check_database=False)
+            response.headers.update(HEADERS)
+            return response
+        if request.url.path.startswith(capital.ROOT):
+            error = ErrorView("error", "Kapitalets arbetsyta kunde inte läsas",
+                              "Kontrollera det lokala arkivet innan du försöker igen.", 503, nothing_changed=False)
+            response = render(request, "error.html", {"error": error, "operator_page": True}, status_code=503,
+                              check_database=False)
             response.headers.update(HEADERS)
             return response
         if request.url.path.startswith(development.BASE):

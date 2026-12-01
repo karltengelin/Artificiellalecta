@@ -11,6 +11,8 @@ analysen när en idé ska bedömas mot hela portföljen.
 
 ## 1. Nuläge och mandat
 
+[Paket D steg 0–1](KAPITALPAKET_STEG_0_1.md) har ett eget diagnostiskt rapportprov för Atlas Copco B.
+
 SD-STYR-001 och SD-KAP-001 finns som beslutsutkast. Portföljer, instrument
 och affärsförslag finns som lokalt testade modeller. Steg 1 har ett syntetiskt
 kontrollprov och en historisk diagnostisk återspelning med låsta kurser.
@@ -180,6 +182,10 @@ kapitalanrop, belåning, avgifter och likviditet vid stress. Jämför också
 bidraget till portföljen med en likvid placering.
 
 ## 7. Byggordning och godkännande
+
+[Paket D:s föreslagna designstopp](KAPITALPAKET_DESIGNSTOPP.md) bryter ned den
+övergripande ordningen nedan i byggsteg med verifieringsfall och beroenden
+mot övriga bolaget.
 
 | Steg | Leverans | Godkänt när |
 |---|---|---|
