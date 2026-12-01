@@ -86,6 +86,8 @@ Detta är en synkron arbetsväg för värdering och mänskligt fastställande.
 och rapporteringsflödet återstår. Teamöversikten visar senast fastställd bas;
 operatörscentralens måttadapter ansluts separat. Motorns ej beräknade fall och
 S-04-märkning följer tjänstens resultat. Tillgångssida och konsolidering saknas.
+Dialogens kassaflödesprognos tar ännu inte med försäkringar som värderas per
+uttagsdel (A8 steg a); antalet visas som en begränsning.
 
 Datautdragets kontrollsumma binder dess historiska garanti-, avkastnings- och
 parameterunderlag. Den befintliga läsprojektionen exponerar utdragets hash,

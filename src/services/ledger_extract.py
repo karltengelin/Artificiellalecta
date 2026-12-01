@@ -11,8 +11,11 @@ rekonstruera S-04 ur premiehistoriken (P1-PENSION-001 §6, PB4). Utdraget har sa
   verifikationen pekar ut; ingen historik bokas om. Månader efter övergången kommer ur journalens
   stängningar (steg 3): månadssummorna ur varje månads gällande version och flödena ur kapitalposterna.
   Avkastningsgrunden är den sist stängda månadens AVK.
-- **Ej beräknat:** försäkringarna som inte fördes över, med S-04:s orsak, och försäkringar vars
-  uttagsdel har startat vid dagen (pensionsdelen värderas när steg 4–7 finns).
+- **Per uttagsdel (A8 steg a, B-059 punkt 1):** en försäkring med en plan som gäller månaden efter dagen,
+  eller med en del i utbetalning eller paus, värderas per del (`services.payout_valuation`): garantidelarna
+  omräknade till planen, golvet och kapitalet per del (`ExtractPolicy.payout_parts`).
+- **Ej beräknat:** försäkringarna som inte fördes över, med S-04:s orsak, försäkringar med en avslutad del
+  och delar i utbetalning eller paus utan gällande plan.
 
 Journalen ger ett utdrag bara för en dag den har ett stängt läge för: det ingående läget per
 2026-10-31 och varje stängd månads slut (steg 3). Andra dagar blockeras.
@@ -38,6 +41,7 @@ from models import (
     ValuationExtractRecord,
 )
 from services import capital_ledger as cl
+from services import payout_valuation as pv
 from services import valuation_bases as vb
 from services.payout_parts import parts_by_policy, summary_state
 from services.valuation_extract import (
@@ -46,6 +50,7 @@ from services.valuation_extract import (
     PAYOUT_REASONS,
     CapitalFlows,
     ExtractError,
+    ExtractPayoutPart,
     ExtractPolicy,
     GuaranteePart,
     MonthTotals,
@@ -150,6 +155,26 @@ def build_ledger_extract(session: Session, valuation_date: date) -> ValuationExt
     flows_after = _flows_after(session, batch.period_end, valuation_date)
     not_transferred = [NotCalculated.model_validate(n) for n in batch.content["not_transferred"]]
 
+    # A8 steg a (B-059 punkt 1): försäkringar med beslutad plan eller del i utbetalning värderas per del
+    part_rows, parts_of_policy = defaultdict(list), defaultdict(set)
+    for row in parts:
+        part_rows[row.payout_part_id].append(row)
+        parts_of_policy[policy_of[row.payout_part_id]].add(row.payout_part_id)
+    for t in found_tracks:
+        parts_of_policy[t.policy_id].add(t.payout_part_id)
+    plans = pv.plans_for(session, [p for own in parts_of_policy.values() for p in own], valuation_date)
+    births = {str(p): birth_date(pnr) for p, pnr in policies}
+    candidates = {}
+    for key, own in parts_of_policy.items():
+        reason = PAYOUT_REASONS.get(summary_state(payout.get(key, [])))
+        born = births.get(key)
+        if reason == "terminated" or born is None:
+            continue
+        planned = any(p in plans for p in own) or any(r.plan_kind == "plan" for r in g_by_policy.get(key, []))
+        if planned:  # utan plan behåller en del i utbetalning S-04:s skäl som förut
+            candidates.update({p: born if born.day == 1 else born.replace(day=2) for p in own})
+    per_part = pv.part_plans(session, valuation_date, candidates, part_rows, found_tracks, plans) if candidates else {}
+
     problems, out, not_calculated = [], [], list(not_transferred)
     for policy_id, pnr in policies:
         key = str(policy_id)
@@ -160,7 +185,9 @@ def build_ledger_extract(session: Session, valuation_date: date) -> ValuationExt
             problems.append(f"{key}: födelsedatum saknas")
             continue
         reason = PAYOUT_REASONS.get(summary_state(payout.get(key, [])))
-        if reason is not None:
+        own = parts_of_policy.get(key, set())
+        by_part = bool(own) and all(p in per_part for p in own)
+        if reason == "terminated" or (reason is not None and not by_part):
             # En försäkring som inte fördes över men senare fått premie på en ej startad del redovisas en gång
             if key not in {n.policy_id for n in not_transferred}:
                 not_calculated.append(NotCalculated(policy_id=key, reason=NOT_CALCULATED[reason]))
@@ -169,19 +196,38 @@ def build_ledger_extract(session: Session, valuation_date: date) -> ValuationExt
         if len(found) != 1 or found[0] not in CALCULATED_STATES:
             problems.append(f"{key}: {'inget läge' if not found else 'motstridiga eller okända lägen'}")
             continue
-        if any(r.plan_kind == "plan" for r in g_by_policy.get(key, [])):
-            not_calculated.append(NotCalculated(policy_id=key, reason=NOT_CALCULATED["payout_plan"]))
+        flows = flows_before.get(key, CapitalFlows(premiums=ZERO, returns=ZERO, fees=ZERO, taxes=ZERO))
+        if key in flows_after:  # avgift och skatt är negativa poster i journalen men positiva flöden i utdraget
+            after = flows_after[key]
+            flows = CapitalFlows(premiums=flows.premiums + after["premium"], returns=flows.returns + after["return"],
+                                 fees=flows.fees - after["fee"], taxes=flows.taxes - after["tax"])
+        if by_part:
+            mine = sorted((per_part[p] for p in own), key=lambda x: x.part_number)
+            views = {v.part_number: v.state for v in payout.get(key, [])}
+            if any(views.get(x.part_number) == "ended" for x in mine):
+                not_calculated.append(NotCalculated(policy_id=key, reason=NOT_CALCULATED["terminated"]))
+                continue
+            if any(views.get(x.part_number) in ("in_payout", "paused") and not x.planned for x in mine):
+                not_calculated.append(NotCalculated(policy_id=key, reason=NOT_CALCULATED["payout_without_plan"]))
+                continue
+            first = aa.first_month_after(valuation_date)
+            guarantee = [GuaranteePart(premium_id=cl.origin_ref(r.source), period_month=r.source.period_month,
+                                       received_month=r.source.received_month, premium=r.source.premium_sek,
+                                       basis=r.source.basis_code, factor=r.factor, guarantee=r.guarantee,
+                                       payout_part=x.part_number) for x in mine for r in x.rows]
+            out.append(ExtractPolicy(
+                policy_id=key, birth_month=f"{born:%Y-%m}", born_on_first=born.day == 1, state=found[0],
+                plan=Plan(kind="payout_parts", start=min(max(x.schedule.first_right, first) for x in mine)),
+                guarantee_parts=guarantee, capital=c_by_policy.get(key, ZERO), flows=flows, source=SOURCE,
+                payout_parts=[ExtractPayoutPart(part_number=x.part_number, planned=x.planned,
+                                                schedule=x.schedule.plain(), floor=x.floor,
+                                                floor_rights=x.floor_rights, capital=x.capital) for x in mine]))
             continue
         model_birth = born if born.day == 1 else born.replace(day=2)
         rows = sorted(g_by_policy.get(key, []), key=lambda r: (r.received_month, cl.origin_ref(r)))
         guarantee = [GuaranteePart(premium_id=cl.origin_ref(r), period_month=r.period_month,
                                    received_month=r.received_month, premium=r.premium_sek, basis=r.basis_code,
                                    factor=r.factor, guarantee=r.guarantee_sek_per_month) for r in rows]
-        flows = flows_before.get(key, CapitalFlows(premiums=ZERO, returns=ZERO, fees=ZERO, taxes=ZERO))
-        if key in flows_after:  # avgift och skatt är negativa poster i journalen men positiva flöden i utdraget
-            after = flows_after[key]
-            flows = CapitalFlows(premiums=flows.premiums + after["premium"], returns=flows.returns + after["return"],
-                                 fees=flows.fees - after["fee"], taxes=flows.taxes - after["tax"])
         out.append(ExtractPolicy(policy_id=key, birth_month=f"{born:%Y-%m}", born_on_first=born.day == 1,
                                  state=found[0], plan=Plan(kind="reference_lifelong",
                                                            start=aa.reference_start(model_birth, valuation_date)),

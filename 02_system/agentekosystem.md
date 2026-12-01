@@ -1,7 +1,7 @@
 # Agentekosystem
 
 > **Typ:** Tvärgående arkitekturramverk (MASTER_CONTEXT §4b, B-024) – inte ett delprojekt utan det sätt alla delprojekt bygger agenter på
-> **Status:** 🟡 Ramverket beslutat (**B-026**), byggs stegvis. AI-lagret som ekosystemet vilar på är byggt (`src/ai/`, se `ai_abstraktion.md`). Harness byggs i Fas 3b: körpolicyn `src/agents/ecosystem.yaml`, skill-registret, dispatchern med resursmandat och agentloopen finns sedan 2026-10-24 (3b-1–3b-6, inklusive körjournalen i `logs/agent_runs/` och fortsättning efter godkännande); skillkatalogen har pod-kolumn (3b-7); röktestet mot riktig modell (3b-8) gick igenom hos båda leverantörerna 2026-10-24. I Fas 3c finns sedan 2026-10-25 teamen compliance och aktuarie, flödesmotorn (`src/agents/flows/`, 3c-2) och parameterändringsflödet `rule_change_parameter` med återanvändbar UI-kod (3c-3). Den tidigare skriptade demomodellen och automatisk webbkoppling har tagits bort enligt B-037; adaptern kräver uttrycklig AI-klient. Delegering mellan team (3c-1) finns sedan 2026-10-27 med första paret compliance → aktuarie (B-039, §6.1). Kvar är körningen mot Lakebase (3c-V) – se byggordningen i §12 och `flaggskeppsflöde.md`.
+> **Status:** 🟡 Ramverket beslutat (**B-026**), byggs stegvis. AI-lagret som ekosystemet vilar på är byggt (`src/ai/`, se `ai_abstraktion.md`). Harness byggs i Fas 3b: körpolicyn `src/agents/ecosystem.yaml`, skill-registret, dispatchern med resursmandat och agentloopen finns sedan 2026-10-24 (3b-1–3b-6, inklusive körjournalen i `logs/agent_runs/` och fortsättning efter godkännande); skillkatalogen har pod-kolumn (3b-7); röktestet mot riktig modell (3b-8) gick igenom hos båda leverantörerna 2026-10-24. I Fas 3c finns sedan 2026-10-25 teamen compliance och aktuarie, flödesmotorn (`src/agents/flows/`, 3c-2) och parameterändringsflödet `rule_change_parameter` med återanvändbar UI-kod (3c-3). *Rättat 2026-12-01:* flödesmotorn och de fasta flödena avvecklades 2026-11-14 (`40c92ee`) och ersattes av bolagsorkestratören i Fråga bolaget ([bolagsorkestrator_pilot.md](bolagsorkestrator_pilot.md), B-049); sparade flöden läses i uppdragsarkivet. Den tidigare skriptade demomodellen och automatisk webbkoppling har tagits bort enligt B-037; adaptern kräver uttrycklig AI-klient. Delegering mellan team (3c-1) finns sedan 2026-10-27 med första paret compliance → aktuarie (B-039, §6.1). Kvar är körningen mot Lakebase (3c-V) – se byggordningen i §12 och `flaggskeppsflöde.md`.
 > **Vidareutvecklar:** B-006, B-007, B-008, B-009, B-011, B-016, B-017
 
 ---
@@ -29,7 +29,7 @@ Ramverket beskriver hur bolagets agenter organiseras, vilka förmågor de får, 
 | **Skill-pod** | Paket av skills med gemensam dataåtkomst och behörighetsklass, monteras på team. Behörighetsenheten (§5). Ordet används inte om team |
 | **Harness** | Allt runt modellen som gör den till en agent: loop, instruktioner, verktyg, kontexthantering och guardrails (*agent = modell + harness*). Hos oss består harness av **en gemensam motor** (kod: agentloop, kontexthantering, verktygskörning, godkännandestopp, journal) som **konfigureras per team** med teamets skill-poddar och guardrails (§4). Kallades "agent-runtime" i B-026. Inte att förväxla med *test harness*/*eval harness* (program som kör tester) |
 | **Guardrails** | Den del av harness-konfigurationen som sätter gränser: monterade poddar, nekade skills, sidoeffektsklasser som kräver godkännande, steg- och kostnadstak (§4.1, §5.3). Verkställs av motorn – aldrig av prompten |
-| **Flöde** | Deterministisk process över flera team med godkännandesteg, körs av flödesmotorn (§6.2) |
+| **Flöde** | Process över flera team med godkännandesteg (§6.2). Den fasta flödesmotorn avvecklades 2026-11-14; tvärgående uppdrag körs av bolagsorkestratören, och domänerna har egna beslutsvägar |
 | **AI-lagret** | `src/ai/` – harness anropar modellerna via lagret, aldrig direkt (B-025) |
 
 Bilden bakom ordet: modellen är hästen och harness är selen och tömmarna – guardrails är den del som bestämmer vart tömmarna får styra. Verktyg som bara når en agent via harness, filtrerade per team, går att vakta – verktyg som ligger fritt gör det inte.
@@ -42,11 +42,11 @@ Bilden bakom ordet: modellen är hästen och harness är selen och tömmarna –
                          Operatör (Karl)
           Cowork · Claude Code · Codex · handläggar-UI (Fas 4)
                │                                   │
-   startar flöden, godkänner steg,         använder skills direkt
+   ger uppdrag,    godkänner steg,         använder skills direkt
    ger ad hoc-uppdrag till team             (MCP-exponerade poddar)
                │                                   │
    ┌───────────▼────────────┐                      │
-   │ Flödesmotor (B-016)    │  deterministiska     │
+   │ Bolagsorkestratör      │  uppdragsbundna      │
    │ t.ex. regelförändring  │  steg + godkännande  │
    └─────┬────────────┬─────┘                      │
          ▼            ▼                            │
@@ -101,9 +101,9 @@ Varje team har en egen orkestrerare – men det är **teamets ledande agent**, i
 
 **Teamets ytterdörr:** andra team, flöden och operatören når ett team via dess ledande agent – aldrig direkt till en specialist. Det ger en ansvarig per team och en tydlig behörighetsgräns. Undantag: eskalering till compliance-agenten är alltid tillåten (B-011).
 
-**Gränssnitten följer teamen (B-036).** Bolagets webbplattform har ett område per team, med operatörscentralen som startsida. I ett teamområde når operatören bara teamets egen agent, till exempel handläggaragenten i handläggningen. Arbete över flera team startas som flöden från centralen eller sker genom delegering (§6.1–6.2, `operatörscentral.md`).
+**Gränssnitten följer teamen (B-036).** Bolagets webbplattform har ett område per team, med operatörscentralen som startsida. I ett teamområde når operatören bara teamets egen agent, till exempel handläggaragenten i handläggningen. Arbete över flera team beställs som uppdrag i centralens Fråga bolaget eller sker genom delegering (§6.1–6.2, `operatörscentral.md`).
 
-**Ingen VD-agent i v1.** Operatören är högsta orkestrerare. Kända tvärgående processer körs av flödesmotorn (§6.2); ad hoc-samarbete sker via delegering mellan ledande agenter (§6.1).
+**Ingen VD-agent i v1.** Operatören är högsta orkestrerare. Tvärgående uppdrag körs av bolagsorkestratören (§6.2); ad hoc-samarbete sker via delegering mellan ledande agenter (§6.1).
 
 **Planerad VD-arbetsyta (2026-10-25):** [operatörscentralen](operatörscentral.md)
 samlar bolagsläge, teamens arbete, agentekonomi och inriktningsbeslut. En gemensam
@@ -312,6 +312,12 @@ Harness startar en barnkörning hos mottagarteamets ledande agent med `parent_ru
 
 ### 6.2 Orkestrerade flöden (B-016)
 
+> **Rättat 2026-12-01:** den fasta flödesmotorn (`src/agents/flows/`, 3c-2) avvecklades 2026-11-14 (`40c92ee`). Tvärgående uppdrag
+> beställs i fritext i Fråga bolaget och körs av bolagsorkestratören ([bolagsorkestrator_pilot.md](bolagsorkestrator_pilot.md), B-049).
+> Människans grindar ligger i bolagsuppdragets beslut och i domänernas egna granskningsoperationer, till
+> exempel `lock_valuation`, `approve_premium_month` och `review_capital_buffer_check` (B-059, tillägg
+> 2026-12-01). Texten nedan beskriver den ursprungliga designen enligt B-016.
+
 Flöden är **deterministisk kod**, inte en LLM som bestämmer ordningen. Ett flöde består av steg: vilket team, vilken indata (mappad från tidigare steg), förväntat utdataschema, och om steget kräver godkännande. Flödets tillstånd **persisteras**, eftersom ett godkännande kan dröja dagar.
 
 Modellen är agent-factorys `Orchestrator`/`WorkflowStep` (steg, villkor, obligatoriska steg) – utökad med persisterat tillstånd, godkännandegrindar och strukturerade svar per steg i stället för fritext.
@@ -420,7 +426,7 @@ Periodbudget öppnas först med en gemensam verifierad reservationsbok.
 | **3** ✅ | AI-lagret (`src/ai/`) med roller, team-nycklar, verktygsgränssnitt, anropslogg, fejkleverantör | Allt nedan |
 | **1f** | Tjänstelagret (`tjänstelager.md`): operationskontrakt, agentåtkomst inkl. *endast handläggare*, godkännandekö, händelselogg, första läs- och skrivoperationerna | Fas 4 och alla agentverktyg |
 | **3b** | Harness v1 (efter Fas 4): `ecosystem.yaml`, skill-register ovanpå tjänstelagret, behörighetsfilter, agentloop, körjournal (JSONL), första poddarna | Fas 5 – handläggaragenten |
-| **3c** | Delegering mellan team, flödesmotor med persisterat tillstånd (Lakebase-tabeller) och regeländringshantering. B-035:s första avgränsade implementation beskrivs i `flaggskeppsflöde.md`; fortsatt bygge följer verksamhetsbehov enligt MASTER_CONTEXT §1 | Återanvändbar samverkan och spårbara verksamhetsflöden |
+| **3c** | Delegering mellan team, flödesmotor med persisterat tillstånd (Lakebase-tabeller) och regeländringshantering. B-035:s första avgränsade implementation beskrivs i `flaggskeppsflöde.md`; fortsatt bygge följer verksamhetsbehov enligt MASTER_CONTEXT §1. Flödesmotorn avvecklades 2026-11-14 och ersattes av bolagsorkestratören (§6.2) | Återanvändbar samverkan och spårbara verksamhetsflöden |
 | Senare | MCP-exponering av poddar, databas-sink för anropsloggen, kostnadsindikatorer | B-017/B-024 fullt ut, BI |
 
 Egen Lakebase-roll för PII-poddar är flyttad från *Senare* till före aktiveringen av första PII-podden (`harness.md` §5.1, `ATT_GORA.md` under 3b-3).
@@ -433,7 +439,7 @@ Egen Lakebase-roll för PII-poddar är flyttad från *Senare* till före aktiver
 - **Lagring av körjournalen** i Lakebase – lokal journal i `logs/agent_runs/` är byggd sedan Fas 3b. Lagringsbeslut och eventuellt tabellschema i `databasschema.md` återstår under Fas 3c, tillsammans med retention, åtkomst och avstämning. Godkännandekön och tjänstelagrets händelselogg finns redan i Lakebase (`tjänstelager.md` §9).
 - **Formatet för agentdefinitioner:** ✅ avgjort 2026-10-12 – samlad `src/agents/ecosystem.yaml` (`harness.md` §3.3), byggd i Fas 3b-1 2026-10-24. MD-filerna är instruktioner och ger inga befogenheter.
 - **Utvärderingsuppsättningar** per agent/skill för att kunna byta modell med belägg.
-- **Ledningsfunktion:** behövs en agent för tvärgående prioritering (VD-roll) – eller förblir operatören och flödesmotorn den rollen?
+- **Ledningsfunktion:** behövs en agent för tvärgående prioritering (VD-roll) – eller förblir operatören och bolagsorkestratören den rollen?
 - **Godkännandegränssnitt:** ✅ löst 2026-10-12 – kön avgörs i handläggar-UI:t (`/godkannanden`, Fas 4, `handläggar-ui.md`) via `ServiceLayer.approve/reject`; det planerade CLI:t byggdes inte (`tjänstelager.md` §6).
 
 ---

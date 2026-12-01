@@ -51,7 +51,8 @@ LIABILITY = "payment_liability"
 ZERO = Decimal("0.00")
 #: Steg 7:s tabell för återförda anspråk (Y5); läses bara när den finns
 REVERSALS = "pension_claim_reversals"
-#: Hur stressgapet i E_min redovisas tills aktuarien räknar det (projekt 6, A8; Karls val W7)
+#: Hur stressgapet i E_min redovisas tills aktuarien granskat en E_min (projekt 6, A8; Karls val W7). Därefter
+#: hänvisar stängningen och bolagskontot till den senast granskade kontrollen (`capital_buffer`, A8 steg b)
 STRESS_GAP = "ej beräknat – E_min räknas av aktuarien i projekt 6 (A8)"
 
 
@@ -280,7 +281,11 @@ def claim_id(part_id, month: date) -> uuid.UUID:
 
 
 def company_view(session: Session, on_month: date) -> dict:
-    """Bolagskontot: insättningar, saldo och ej finansierade anspråk, utan individrader."""
+    """Bolagskontot: insättningar, saldo, ej finansierade anspråk och senaste E_min, utan individrader."""
+    from services import (
+        capital_buffer as buffer,  # A8 steg b; importeras här för att undvika en importcykel
+    )
+
     insertions = [{"batch_id": str(b.id), "amount_sek": b.content["amount_sek"], "decided_on": b.content["decided_on"],
                    "document_ref": b.content["document_ref"], "month": b.content["month"],
                    "emin_reference": b.content.get("emin_reference"), "created_by": b.created_by}
@@ -289,7 +294,8 @@ def company_view(session: Session, on_month: date) -> dict:
     return {"month": on_month.isoformat(), "balance_sek": str(account_balance(session, COMPANY, on_month)),
             "liability_sek": str(account_balance(session, LIABILITY, on_month)), "insertions": insertions,
             "unfunded_claims": len(open_claims), "unfunded_sek": str(sum((r for _, r in open_claims), ZERO)),
-            "stress_gap": STRESS_GAP}
+            "stress_gap": buffer.stress_gap_text(session, on_month),
+            "capital_buffer": buffer.summary(buffer.latest(session)) if buffer.checks_present(session) else None}
 
 
 def claims_view(session: Session, *, month: date | None = None, part_ids=None) -> list[dict]:

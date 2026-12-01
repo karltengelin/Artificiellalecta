@@ -37,6 +37,7 @@
 | `company_missions` | Fråga bolaget: versionerade uppdrag, deluppdrag, granskningar och kvitton | Lokal SQLite-demo. Skapas när bolagsorkestratörens pilot aktiveras. [Pilotens uppdragskontrakt](bolagsorkestrator_pilot.md#uppdragskontrakt-och-gränser) |
 | `valuation_bases` | Antagandebiblioteket: aktuariella grunder och diskonteringskurvor med oföränderligt innehåll (§9j) | 🟡 A4 (B-042): modell, operationer, startgrunder och tester; 🟢 skapad och seedad i Lakebase 2026-10-31 efter backup `backups/20261031T124616Z` och operatörens OK; läsrätt för `agent_aktuarie` satt |
 | `valuation_extracts` / `valuation_runs` / `valuation_results` | Värderingsmotorn: sparade datautdrag S-04, värderingskörningar med FTA, villkorad återbäring och underskott, och resultat per segment (§9k) | 🟡 A6 (B-042): modeller, operationer, migration och tester; verifierade mot isolerad Postgres. 🟢 Skapade tomma i Lakebase 2026-10-31 efter backup `backups/20261031T173353Z` och operatörens OK; läsrätt för `agent_aktuarie` på körningar och resultat |
+| `actuarial_checks` | Aktuariens månadskontroller; först kapitalbufferten E_min (PR-ITP1-028) per stängt månadsslut, med aggregat och granskning G1 (§9m) | 🟡 A8 steg b (B-059): modell, operationer, migration och tester; verifierade mot isolerad Postgres 2026-12-01. Inte införd i Lakebase: migrationen efter mergen, backup, torrkörning och Karls OK; därefter läsrätt för `agent_aktuarie` |
 
 **Kedjan för uppslag:** person → `policies` (personens försäkringar) → `policy_benefits` (förmåner per försäkring) → `premium_transactions` (premier per förmån), med `policy_states` som parallell tidsaxel för premieförloppet och `payout_parts` → `payout_part_states` för pensionsförloppet per uttagsdel (§7b). Uttagsdelen bär journalens garantidelar och kapitalposter (§7c). Alla kopplingar är FK:er så varje fråga "vad hade person X för läge/förmåner/premier vid tidpunkt T" är en join-kedja.
 
@@ -451,8 +452,9 @@ Ett delningsbeslut för en ej startad uttagsdel (PR-ITP1-024).
 Stängningen skapar den nya uttagsdelen med läget `not_started`, kapitalposterna `split` och garantidelarnas nya versioner.
 
 **Läses av:** `preview_payout_plan`, `get_payout_part`, månadsstängningen, premieunderlaget (premiemottagaren) och
-`ledger_premiums` (en ny premie på en del med beslutad plan får G_j direkt på planen). Ledger-utdraget redovisar en
-försäkring med planbaserad garanti som ej beräknad (`payout_plan`) tills A6 kan värdera planer.
+`ledger_premiums` (en ny premie på en del med beslutad plan får G_j direkt på planen). Ledger-utdraget värderar sedan
+A8 steg a (B-059 punkt 1) en försäkring med plan per uttagsdel på den plan som gäller månaden efter dagen
+(`services/payout_valuation.py`); skälet `payout_plan` för *ej beräknat* finns inte längre.
 
 ## 7e. Tabeller: `payout_amounts`, `pension_claims` och `pension_claim_fundings` – Beloppsbeslut, månadsrätt och bolagsstöd
 
@@ -1370,6 +1372,42 @@ torrkörning som standard och backupkrav vid skarp körning. Införd i Lakebase
 tabeller, radantalen i övriga 22 tabeller oförändrade och en andra körning gjorde
 ingenting. Erfarenhetsdata importeras separat, aldrig från fabricerade modellutfall.
 
+## 9m. Tabell: `actuarial_checks` – Aktuariens månadskontroller (A8 steg b, B-059)
+
+Modell: `src/models/actuarial_check.py`. Logik: `src/services/capital_buffer.py` och
+`src/skills/calculation/capital_buffer.py`. Design: [P6-A8-001](../projekt/06_avdelningsfunktioner/A8_BUFFERT_OCH_BOKSLUT_DESIGNSTOPP.md) A8-3–A8-6.
+
+En rad per kontroll, slag och version. Det första slaget är `capital_buffer`, kapitalbufferten E_min enligt
+PR-ITP1-028, räknad på journalens stängda läge per månadsslut t för månad t+1. Raden har bara aggregat:
+totaler och celler per uttagsdelens läge med småcellsskydd, aldrig individrader.
+
+| Kolumn | Typ | Villkor | Innehåll |
+|---|---|---|---|
+| `id` | `UUID` | PK | |
+| `kind` | `VARCHAR(30)` | `capital_buffer` | Kontrollens slag |
+| `period_end` / `version` | `DATE` / `INTEGER` | `UNIQUE (kind, period_end, version)` | Stängt månadsslut och version per period |
+| `status` | `VARCHAR(20)` | `draft`, `reviewed`, `superseded` | Granskad av människa (G1); en senare granskning ersätter |
+| `source_checksum` | `VARCHAR(64)` | NOT NULL | Underlaget: journalens gällande stängning, planerna, garantigrunderna och bolagskontot |
+| `checksum` | `VARCHAR(64)` | `UNIQUE (kind, checksum)` | SHA-256 av `content`; granskningen binder den, och samma resultat ger ingen ny rad |
+| `content` | `JSONB` | NOT NULL | Metod, källor, totaler, celler per läge, kontroller, utfall och vad varje belopp är |
+| `e_min_sek` / `stress_gap_sek` / `liquidity_sek` | `NUMERIC(20,2)` | ≥ 0, E_min ≥ stressgap + likviditet | E_min avrundat uppåt till öre |
+| `company_balance_sek` / `shortfall_sek` | `NUMERIC(20,2)` | brist ≥ 0 | Bolagskontot för t+1 och max(0, E_min − kontot) |
+| `checks_passed` | `BOOLEAN` | NOT NULL | Journalens läge, alla delar med, beslutat M och summan |
+| `case_id` | `UUID` | FK till `cases` | Ärendet `capital_buffer` vid brist |
+| `created_by` / `created_at` | | NOT NULL | |
+| `reviewed_by` / `reviewed_at` / `review_note` | | NOT NULL om inte `draft` | Aktuariens granskning |
+| `supersedes_id` | `UUID` | FK till `actuarial_checks` | Den granskade kontroll som ersattes |
+
+Partiellt unikt index: högst en granskad kontroll per slag och period (`uq_actuarial_checks_one_reviewed`).
+Ärendetypen `capital_buffer` finns i `ck_cases_type` och bland ärendena utan person och arbetsgivare i
+`ck_cases_subject`.
+
+**Skrivs av** `run_capital_buffer_check` (systemsteg efter stängningen och planbesluten; agenter nekas) och
+`review_capital_buffer_check` (`HUMAN_ONLY`, grind G1: underlaget räknas om och måste ge samma kontrollsumma).
+**Läses av** `get_capital_buffer_check` (`AGENT`), bolagskontots vy och månadsstängningen, som hänvisar till den
+senast granskade E_min före månaden i stället för texten "ej beräknat". `agent_aktuarie` får `SELECT` på
+tabellen efter migrationen (`utils/agent_roles.py`).
+
 ## 10. Datakvalitet och valideringar
 
 **På applikationsnivå (Python/SQLAlchemy):**
@@ -1530,6 +1568,8 @@ ingenting. Erfarenhetsdata importeras separat, aldrig från fabricerade modellut
   - **Karin Sjöbergs delning** (`pensioners.py --phase split`, backup `backups/20261129T114627Z`): begäran (i tid; ärendet CASE-000012 stängt) och delningen av AL-000503 del 1 från november med 40 % till del 2, kapital 420 000 + 280 000 kr och G 1 491,85 + 994,57 kr/mån. Delningen genomförs i novembers stängning.
   - `scripts/simulation/paket_b_steg9/verify.py --replaced <körloggen>` gav inga avvikelser efter varje punkt.
   - `paket_b_steg2/verify.py` och `paket_b_steg3/verify.py` jämför med det första läget; efter ersättningen körs steg 3:s kontroll med `--expected none`.
+
+- **A8 steg b – aktuariens kontroller (§9m, B-059):** `scripts/migrations/migrate_actuarial_checks.py` (`utils/migration_actuarial_checks.py`) skapar `actuarial_checks` tom och vidgar `ck_cases_type` och `ck_cases_subject` med `capital_buffer`, i en transaktion. Torrkörning i en skrivskyddad transaktion är standard; `--apply` kräver `--backup`. Kräver paket B steg 1–7. Inga rader ändras och inga agenträttigheter ges; läsrätten för `agent_aktuarie` ges efteråt med `grant_agent_role.py --team aktuarie`. Verifierad mot isolerad Postgres 2026-12-01 (`tests/test_migration_actuarial_checks.py`). **Inte körd i Lakebase:** efter mergen, backup, torrkörning och Karls OK.
 
 ---
 

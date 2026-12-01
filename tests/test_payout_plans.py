@@ -241,7 +241,12 @@ class TestUppskov:
             assert pl.part_state(s, b, NOVEMBER) == "not_started"
             extract = build_ledger_extract(s, NOV_END)
             assert extract.approved, [c for c in extract.checks if not c.passed]
-            assert any(n.reason.startswith("Beslutad uttagsplan") for n in extract.not_calculated)
+            # A8 steg a: värderas per del på planen; raderna är redan räknade på den och behåller sitt G_j
+            [valued] = [p for p in extract.policies if p.payout_parts is not None]
+            assert valued.plan.kind == "payout_parts" and valued.plan.start == date(2032, 11, 1)
+            assert sorted(g.guarantee for g in valued.guarantee_parts) == sorted(
+                g.guarantee_sek_per_month for g in current)
+            assert not any(n.policy_id == valued.policy_id for n in extract.not_calculated)
 
     def test_v3_plan_med_ratt_i_manaden_blockerar(self, at_66):
         without_step5(at_66)  # med steg 5:s tabeller bokas rätten (test_pension_claims)

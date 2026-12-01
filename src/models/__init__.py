@@ -4,6 +4,7 @@ Re-exporterar `Base` samt alla modeller så att t.ex. `Base.metadata.create_all`
 ser samtliga tabeller. Lägg in nya modeller här när de skapas.
 """
 
+from .actuarial_check import ActuarialCheck
 from .actuarial_workspace import (
     ActuarialAnalysis,
     ActuarialConversation,
@@ -54,6 +55,7 @@ from .valuation_run import ValuationExtractRecord, ValuationResult, ValuationRun
 
 __all__ = [
     "ActuarialAnalysis",
+    "ActuarialCheck",
     "ActuarialConversation",
     "ActuarialDataset",
     "ActuarialTurn",
@@ -90,8 +92,8 @@ __all__ = [
     "PayoutRequest",
     "PayoutSplit",
     "PensionClaim",
-    "PensionClaimReversal",
     "PensionClaimFunding",
+    "PensionClaimReversal",
     "Policy",
     "PolicyBenefit",
     "PolicyState",

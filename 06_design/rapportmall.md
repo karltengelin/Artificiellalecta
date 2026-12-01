@@ -151,7 +151,8 @@ ingen tyst reservfont finns. Byte av fontfiler eller renderingsbibliotek kan
 
 ### Markdown-kontrakt för bolagsfrågan
 
-Harness bygger innehållet i `agents/flows/definitions/company_question.py`.
+*Historiskt:* harness byggde innehållet i flödet `company_question`, som avvecklades med flödesmotorn
+2026-11-14. Sparade leveranser läses i uppdragsarkivet.
 Den fasta ordningen är:
 
 1. `# Beståndsöversikt ÅÅÅÅ-MM` – samma titel som `metadata.title`.

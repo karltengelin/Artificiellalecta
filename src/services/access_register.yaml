@@ -93,6 +93,11 @@ operations:
   list_valuation_runs: AGENT           # körningar med status, grund och totaler, inga personuppgifter
   get_valuation_run: AGENT             # en körning som aggregat: segment med småcellsskydd och kontroller
   lock_valuation: HUMAN_ONLY           # fastställer en basvärdering; rättelse blir ny version
+  # Kapitalbufferten E_min (A8 steg b, B-059). Körningen är ett systemsteg efter månadens stängning och
+  # nekar agenter i operationen; granskningen G1 är aktuariens (människa).
+  run_capital_buffer_check: APPROVAL   # E_min per stängt månadsslut, utkast med kontrollsummor och aggregat
+  get_capital_buffer_check: AGENT      # kontrollen som aggregat med småcellsskydd, inga individrader
+  review_capital_buffer_check: HUMAN_ONLY  # aktuariens granskning G1, binder kontrollsumman
   get_operation_events: HUMAN_ONLY     # händelseloggen, personuppgifter (loggas)
 
   # Skrivningar (Fas 1f T3). PR-ITP1 v1.0 är infört (B-031) men gäller först från 2026-11-01;

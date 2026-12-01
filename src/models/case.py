@@ -49,11 +49,13 @@ _JSON = JSON(none_as_null=True).with_variant(JSONB(none_as_null=True), "postgres
 #: death_recovery: återkravsprövning av ett utfört anspråk efter dödsmånaden (PR-ITP1-010, -031, Y5)
 #: inheritance_pool: arvsvinstpoolen står kvar – inga mottagare, ΣE = 0 eller ingen riskgrund (PR-ITP1-011, Y7).
 #: Ärendet gäller kollektivet, inte en person
+#: capital_buffer: bolagskontot understiger aktuariens E_min efter en månads stängning (PR-ITP1-028, A8 steg b,
+#: B-059). Gäller bolaget, inte en person; inga operationer stoppas i v1
 CASE_TYPES = ("salary_report", "salary_file_deviation", "payment_overdue", "payment_unmatched",
               "payout_reconstruction", "payout_request", "payout_review", "company_capital", "payout_hindrance",
-              "tax_status", "death_report", "death_recovery", "inheritance_pool")
+              "tax_status", "death_report", "death_recovery", "inheritance_pool", "capital_buffer")
 #: Ärendetyper som får sakna både försäkrad och arbetsgivare
-SUBJECTLESS_CASE_TYPES = ("payment_unmatched", "company_capital", "inheritance_pool")
+SUBJECTLESS_CASE_TYPES = ("payment_unmatched", "company_capital", "inheritance_pool", "capital_buffer")
 CASE_STATUSES = ("open", "in_progress", "waiting_approval", "waiting_info", "closed")
 CASE_OUTCOMES = ("approved", "rejected", "supplement_requested", "manual_review", "no_action")
 #: system: betrodd bevakning som upptäcker ärendet själv, t.ex. förfallen faktura (B-046)

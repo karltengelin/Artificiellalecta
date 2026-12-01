@@ -37,7 +37,7 @@ huvudbok, ALM och solvens ingår inte. Projekt 5 är pausat.
 | FTA-steg och öresvisning | `services/premium_month_analysis.py` |
 | A6-adapter | `compute_valuation(..., extract=...)`, endast scenario med kontrollerat journalutdrag |
 | Dialoganalys | `perform_actuarial_analysis`: `monthly_fta_change` |
-| Mänsklig grind | `agents/flows/definitions/premium_month_review.py`, befintlig `FlowEngine` |
+| Mänsklig grind | `approve_premium_month` (`HUMAN_ONLY`) i `services/operations/premium_month.py`; flödesdefinitionen `premium_month_review` avvecklades med flödesmotorn 2026-11-14 |
 
 Källpaketet innehåller originalutdraget med hash, frysta grunder och
 produktparametrar med innehåll och kontrollsummor, faktura-/premieunderlag samt
@@ -109,12 +109,11 @@ bidrar undertrycks hela analysens belopp. Den allmänna arbetsbänken får aldri
 individspår. Människan kan använda `get_premium_month(include_sources=true)`
 genom tjänstelagret för granskning av fulla källor och poster.
 
-`premium_month_review_definition()` ansluts till befintlig `FlowEngine`.
-Systemsteget verifierar och visar analysen, grinden binder resultatets hash och
-det sista steget registrerar godkännandet under den människa som fattade det
-varaktiga grindbeslutet. Aktörsidentitet tas aldrig ur modelltext eller indata.
-Definitionen är körbar via motorn; den är inte automatiskt monterad i den
-gemensamma webbens FlowConsole. Ingen ny schemaläggare eller agent införs.
+Den mänskliga granskningen är operationen `approve_premium_month` (`HUMAN_ONLY`). Den binder
+resultatets kontrollsumma (`reviewed_checksum`) och registrerar godkännandet under den människa
+som utför operationen. Aktörsidentitet tas aldrig ur modelltext eller indata. *Rättat 2026-12-01:*
+flödesdefinitionen `premium_month_review` i flödesmotorn avvecklades med motorn 2026-11-14
+(`40c92ee`). Ingen ny schemaläggare eller agent införs.
 
 FTA-steg redovisas som `Q(nytt mellanläge) − Q(föregående mellanläge)`, med
 ROUND_HALF_UP. Differensen mot separat avrundat delta är spårbar metadata, inte
@@ -254,7 +253,7 @@ för de utgående kapitalspåren. Körverktyget skapade inga projekt-5-tabeller.
 `tests/test_premium_month.py` provar frysta källor, beloppsallokering,
 återleverans, historisk rekonstruktion, PR-020:s oberoende kronfacit,
 godkännandekö, atomisk rollback vid loggfel, FTA-steg och separata scenarier,
-småcellsskydd, ändrade underlag och flödesmotorns mänskliga grind.
+småcellsskydd och ändrade underlag. Provet av flödesmotorns grind togs bort med motorn 2026-11-14.
 Postgres-provet omfattar tom/idempotent migration och samtidiga mottagningar
 mot eget schema i `svc_test`, samt verifiering att aktuariens begränsade roll
 saknar direkt läsrätt på de tre nya tabellerna. Det passerade i den samordnade

@@ -86,8 +86,7 @@ Intern rapport kan införas först; rapportmall eller dashboard ersätter inte d
 
 3c-P1 har byggt versionerade produktparametrar och uppslag per premiemånad; det ska inte
 planeras som ett nytt gap. B-035 planerar även flödestillstånd, granskningsgrindar och
-en regeländringsdemo. Första flödet startas stegvis av operatören. Parametrar och flödesmotor
-kan återanvändas, men levererar inte i sig daglig schemaläggning, fakturor, bank eller månadsbokslut.
+en regeländringsdemo. Första flödet startas stegvis av operatören. Parametrarna kan återanvändas (flödesmotorn avvecklades 2026-11-14 och ersattes av bolagsorkestratören), men levererar inte i sig daglig schemaläggning, fakturor, bank eller månadsbokslut.
 Bakgrundskörning/återupptagning är beskrivet som senare arbete.
 
 ## 4. Nya behov för en sammanhängande simulering
@@ -154,7 +153,7 @@ projekt 5 för avkastning/likviditet. Projekt 3 använder sedan samma tjänsteop
 **Samordningsförslag:** tvärgående bygguppdrag som först måste avgränsas; projekt 9
 dokumenterar processerna men blir inte ägare av en separat runtime genom denna text.
 
-- Samla S-01–06. Återanvänd harness och B-035:s flödesmotor där det passar; bygg inte
+- Samla S-01–06. Återanvänd harness och bolagsorkestratören där det passar (B-035:s flödesmotor är avvecklad); bygg inte
   en andra agentloop eller parallella affärsregler i simulatorn.
 - Börja med A och en begränsad, tydligt märkt premiemånad. Utöka med B, portfölj och
   ekonomi när motorerna finns. En deldemo ska ange vilka led som ännu är ersatta av testunderlag.

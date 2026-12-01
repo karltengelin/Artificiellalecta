@@ -271,7 +271,8 @@ def test_plan_och_delning_med_kapital_mot_postgres(chain_on_postgres, chain, clo
         assert moved == Decimal(split["new_capital_sek"])
         extract = build_ledger_extract(s, nov_end)
         assert extract.approved, [c for c in extract.checks if not c.passed]
-        assert any(n.reason.startswith("Beslutad uttagsplan") for n in extract.not_calculated)  # V7
+        # V7, A8 steg a: delen med beslutad plan värderas per del i stället för att märkas ej beräknad
+        assert any(p.plan.kind == "payout_parts" for p in extract.policies)
     again = export_tests.run(db, "close_policy_month", {"month": "2026-11-01",
                                                         "reviewed_checksum": closed["review_checksum"]}).payload
     assert not again["created"]

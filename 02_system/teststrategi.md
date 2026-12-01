@@ -13,7 +13,7 @@ påverkan är okänd. En helkörning behöver inte upprepas på samma redan veri
 
 Verksamhetsindelningen följer det framtida bolaget: försäkring, premier, pension, betalning,
 kapital, ekonomi, risk, regelefterlevnad, kommunikation, insikter, rapportering och simulering. Tekniska grupper följer dagens
-implementation: tjänstelager, AI, agenter, webb, data, design och körverktyg. Flödesmotor och
+implementation: tjänstelager, AI, agenter, webb, data, design och körverktyg. Bolagsorkestratören och
 teamsamverkan har ett eget målområde. Ingen testfil behöver flyttas för denna indelning.
 
 ## En gemensam katalog

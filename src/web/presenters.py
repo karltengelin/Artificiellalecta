@@ -66,7 +66,8 @@ CASE_TYPES = {"salary_report": "Löneunderlag", "salary_file_deviation": "Avvike
               "payout_reconstruction": "Rekonstruktion av uttag", "payout_request": "Begäran om uttag",
               "payout_review": "Pensionsfråga", "company_capital": "Bolagskapital",
               "payout_hindrance": "Utbetalningshinder", "tax_status": "Skattestatus", "death_report": "Dödsfall",
-              "death_recovery": "Återkrav efter dödsfall", "inheritance_pool": "Arvsvinstpool"}
+              "death_recovery": "Återkrav efter dödsfall", "inheritance_pool": "Arvsvinstpool",
+              "capital_buffer": "Kapitalbuffert"}
 CASE_STATUS = {
     "open": "Öppet", "in_progress": "Pågår", "waiting_approval": "Väntar på godkännande",
     "waiting_info": "Väntar på komplettering", "closed": "Stängt",

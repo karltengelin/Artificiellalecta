@@ -497,6 +497,34 @@ systemsteg återanvänder `run_valuation`; `valuation_close` är ännu inte bygg
 - *Blockeras:* ett datum som inte är ett månadsslut, en basvärdering som inte är per kvartalsslut eller saknar gällande grund eller kurva, ett underkänt datautdrag (§5.3), saknad skattesats eller ett s_y under grundens golv, och ändrade grunder. Låset blockeras för scenarier, för körningar som inte är utkast, för underkända kontroller och när utdragets eller grundernas kontrollsummor inte stämmer.
 - *Ogiltig indata:* en basvärdering med uttryckligt angiven grund eller kurva.
 
+### 9.8a Kapitalbufferten E_min (A8 steg b, B-059) – vad som stöds och vad som blockeras
+
+Tre operationer (`services/operations/capital_buffer.py`, logiken i `services/capital_buffer.py`, tabellen i
+databasschema §9m):
+
+- `run_capital_buffer_check` (`write`, `APPROVAL` i registret; agenter nekas i operationen) räknar E_min per ett
+  stängt månadsslut t ur journalen, efter stängningen och månadens planbeslut: Σ max(0, V_stress − C) per
+  uttagsdel plus 12 × ΣM för delar med en rätt i t+1 (PR-ITP1-028). Kontrollen sparas som utkast med
+  kontrollsummor och aggregat. Samma resultat ger ingen ny rad. Ett bolagskonto under E_min öppnar eller fyller
+  på ärendet `capital_buffer` utan person; inga operationer stoppas i v1 (A8-5).
+- `get_capital_buffer_check` (`read`, `AGENT`) visar en kontroll som aggregat med småcellsskydd och
+  granskningssumman. Inga individrader.
+- `review_capital_buffer_check` (`write`, `HUMAN_ONLY`) är aktuariens granskning G1. Underlaget räknas om och
+  måste ge samma kontrollsumma; annars körs kontrollen igen. En senare granskning för samma period ersätter den
+  förra.
+
+Den senast granskade kontrollen före en månad ersätter texten om stressgapet i månadens stängning och i
+bolagskontots vy. Utan tabellen (före migrationen) blockeras operationerna, och stängningen och bolagskontot
+visar stressgapet som förut. Flödesmotorn som P6-A8-001 A8-6 nämner avvecklades 2026-11-14; granskningen är
+domänens egen beslutsväg, som `lock_valuation`.
+
+**Spärras:**
+- *Blockeras:* ett datum som inte är ett månadsslut eller saknar journalens stängda läge, tabellen saknas, en
+  granskning av en kontroll som inte är utkast eller har underkända kontroller.
+- *Konflikt:* fel granskningssumma, eller ett underlag som ändrats sedan kontrollen räknades (journal, planer,
+  grunder eller bolagskonto).
+- *Nekas:* agenter vid körning och granskning, och systemaktören vid granskning.
+
 ### 9.9 Premieunderlag ur löneunderlag (paket A steg 1, B-046) – vad som stöds och vad som blockeras
 
 Beslutat i **B-046** och [P1-PREMIE-001](../projekt/01_ärendehantering/PREMIEFLODE_DESIGNSTOPP.md) §4.3. Kod: `src/services/operations/premium_basis.py`. Ingen schemaändring: kopplingen till löneunderlaget (id, version, källa och källreferens) står i `calculation_basis.salary_report`. Lakebase-steget (steg 8) inför inga kolumner i `premium_transactions`; designstoppets kolumner (§5) utgår, godkänt av Karl 2026-11-08, och premieflödets tabeller och villkor förs in med `migrate_premium_flow.py` ([databasschema §12](databasschema.md#12-migrationer-och-versionering)).
@@ -837,7 +865,7 @@ Beslutat i **B-047** punkt 4 och 6 och [P1-PENSION-001](../projekt/01_ärendehan
   - verifikationen märks `economic_block`;
   - ett ärende `company_capital` öppnas eller fylls på och eskaleras till operatören.
 - Efter en ny insättning finansierar nästa stängning de äldsta ej finansierade anspråken först.
-- Granskningen visar likviditetsdelen 12 × ΣM och markerar stressgapet som ej beräknat.
+- Granskningen visar likviditetsdelen 12 × ΣM. Stressgapet hänvisar till den senast granskade E_min före månaden (§9.8a); utan en granskad kontroll står det som ej beräknat.
 
 **Premier efter start (W9):** en premie på en del som startar eller har startat hålls utanför journalen. Granskningen redovisar den som innehållen, och delen får ett ärende `payout_review` (`premium_after_start`) en gång.
 

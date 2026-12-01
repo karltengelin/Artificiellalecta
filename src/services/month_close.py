@@ -112,6 +112,7 @@ from models import (
     Policy,
     PolicyBenefit,
 )
+from services import capital_buffer as buffer
 from services import capital_ledger as cl
 from services import death_reports as dr
 from services import parameters
@@ -1102,6 +1103,8 @@ def _payouts(session: Session, month: date, previous_end: date, in_force: dict, 
 
     company_case = None
     economic_block = None
+    # A8 steg b: hänvisning till senast granskade E_min före månaden, annars texten som förut (W7)
+    stress_gap = buffer.stress_gap_text(session, month) if booking else None
     if booking and total_unfunded > 0:
         economic_block = {"unfunded_sek": str(total_unfunded),
                           "claims": open_claims,
@@ -1112,7 +1115,7 @@ def _payouts(session: Session, month: date, previous_end: date, in_force: dict, 
         company_case = {"case_id": open_case.id if open_case is not None else None,
                         "details": {"reason": "insufficient_company_capital", "month": month.isoformat(),
                                     "unfunded_sek": str(total_unfunded), "company_balance_sek": str(company),
-                                    "liquidity_12m_sek": str(liquidity), "stress_gap": pc.STRESS_GAP,
+                                    "liquidity_12m_sek": str(liquidity), "stress_gap": stress_gap,
                                     "text": economic_block["text"]}}
     section = {
         "amounts": new_amounts, "claims": claims,
@@ -1120,7 +1123,7 @@ def _payouts(session: Session, month: date, previous_end: date, in_force: dict, 
         "company": ({"opening_sek": str(company_open), "inserted_sek": str(inserted), "support_sek": str(support),
                      "fundings_sek": str(funded_later), "closing_sek": str(company),
                      "registered": pc.capital_registered(session), "liquidity_12m_sek": str(liquidity),
-                     "stress_gap": pc.STRESS_GAP} if booking else None),
+                     "stress_gap": stress_gap} if booking else None),
         "liability": ({"opening_sek": str(liability_open), "closing_sek": str(liability_close)} if booking else None),
         "economic_block": economic_block,
     }

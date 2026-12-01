@@ -78,7 +78,7 @@ ekonomiska motorer finns; saknade mått visas som **ej beräknat**.
 | OC-4: Ledningsunderlag | Prioriterade, sammanfattade frågor med alternativ, konsekvenser, ägare och beslutsspår. Rutinärenden stannar i specialistvyer. Eskaleringsvillkor granskas före aktivering | OC-1/2; definierade domängränser och rapportkontrakt |
 | OC-5: Modellpolicy och budget | Autentiserad Karl kan förhandsgranska och aktivera versionssatt policy för nya körningar: globalt val, rollmappning, teamundantag, reservpolicy och körbudget. Granskning visar berörda team och faktisk effekt | OC-0, AI-lagret och 3b-9; inga styrskrivningar före autentisering och ändringslogg |
 | OC-6: Ekonomisk fördjupning och acceptans | Konsolidering, FTA, kapital och likviditet ansluts när respektive modell är verifierad; period- och grundversioner går att följa. Sammanhängande VD-scenario godkänt | Projekt 2, 5 och 6; definierad konsoliderings-/fördelningsmodell |
-| OC-7: Flöden och produktparametrar | Bolagsflöden startas och följs här, först regeländringsflödet `rule_change_parameter` (B-035): starta, kör nästa steg, grindbeslut, manuella steg, avstämning, utkast och körjournal. Produktparametrarnas versioner visas här. Förslag i godkännandekön som gäller bolagsbeslut visas också här; kön ägs fortfarande av tjänstelagret. Åtgärderna använder samma operatörsidentitet och formulärskydd som handläggar-UI:t (B-017) och behöver inte vänta på styrvägens autentisering i OC-5. `/floden` och `/parametrar` i handläggar-UI:t tas bort eller blir länkar när de fungerar här | Flödesadaptern `agents.flows.console.FlowConsole` (3c-3); plattformen i OC-8 |
+| OC-7: Flöden och produktparametrar | Bolagsflöden startas och följs här, först regeländringsflödet `rule_change_parameter` (B-035): starta, kör nästa steg, grindbeslut, manuella steg, avstämning, utkast och körjournal. Produktparametrarnas versioner visas här. Förslag i godkännandekön som gäller bolagsbeslut visas också här; kön ägs fortfarande av tjänstelagret. Åtgärderna använder samma operatörsidentitet och formulärskydd som handläggar-UI:t (B-017) och behöver inte vänta på styrvägens autentisering i OC-5. `/floden` och `/parametrar` i handläggar-UI:t tas bort eller blir länkar när de fungerar här. *Rättat 2026-12-01:* flödena, `/floden` och `FlowConsole` avvecklades 2026-11-14 (`40c92ee`); regeländringar beställs i Fråga bolaget. Kvar av OC-7 är `/parametrar` | Plattformen i OC-8 |
 | OC-8: Plattform och teamområden | En gemensam webbplattform med operatörscentralen som startsida och ett område per team. Handläggar-UI:t blir försäkringsteamets område; om dagens adresser behålls eller samlas under ett prefix avgörs här. Compliance och aktuarie får egna områden med teamets uppdrag, körningar, utkast och resultat. Ett område exponerar bara teamets egen agent, och ett test vaktar gränsen. Centralen länkar till varje område och visar dess läge | Befintlig FastAPI/Jinja2/HTMX-grund; teamprofilerna i `ecosystem.yaml`; OC-1 för navet |
 
 **Första byggleveransen enligt B-038, nu lokalt byggd:** OC-1 och en smal OC-2:
@@ -141,8 +141,8 @@ den första rapportkedjan ska kunna godtas. Inga dokument skickas eller publicer
 
 Startvillkoren konkretiseras i samma bygguppdrag innan kod påbörjas. De öppnar
 inte ett allmänt SQL-, fil- eller nätverksmandat. Förslaget till val och gränssnitt finns i
-[designstoppet för fråge-/rapportkedjan](../../02_system/fragekedja_beslutsforslag.md) (2026-10-27). Befintlig FlowConsole-väg
-för domänåtgärder behöver fortsatt inte vänta på OC-5:s styrfunktioner.
+[designstoppet för fråge-/rapportkedjan](../../02_system/fragekedja_beslutsforslag.md) (2026-10-27). Domänåtgärder via
+bolagsuppdragen behöver fortsatt inte vänta på OC-5:s styrfunktioner (FlowConsole avvecklades 2026-11-14).
 
 ### Acceptansvillkor för den kommande implementationen
 
@@ -167,7 +167,9 @@ Premie-/betalningskedjan och FTA förbereds som kommande verksamhetsuppdrag i
 projekt 1/4/6 med projekt 5 och 2 vid respektive gränssnitt. Denna plan
 startar inte flera parallella implementationer.
 
-**Flöden har tillfälligt hem i handläggar-UI:t.** Regeländringsflödet byggdes i
+**Flöden har tillfälligt hem i handläggar-UI:t.** *Rättat 2026-12-01:* flödesmotorn, `/floden` och
+`FlowConsole` avvecklades 2026-11-14 (`40c92ee`); stycket är historik, och kvar att flytta är `/parametrar`.
+Regeländringsflödet byggdes i
 3c-3 som `/floden` i handläggar-UI:t, eftersom det var det enda gränssnittet med
 lokal server, formulärskydd och godkännandekön. En regeländring är ett beslut på
 bolagsnivå och inte handläggning av enskilda försäkrade, och flödet kör compliance

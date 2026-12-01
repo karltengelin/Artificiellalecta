@@ -46,8 +46,8 @@ agenter hör hemma i centralen respektive i teamens egna områden.
   och rör aldrig modeller eller sessioner. Det gäller även läsningar, eftersom läsningar av
   personuppgifter loggas. Testet `test_webbkoden_ror_varken_modeller_eller_sessioner` vaktar gränsen.
   Behövs en lista eller en sökning byggs den som läsoperation med en rad i `access_register.yaml`.
-  Flödena (`/floden`) hör till harness och inte till tjänstelagret. De nås genom adaptern
-  `agents.flows.console.FlowConsole`, som följer samma gräns.
+  Flödena (`/floden`) och adaptern `FlowConsole` avvecklades 2026-11-14 (`40c92ee`); sparade flöden läses
+  i centralens uppdragsarkiv.
   [Utvecklingsytan i demo](../projekt/11_utveckling_och_andringshantering/PROJEKTPLAN.md#prova-u3-i-demo)
   nås från centralen. Den använder `services.change_requests.ChangeRequests` och
   kräver verifierad operatör för board, registrering, detalj och manuella ändringar
@@ -305,52 +305,16 @@ Kod i `src/web/routes/pensions.py` och `src/services/pension_desk.py`, tester i 
 - **Simulerad affärsdag** (`--affarsdag`, `--demo-fil`, `--behall-schema`, bara DEMO): sätter dagen för varje
   förfrågan och visar en gul banderoll. Används av webbkontrollen i `scripts/simulation/paket_b_steg8/` (Z13).
 
-**Flöden (Fas 3c, 3c-3, B-035; avgränsat enligt B-037).** Flödet `rule_change_parameter` från regeländring till verifierad
-produktparameter ([flaggskeppsflöde.md](flaggskeppsflöde.md) §6–7). Sidorna och adaptern finns som
-återanvändbar kod. De ansluts inte automatiskt i någon datakälla, och menyvalet
-visas bara med en uttryckligen ansluten `FlowConsole`. Direktåtkomst utan
-anslutning visar att förmågan ännu inte är tillgänglig. Tabellen nedan beskriver
-sidorna när en konsol är ansluten, vilket regressionstesterna gör uttryckligen.
+**Flöden (Fas 3c, 3c-3, B-035) – avvecklade 2026-11-14.** Sidorna `/floden`, adaptern `FlowConsole` och
+flödesmotorn i `src/agents/flows/` togs bort i `40c92ee` och ersattes av bolagsorkestratören i
+centralens Fråga bolaget ([bolagsorkestrator_pilot.md](bolagsorkestrator_pilot.md), B-049). En
+regeländring beställs där, och aktiveringen avgörs fortfarande i `/godkannanden`. Sparade flöden,
+även avbrutna, läses i `/central/uppdragsarkiv`; äldre länkar med FLOW-id öppnar samma arkiv.
+Beskrivningen av 3c-3 finns kvar som historik i [flaggskeppsflöde.md](flaggskeppsflöde.md).
 
-> **Tillfälligt hem.** Flöden och produktparametrar är beslut på bolagsnivå, inte handläggning av enskilda
-> försäkrade, och flödet kör compliance och aktuarie, som inte hör till det här området. De ligger här för att
-> handläggar-UI:t var det enda gränssnittet när 3c-3 byggdes. De flyttar till operatörscentralen i OC-7
-> ([projekt 10](../projekt/10_operatörscentral/PROJEKTPLAN.md),
-> [operatörscentral.md](operatörscentral.md) §2). Bygg därför inte ut `/floden` och `/parametrar` här, utöver
-> rättningar. Det som ska kunna återanvändas läggs i `src/agents/flows/` och i adaptern `FlowConsole`.
-
-| Adress | Innehåll | Motorn |
-|---|---|---|
-| `/floden` | Flödena med status och aktuellt steg, och *Starta flöde* med en källa ur regelverksgatewayen | `list`, `start` |
-| `/floden/{id}` | Stegen med status, resultat, kostnad, körning och tider, grindbesluten med bunden hash, och åtgärden flödet väntar på | `get` |
-| `/floden/{id}/kor` (POST) | *Kör nästa steg*: agent- eller systemsteget, synkront och ett åt gången (val F). När flödet väntar på kön prövas om förslaget är avgjort | `run_next` |
-| `/floden/{id}/grind` (POST) | *Godkänn* (anteckning valfri) eller *Avslå* (skäl krävs). Grind 2 bär regelns version, giltighet och valfritt B-nummer | `decide_gate` |
-| `/floden/{id}/klart` (POST) | *Markera klart* med commit-referensen för regeltexten | `complete_manual` |
-| `/floden/{id}/avstam` och `/avbryt` (POST) | Avstämning av ett avbrutet steg (kör om eller avsluta) och avbrott av flödet, med anteckning | `resolve_reconciliation`, `cancel` |
-| `/floden/{id}/steg/{steg}/utkast/{namn}` | Ett utkast som steget skrivit, som Markdown-text | – |
-| `/floden/{id}/steg/{steg}/journal` | Agentstegets körjournal ur `logs/agent_runs/` | – |
-
-- **Adapter i stället för modeller.** Webben anropar `agents.flows.console.FlowConsole`, som håller motorn,
-  definitionerna och agenternas körmiljö. Webbkoden importerar varken `models` eller `services.operations`.
-  Förslaget i kön läses med `list_approval_requests`.
-- **Låsning.** Varje formulär bär flödets version, och grindformulären bär också hashen av underlaget som visades
-  (`seen_hash`). Har flödet eller underlaget ändrats sedan sidan visades blir det en konflikt (409), och ingenting
-  ändras.
-- **Omstart.** När UI:t startar blir steg som stod som pågående `reconciliation_required` (`mark_interrupted`).
-  Handläggaren avgör dem på sidan efter att ha kontrollerat körjournalen och kön.
-- **Grinden ersätter inte kön.** Aktiveringen lägger ett förslag från `compliance_agent` i `/godkannanden`, och
-  flödet går vidare först när förslaget är avgjort där.
-- **Ingen skriptad agentväg.** Den tidigare demomodellen och den automatiska kopplingen
-  till `/floden` är borttagna på operatörens uppdrag (B-037). Databasvalet ändrar inte
-  regelkatalogens giltighetsdatum för flödets skull. `FlowConsole.build` kräver en
-  uttrycklig AI-klient och använder de tjänstelager den får. Teamroller och flödestabeller
-  finns i Lakebase sedan 2026-10-26 och flödet är röktestat med riktiga modeller (3c-V);
-  någon verksamhetskoppling i UI:t görs inte här (OC-7). FakeProvider används bara som
-  uttryckligt testunderlag i regressionstesterna för flödet.
-- **Verifiering.** Definition v2 jämför lagrade parameterversioner före och efter
-  giltighetsdagen med det godkända beslutet. Den skapar ingen syntetisk person eller
-  demonstrationspremie och säger inget om övriga verksamhetsmotorers färdigställande.
-  Äldre flödesdefinitioner får inte köras vidare som v2; historiken behålls för avstämning.
+> **Tillfälligt hem för produktparametrarna.** `/parametrar` är beslut på bolagsnivå och flyttar till
+> operatörscentralen i OC-7 ([projekt 10](../projekt/10_operatörscentral/PROJEKTPLAN.md)). Bygg därför
+> inte ut sidan här, utöver rättningar.
 
 Antalet väntande förslag visas i menyn. Det hämtas med `count_approval_requests`, som inte läser
 personuppgifter och därför inte loggas. Ett godkännande som krockar med dagens läge, till exempel för
