@@ -491,3 +491,5 @@ pre.draft { white-space: pre-wrap; background: var(--color-background); border-r
   .capital-heading { flex-wrap: wrap; }
   .capital-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 }
+
+.capital-form .paper-checkbox input { width: auto; }

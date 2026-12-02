@@ -41,6 +41,7 @@ from web.routes import (
     actuary_valuations,
     auth,
     capital,
+    capital_orders,
     case_workspace,
     cases,
     changes,
@@ -138,6 +139,7 @@ def create_app(
     app.include_router(company_missions.router)
     app.include_router(development.router)
     app.include_router(capital.router)
+    app.include_router(capital_orders.router)
     app.include_router(actuary.router)
     app.include_router(actuarial_dialogue.router)
     app.include_router(actuary_valuations.router)

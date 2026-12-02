@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
+from typing import Literal
 
 from models import Portfolio, PortfolioHolding, Trade
 from services.errors import InvalidInputError
@@ -65,6 +66,13 @@ class PortfolioValue:
     market_values_sek: dict[str, Decimal]
     nav_sek: Decimal
     weights: dict[str, Decimal]
+
+
+@dataclass(frozen=True)
+class OrderIntent:
+    instrument: str
+    side: Literal["buy", "sell"]
+    quantity: Decimal
 
 
 @dataclass(frozen=True)
@@ -198,18 +206,46 @@ def propose_rebalance(
             quantity = abs(delta).quantize(UNIT, rounding=ROUND_DOWN)
             if not quantity:
                 continue
-            buy = delta > 0
-            limit = _money(quote.price_sek * (1 + PRICE_TOLERANCE if buy else 1 - PRICE_TOLERANCE))
-            gross = _money(quantity * limit)
-            cost = _fee(gross)
-            orders.append(OrderTerms(
-                holding.instrument_key, "buy" if buy else "sell", quantity, limit,
-                cost if buy else _fee(_money(quantity * quote.price_sek * (1 + PRICE_TOLERANCE))),
-                gross + cost if buy else None, None if buy else gross - cost, quote,
-            ))
+            orders.append(_terms(OrderIntent(holding.instrument_key, "buy" if delta > 0 else "sell", quantity), quote))
+    return _proposal(portfolio, before, tuple(orders), at)
+
+
+def propose_orders(
+    portfolio: Portfolio, prices: Mapping[str, ClosingPrice], at: datetime, intents: tuple[OrderIntent, ...], *,
+    price_date: date | None = None,
+) -> Rebalance:
+    before = value_portfolio(portfolio, prices, at, price_date=price_date)
+    instruments = {holding.instrument_key for holding in portfolio.holdings}
+    if not intents or len({order.instrument for order in intents}) != len(intents):
+        raise InvalidInputError("Ange en order per valt instrument.")
+    orders = []
+    for intent in sorted(intents, key=lambda order: order.instrument):
+        if (
+            intent.instrument not in instruments or intent.side not in {"buy", "sell"}
+            or not intent.quantity.is_finite() or not 0 < intent.quantity <= Decimal("1000000")
+            or intent.quantity.quantize(UNIT) != intent.quantity
+        ):
+            raise InvalidInputError("Ordern kräver ett portföljinstrument och en giltig andelskvantitet.")
+        orders.append(_terms(intent, prices[intent.instrument]))
+    return _proposal(portfolio, before, tuple(orders), at)
+
+
+def _terms(intent: OrderIntent, quote: ClosingPrice) -> OrderTerms:
+    buy = intent.side == "buy"
+    limit = _money(quote.price_sek * (1 + PRICE_TOLERANCE if buy else 1 - PRICE_TOLERANCE))
+    gross = _money(intent.quantity * limit)
+    cost = _fee(gross)
+    return OrderTerms(
+        intent.instrument, intent.side, intent.quantity, limit,
+        cost if buy else _fee(_money(intent.quantity * quote.price_sek * (1 + PRICE_TOLERANCE))),
+        gross + cost if buy else None, None if buy else gross - cost, quote,
+    )
+
+
+def _proposal(portfolio: Portfolio, before: PortfolioValue, order_group: tuple[OrderTerms, ...], at: datetime) -> Rebalance:
+    holdings = sorted(portfolio.holdings, key=lambda row: row.instrument_key)
     execution_date = next_bank_day(at.date() + timedelta(days=1))
     valid_until = datetime.combine(execution_date, time(23, 59), tzinfo=at.tzinfo)
-    order_group = tuple(orders)
     checksum = canonical_hash({
         "scenario": portfolio.scenario_code,
         "guideline": portfolio.guideline_hash,
@@ -240,14 +276,24 @@ def _market_data_basis(portfolio: Portfolio) -> dict[str, str]:
     return {"market_data_sha256": checksum} if checksum is not None else {}
 
 
-def _check_limits(weights: dict[str, Decimal]) -> None:
-    checked = weights | {"equity": weights["global_equity"] + weights["swedish_equity"]}
-    for bucket, (minimum, maximum) in LIMITS.items():
-        if not minimum <= checked[bucket] <= maximum:
+def allocation_violations(weights: Mapping[str, Decimal]) -> dict[str, Decimal]:
+    checked = dict(weights) | {"equity": weights["global_equity"] + weights["swedish_equity"]}
+    return {bucket: max(minimum - checked[bucket], checked[bucket] - maximum, ZERO)
+            for bucket, (minimum, maximum) in LIMITS.items()}
+
+
+def _check_limits(weights: dict[str, Decimal], previous: dict[str, Decimal] | None = None) -> None:
+    violations = allocation_violations(weights)
+    if previous is not None:
+        before = allocation_violations(previous)
+        if all(violations[key] <= before[key] for key in violations) and violations != before:
+            return
+    for bucket, excess in violations.items():
+        if excess:
             raise InvalidInputError(f"Affären bryter mot allokeringslimiten för {bucket}.")
 
 
-def _settlement_date(portfolio: Portfolio, execution_date: date) -> date:
+def settlement_date(portfolio: Portfolio, execution_date: date) -> date:
     if portfolio.settlement_model == "instant_simulated":
         return execution_date
     lag = portfolio.scenario_basis.get("settlement_days")
@@ -270,6 +316,8 @@ def execute_rebalance(
     operator: str,
     decision_price_date: date | None = None,
     execution_priced_at: datetime | None = None,
+    intents: tuple[OrderIntent, ...] | None = None,
+    allow_reducing_breach: bool = False,
 ) -> tuple[Trade, ...]:
     """Boka gruppen först efter att alla villkor, kassakrav och limiter prövats."""
     holdings = {h.instrument_key: h for h in sorted(portfolio.holdings, key=lambda row: row.instrument_key)}
@@ -287,7 +335,10 @@ def execute_rebalance(
         ):
             raise InvalidInputError("Ordergruppen har redan bokats med ett annat beslutsunderlag.")
         return existing
-    proposal = propose_rebalance(portfolio, decision_prices, decision_at, price_date=decision_price_date)
+    proposal = (
+        propose_rebalance(portfolio, decision_prices, decision_at, price_date=decision_price_date)
+        if intents is None else propose_orders(portfolio, decision_prices, decision_at, intents, price_date=decision_price_date)
+    )
     if proposal.checksum != approved_checksum or not operator.strip():
         raise InvalidInputError("Godkännandet måste avse det exakta förslaget och ha en operatör.")
     if not (
@@ -298,7 +349,7 @@ def execute_rebalance(
     if not proposal.orders:
         return ()
 
-    settlement = _settlement_date(portfolio, execution_at.date())
+    settlement = settlement_date(portfolio, execution_at.date())
     if execution_priced_at is not None and (
         execution_priced_at < execution_at or execution_priced_at.date() > settlement
     ):
@@ -358,7 +409,8 @@ def execute_rebalance(
             },
         )))
     nav = sum(values.values(), net_cash)
-    _check_limits(_weights(portfolio.holdings, values, net_cash, nav))
+    _check_limits(_weights(portfolio.holdings, values, net_cash, nav),
+                  before.weights if allow_reducing_breach else None)
     if before.free_cash_sek - max_cash < LIMITS["cash"][0] * nav:
         raise InvalidInputError("Fri kassa efter köpreservationerna understiger kassagolvet.")
     for holding, trade in trades:
