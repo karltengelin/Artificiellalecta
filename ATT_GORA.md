@@ -60,8 +60,8 @@ bekräftade 2026-11-29 att ingen mer bankfil kommer för november.* Detaljer i
   `paket_b_steg3/verify.py --expected none` gav 13 av 17. De fyra avvikelserna är kända: kontrollen skrevs före steg 4–9
   och räknar delningens två garantiversioner som premier och ärendena och den nya uttagsdelen som oväntade rader.
   Kapitalsummorna stämmer.
-- [ ] **Steg 3:s `verify.py`** bör känna igen delningar och pensionsärenden, så att de fyra kända avvikelserna
-  försvinner före decembers stängning (litet eget steg, efter Karls OK).
+- [x] **Steg 3:s `verify.py`** *rättad 2026-12-06:* den räknar bara nya garantidelar som premier, räknar
+  garantiversionerna i radantalet och godtar pensionsdelens rader ur stängningen. Mot Lakebase 16 av 16 utan `--backup`.
 - [x] **AVK för december** *beslutad 2026-11-29* (tillägg till B-057): AVK-SIM-2026-03 med syntetisk +0,20 %, samma som november. Antas med `paket_b_steg9/adopt_avk_december.py --rate 0.002` tidigast 2027-01-01, efter backup och Karls OK (steg 9 punkt 8).
 
 Körordning och väntade värden: [rapporten](scripts/simulation/paket_b_steg3/RAPPORT.md).
