@@ -19,13 +19,13 @@
       <p>Ansvarig · {{ item.assignee_id or 'Ingen tilldelad' }}{% if item.agent_run_id %} (agent){% endif %}</p>
       {% if item.agent_run_id %}
       <form method="post" action="{{ base }}/{{ item.id }}/ta-over" class="form" hx-boost="false">
-        <input type="hidden" name="csrf_token" value="{{ operator_csrf }}">
+        <input type="hidden" name="csrf_token" value="{{ area_csrf }}">
         <input type="hidden" name="run_id" value="{{ item.agent_run_id }}">
         <div class="form__actions"><button type="submit">Ta över ärendet</button></div>
       </form>
       {% elif moves and not release.pending %}
       <form method="post" action="{{ base }}/{{ item.id }}/status" class="form" hx-boost="false">
-        <input type="hidden" name="csrf_token" value="{{ operator_csrf }}">
+        <input type="hidden" name="csrf_token" value="{{ area_csrf }}">
         <input type="hidden" name="previous" value="{{ item.status }}">
         <div class="field">
           <label for="request-status">Flytta till</label>
@@ -38,7 +38,7 @@
       </form>
       {% if 'waiting_review' in moves %}
       <form method="post" action="{{ base }}/{{ item.id }}/status" class="form" hx-boost="false">
-        <input type="hidden" name="csrf_token" value="{{ operator_csrf }}">
+        <input type="hidden" name="csrf_token" value="{{ area_csrf }}">
         <input type="hidden" name="previous" value="{{ item.status }}">
         <input type="hidden" name="status" value="waiting_review">
         <div class="field">
@@ -62,7 +62,7 @@
       <p class="muted">Ingen GitHub-länk sparad.</p>
       {% endif %}
       <form method="post" action="{{ base }}/{{ item.id }}/github" class="form" hx-boost="false">
-        <input type="hidden" name="csrf_token" value="{{ operator_csrf }}">
+        <input type="hidden" name="csrf_token" value="{{ area_csrf }}">
         <input type="hidden" name="previous" value="{{ item.github_url or '' }}">
         <div class="field">
           <label for="github-url">GitHub-länk</label>
@@ -117,7 +117,7 @@
   </dl>
   {% endif %}
   {% if item.status in ('waiting_review', 'merged', 'deployed', 'verified') %}
-  {% include "partials/development_release.html" %}
+  {% if may_decide('release_change_request') %}{% include "partials/development_release.html" %}{% else %}<p class="muted">Operatören godkänner, mergar och inför ändringen.</p>{% endif %}
   {% endif %}
   <h2>Ärendehistorik</h2>
   {% if item.history %}

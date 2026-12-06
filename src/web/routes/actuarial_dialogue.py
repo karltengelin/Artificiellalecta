@@ -6,9 +6,8 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
 from starlette.concurrency import run_in_threadpool
 
-from services import Actor
 from services.errors import ServiceError
-from web.operator_auth import current_session, operator_action
+from web.operator_auth import area_action, area_actor, current_session
 from web.operator_forms import HEADERS
 from web.routes.actuary import page
 from web.routes.auth import auth_form
@@ -29,16 +28,14 @@ def workspace(request):
 
 
 def reader(request):
-    session = current_session(request)
-    if session is None or not session.operator_id:
-        raise HTTPException(403, "Logga in som operatör för att läsa dialogen")
-    return Actor.human(session.operator_id)
+    """Samtalen läses med den inloggade rollens identitet, om rollen har aktuariens yta (B-062)."""
+    return area_actor(request)
 
 
 @router.get(ROOT)
 def listing(request: Request):
     session = current_session(request)
-    items = workspace(request).listing(reader(request)) if session and session.operator_id else []
+    items = workspace(request).listing(reader(request)) if session and session.user_id else []
     return page(request, "actuarial_dialogue.html", {"conversations": items, "dialogue": None,
         "conversation_id": uuid4().hex, "submission_key": uuid4().hex})
 
@@ -53,7 +50,7 @@ def detail(request: Request, ident: str):
 @router.post(ROOT + "/{ident}")
 async def submit(request: Request, ident: str, background: BackgroundTasks):
     form = await auth_form(request, {"csrf_token", "message", "submission_key"})
-    actor = operator_action(request, form)
+    actor = area_action(request, form)
     try:
         turn_id = await run_in_threadpool(workspace(request).submit, ident, form.get("message", ""),
             actor=actor, key=form.get("submission_key", ""))
@@ -66,7 +63,7 @@ async def submit(request: Request, ident: str, background: BackgroundTasks):
 @router.post(ROOT + "/{ident}/avbryt/{turn_id}")
 async def interrupt(request: Request, ident: str, turn_id: str):
     form = await auth_form(request, {"csrf_token"})
-    actor = operator_action(request, form)
+    actor = area_action(request, form)
     await run_in_threadpool(workspace(request).interrupt, ident, turn_id, actor)
     return RedirectResponse(f"{ROOT}/{ident}", status_code=303, headers=HEADERS)
 

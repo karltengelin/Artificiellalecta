@@ -9,12 +9,12 @@
 {% if group.rows %}<dl class="actuary-facts">{% for label, value in group.rows %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
 {% else %}<div class="table-scroll"><table><thead><tr>{% for col in group.columns %}<th>{{ col }}</th>{% endfor %}</tr></thead><tbody>{% for cells in group.cells %}<tr>{% for value in cells %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>{% endif %}</section>{% endfor %}
 {% if basis.status == 'proposed' %}<section class="panel"><h2>Beslut om förslaget</h2><p>Beslutet gäller innehållet och kontrollsumman som visas ovan. Historiskt innehåll ändras inte.</p>
-{% if operator_user %}<form method="post" action="/team/aktuarie/antaganden/{{ basis.code }}/anta" hx-boost="false" class="actuary-form">
-<input type="hidden" name="csrf_token" value="{{ operator_csrf }}"><input type="hidden" name="request_token" value="{{ request_token }}"><input type="hidden" name="checksum" value="{{ basis.checksum }}">
+{% if may_decide('adopt_valuation_basis') %}<form method="post" action="/team/aktuarie/antaganden/{{ basis.code }}/anta" hx-boost="false" class="actuary-form">
+<input type="hidden" name="csrf_token" value="{{ area_csrf }}"><input type="hidden" name="request_token" value="{{ request_token }}"><input type="hidden" name="checksum" value="{{ basis.checksum }}">
 <label for="basis-date">Första giltighetsdag</label><input id="basis-date" type="date" name="valid_from">
 <label for="basis-ref">Beslutsreferens (obligatorisk vid antagande)</label><input id="basis-ref" name="decision_ref" maxlength="100">
 <label for="basis-note">Anteckning (obligatorisk vid avslag)</label><textarea id="basis-note" name="note" maxlength="1000" rows="3"></textarea>
 <p class="small muted">En garantigrund kan tidigast gälla nästa månadsförsta. Tjänsten kontrollerar giltighetsdag och beslut.</p>
 <button type="submit">Anta grunden</button><button type="submit" class="secondary" formaction="/team/aktuarie/antaganden/{{ basis.code }}/avsla">Avslå förslaget</button>
-</form>{% else %}<p><a href="/logga-in" hx-boost="false">Logga in som operatör</a> för att anta eller avslå förslaget.</p>{% endif %}</section>{% endif %}
+</form>{% elif web_user %}<p class="muted">Operatören antar eller avslår förslaget.</p>{% else %}<p><a href="/logga-in" hx-boost="false">Logga in som operatör</a> för att anta eller avslå förslaget.</p>{% endif %}</section>{% endif %}
 {% endblock %}

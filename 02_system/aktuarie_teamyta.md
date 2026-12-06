@@ -61,7 +61,9 @@ Miljö/dataset måste stämma med webbens inställningar; ingen annan datakälla
 används om underlaget saknas. Översikten kan visa biblioteksdata även när
 rapport-/frågeadaptrarna inte är anslutna, med tydliga uppgifter om vad som saknas.
 
-Skrivvägarna kräver lokal operatörsinloggning. Befintlig installation saknar
+Skrivvägarna kräver lokal inloggning som operatör eller, sedan projekt 12 steg 1 (B-062),
+som aktuarie. Aktuarien samtalar och startar värderingar; att anta grunder och fastställa
+värderingar förblir operatörens beslut (`src/web/roles.yaml`). Befintlig installation saknar
 operatörslösenfras enligt kontrollen vid ärendestödets driftsättning samma dag;
 den väljs interaktivt med `scripts/web/set_operator_password.py`. Starta om
 webbprocessen efter konfigureringen. Läsning följer den befintliga lokala

@@ -27,13 +27,14 @@ from services import ServiceLayer
 from services.change_releases import ChangeReleases
 from services.change_requests import ChangeRequests
 from services.development_demo import DemoDelivery
+from web import roles
 from web.agent import CaseAgent
 from web.config import REPO_ROOT, WebConfigError, WebSettings
 from web.development_github import GitHubReader
 from web.handler import STATIC_DIR, new_csrf_token, render
 from web.operator_auth import OperatorAuth
 from web.operator_forms import HEADERS, Submissions
-from web.portal import authorize
+from web.portal import authorize, unavailable
 from web.presenters import ErrorView
 from web.routes import (
     actuarial_dialogue,
@@ -113,7 +114,9 @@ def create_app(
         settings.operator_id, settings.operator_password_hash,
         handler_id=settings.handler_login_id,
         handler_password_hash=settings.handler_password_hash if settings.portal_login else None,
+        team_accounts=settings.team_accounts if settings.portal_login else (),
     )
+    app.state.roles = roles.load()
 
     app.middleware("http")(authorize)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(settings.allowed_hosts))
@@ -161,6 +164,10 @@ def create_app(
                                    status_code=exc.status_code)
         title = {403: "Ej tillåtet", 404: "Sidan finns inte"}.get(exc.status_code, "Fel")
         detail = exc.detail if isinstance(exc.detail, str) else "Förfrågan kunde inte hanteras."
+        if request.method in {"GET", "HEAD"}:
+            notice = unavailable(request, exc.status_code, detail)
+            if notice is not None:
+                return notice
         if exc.status_code == 404 and detail == "Not Found":
             detail = "Adressen finns inte i handläggar-UI:t."
         error = ErrorView("error", title, detail, exc.status_code, nothing_changed=False)

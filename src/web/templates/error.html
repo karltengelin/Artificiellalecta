@@ -3,9 +3,5 @@
 {% block content %}
 <h1>{{ error.title }}</h1>
 {% include "partials/error_box.html" %}
-{% if base is defined and base == '/central/utveckling' %}
-<p><a href="/central">Till centralen</a></p>
-{% else %}
-<p><a href="{{ insurance_home }}">Till sökningen</a></p>
-{% endif %}
+<p><a href="{{ web_home }}">Till startsidan</a></p>
 {% endblock %}

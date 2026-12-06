@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ notice_title }}{% endblock %}
+{% block content %}
+<section class="notice-page" aria-labelledby="notice-title">
+  <h1 id="notice-title">{{ notice_title }}</h1>
+  <p>{{ notice_text }}</p>
+  {% if notice_href %}<p><a class="button" href="{{ notice_href }}">{{ notice_action }}</a></p>{% endif %}
+</section>
+{% endblock %}

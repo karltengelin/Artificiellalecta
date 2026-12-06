@@ -34,7 +34,8 @@ python scripts/web/start_ui.py --db lakebase
 ```
 
 Operatörslösenfras konfigureras vid behov interaktivt med
-`scripts/web/set_operator_password.py`. Starta om webbprocessen efter konfigurering
+`scripts/web/set_operator_password.py` (aktuariens konto med `--roll aktuarie <namn>`,
+projekt 12 steg 1). Aktuarien kan starta värderingar; fastställandet kräver operatören. Starta om webbprocessen efter konfigurering
 och efter installation av denna kod. Den befintliga lokala autentiseringens
 loopback-/HTTPS-gräns består. Det här bygget kräver ingen migration, ny roll eller
 ändrad behörighet.

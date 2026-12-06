@@ -9,7 +9,7 @@ from starlette.concurrency import run_in_threadpool
 
 from services import OperationContext, ServiceError
 from web.handler import read, service
-from web.operator_auth import operator_action
+from web.operator_auth import area_action, decision_action
 from web.operator_forms import HEADERS
 from web.presenters import describe_error
 from web.routes.actuary import consume, page, token
@@ -41,7 +41,7 @@ def valuation_list(request: Request):
 async def valuation_start(request: Request):
     form = await auth_form(request, {"csrf_token", "request_token", "valuation_date", "purpose",
                                     "basis_code", "curve_code", "note"})
-    actor = operator_action(request, form)
+    actor = area_action(request, form)
     note = form.get("note", "").strip()
     if not note or len(note) > 1000:
         return await run_in_threadpool(listing, request, error="Ange en motivering på 1–1 000 tecken.",
@@ -82,7 +82,7 @@ def valuation_detail(request: Request, run_id: UUID):
 @router.post(ROOT + "/{run_id}/faststall")
 async def valuation_lock(request: Request, run_id: UUID):
     form = await auth_form(request, {"csrf_token", "request_token", "reviewed_checksum", "reviewed", "note"})
-    actor = operator_action(request, form)
+    actor = decision_action(request, form, "lock_valuation")
     note = form.get("note", "").strip()
     if form.get("reviewed") != "yes" or not note or len(note) > 1000:
         return await run_in_threadpool(detail, request, run_id,

@@ -10,7 +10,7 @@ from tempfile import NamedTemporaryFile
 from argon2 import PasswordHasher
 from dotenv import dotenv_values, set_key
 
-from web.config import REPO_ROOT, WebSettings
+from web.config import REPO_ROOT, TEAM_ACCOUNTS, WebSettings, team_accounts_from
 from web.operator_auth import MAX_PASSWORD_LENGTH
 
 
@@ -20,6 +20,14 @@ def configure_operator(path: Path, operator_id: str, password: str) -> None:
 
 def configure_handler(path: Path, handler_id: str, password: str) -> None:
     _configure(path, "HANDLAGGARE_LOGIN_ID", "HANDLAGGARE_PASSWORD_HASH", handler_id, password)
+
+
+def configure_team(path: Path, role: str, user_id: str, password: str) -> None:
+    """Konto för aktuarie, kapitalförvaltare, compliance eller utvecklare (B-062 G6)."""
+    if role not in TEAM_ACCOUNTS:
+        raise ValueError(f"Okänd roll: {role}. Välj {', '.join(TEAM_ACCOUNTS)}")
+    id_key, hash_key, _ = TEAM_ACCOUNTS[role]
+    _configure(path, id_key, hash_key, user_id, password)
 
 
 def _configure(path: Path, id_key: str, hash_key: str, user_id: str, password: str) -> None:
@@ -37,6 +45,7 @@ def _configure(path: Path, id_key: str, hash_key: str, user_id: str, password: s
         operator_password_hash=values.get("OPERATOR_PASSWORD_HASH") or None,
         handler_login_id=values.get("HANDLAGGARE_LOGIN_ID") or "handlaggare",
         handler_password_hash=values.get("HANDLAGGARE_PASSWORD_HASH") or None,
+        team_accounts=team_accounts_from(values),
     )
     with NamedTemporaryFile(dir=path.parent, prefix=".env.", delete=False) as handle:
         staged = Path(handle.name)
@@ -55,6 +64,8 @@ def main() -> None:
     role = parser.add_mutually_exclusive_group()
     role.add_argument("--operator", default="karl", help="Namngiven operatör (standard karl)")
     role.add_argument("--handlaggare", metavar="NAMN", help="Sätt lösenfrasen för ett separat handläggarkonto")
+    role.add_argument("--roll", nargs=2, metavar=("ROLL", "NAMN"),
+                      help=f"Konto för en teamroll: {', '.join(TEAM_ACCOUNTS)}")
     parser.add_argument("--env-file", type=Path, default=REPO_ROOT / ".env", help="Lokal .env (standard reporoten)")
     args = parser.parse_args()
     if not sys.stdin.isatty():
@@ -64,7 +75,9 @@ def main() -> None:
         confirmation = getpass.getpass("Upprepa lösenfrasen: ")
         if not secrets.compare_digest(password.encode(), confirmation.encode()):
             raise ValueError("Lösenfraserna stämmer inte överens")
-        if args.handlaggare is not None:
+        if args.roll is not None:
+            configure_team(args.env_file, args.roll[0], args.roll[1], password)
+        elif args.handlaggare is not None:
             configure_handler(args.env_file, args.handlaggare, password)
         else:
             configure_operator(args.env_file, args.operator, password)

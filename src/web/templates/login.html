@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="same-origin">
-  <title>Logga in · Artificiellalecta</title>
+  <title>Logga in · Certa</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;display=swap" referrerpolicy="no-referrer">
   <link rel="stylesheet" href="/static/tokens.css?v={{ static_version }}">
   <link rel="stylesheet" href="/static/app.css?v={{ static_version }}">
 </head>
 <body>
   <header class="topbar">
-    <div class="topbar__bar"><a class="brand" href="/central"><span class="brand__mark" aria-hidden="true"></span>Artificiellalecta</a></div>
+    <div class="topbar__bar"><span class="brand">{% include "partials/certa_mark.html" %}Certa</span></div>
   </header>
   <main class="page">
     <section class="operator-login" aria-labelledby="login-title">
@@ -31,9 +31,8 @@
       </form>
       {% endif %}
       {% if auth_enabled and not session_csrf %}<p><a href="/logga-in">Öppna inloggningen igen</a></p>{% endif %}
-      <p class="small"><a href="/central">Tillbaka till centralen</a></p>
     </section>
   </main>
-  <footer class="footer">Artificiellalecta · Operatörscentral</footer>
+  <footer class="footer">Certa · Operatörsinloggning</footer>
 </body>
 </html>

@@ -1,8 +1,8 @@
 # Projekt 12 – Arbetsytor och gränssnitt
 
-> Planeringsuppdrag från Karl i chatten 2026-12-06. **Status:** 🔲 Planerat, inget byggt.
+> Planeringsuppdrag från Karl i chatten 2026-12-06. **Status:** 🟡 Bygget pågår. Steg 1 (roller och skal) är byggt och väntar på Karls OK för merge.
 > Projektet är inrättat och OC-8 flyttat hit från projekt 10 genom **B-061** (2026-12-06),
-> efter [beslutsförslaget](BESLUTSFORSLAG.md). Inventeringen (F1) och intervjun (F2) är klara. Designstoppet (F4) är godkänt som B-062; bygget (F5) börjar med roller och skal.
+> efter [beslutsförslaget](BESLUTSFORSLAG.md). Inventeringen (F1) och intervjun (F2) är klara. Designstoppet (F4) är godkänt som B-062. Bygget (F5) steg 1, roller och skal, är byggt 2026-12-06 på branchen `claude/projekt-12-steg-1-roller-och-skal`.
 > **Bygger på:** B-017, B-034 (Digital klarhet), B-036 (en plattform med teamområden),
 > B-037 (inga demoknappar) och B-038 (operatörscentralen).
 
@@ -152,7 +152,8 @@ drivs av Codex. De anpassas efter samordning med Codex enligt AGENTS.md (se back
 - [x] **F2:** intervjun och Karls bekräftade sammanfattning, klar 2026-12-06 ([INTERVJU.md](INTERVJU.md)).
 - [x] **F3:** skisser av skalet och dialogytan, därefter handläggarens och aktuariens ytor. Godkänd av Karl 2026-12-06 ([SKISSER.md](SKISSER.md), [skisser/index.html](skisser/index.html), exempelrapport).
 - [x] **F4:** designstoppet med valen G1–G14 ([DESIGNSTOPP.md](DESIGNSTOPP.md)), godkänt och loggat som B-062 (2026-12-06).
-- [ ] **F5 steg 1–5** enligt byggordningen ovan.
+- [ ] **F5 steg 1–6** enligt designstoppets byggordning ([DESIGNSTOPP.md §3](DESIGNSTOPP.md#3-byggordning)).
+  - [x] Steg 1, roller och skal (G1–G8): `src/web/roles.yaml`, sidomenyn med Certa, den nekande sidan, miljönotisen och konton för de sex rollerna. Byggt 2026-12-06, verifierat i webbläsaren, väntar på merge.
 - [ ] **Kapitalförvaltningens ytor** (`/team/kapital`, bevakningen och orderna). Projekt 5 drivs
   av Codex. Ytorna anpassas till det nya skalet och rollmodellen efter samordning med Codex
   enligt AGENTS.md. Claude ändrar inte de mallarna på egen hand.

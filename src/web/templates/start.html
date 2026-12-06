@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Start{% endblock %}
+{% block content %}
+<section class="notice-page" aria-labelledby="start-title">
+  <h1 id="start-title">Välkommen, {{ web_user }}</h1>
+  <p>Du är inloggad som {{ role_config.label | lower }}.</p>
+  <p>{{ role_config.pending or 'Din roll har ännu ingen arbetsyta.' }}</p>
+</section>
+{% endblock %}

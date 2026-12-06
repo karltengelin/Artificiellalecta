@@ -10,7 +10,7 @@ from starlette.concurrency import run_in_threadpool
 from services import OperationContext, ServiceError
 from web.actuary_presenters import assumption_groups
 from web.handler import read, render, service
-from web.operator_auth import current_session, operator_action
+from web.operator_auth import current_session, decision_action
 from web.operator_forms import HEADERS
 from web.presenters import describe_error
 from web.routes.auth import auth_form
@@ -28,7 +28,7 @@ def page(request, template, context, *, status_code=200):
 
 def token(request, purpose):
     session = current_session(request)
-    return request.app.state.actuary_submissions.issue(session.csrf_token + purpose) if session and session.operator_id else ""
+    return request.app.state.actuary_submissions.issue(session.csrf_token + purpose) if session and session.user_id else ""
 
 
 def consume(request, form, purpose):
@@ -79,9 +79,9 @@ def basis_detail(request: Request, code: str):
 @router.post(BASES + "/{code}/{action}")
 async def basis_action(request: Request, code: str, action: str):
     form = await auth_form(request, {"csrf_token", "request_token", "checksum", "valid_from", "decision_ref", "note"})
-    actor = operator_action(request, form)
     if action not in {"anta", "avsla"}:
         raise HTTPException(404, "Åtgärden finns inte.")
+    actor = decision_action(request, form, "adopt_valuation_basis" if action == "anta" else "reject_valuation_basis")
     checksum = form.get("checksum", "")
     consume(request, form, f"basis:{code}:{checksum}")
     try:

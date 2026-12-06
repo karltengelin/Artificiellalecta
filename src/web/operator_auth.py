@@ -40,8 +40,14 @@ def validate_password_hash(encoded: str | None, *, variable: str = "OPERATOR_PAS
 
 
 class Role(StrEnum):
-    HANDLER = "handlaggare"
+    """Webbens roller (B-062 G4). Vad varje roll når står i `web/roles.yaml`."""
+
     OPERATOR = "operator"
+    HANDLER = "handlaggare"
+    ACTUARY = "aktuarie"
+    CAPITAL = "kapitalforvaltare"
+    COMPLIANCE = "compliance"
+    DEVELOPER = "utvecklare"
 
 
 @dataclass(frozen=True)
@@ -68,6 +74,7 @@ class OperatorAuth:
     def __init__(
         self, operator_id: str, password_hash: str | None, *,
         handler_id: str = "handlaggare", handler_password_hash: str | None = None,
+        team_accounts: tuple[tuple[str, str, str], ...] = (),
         clock: Callable[[], float] = time.monotonic,
     ):
         validate_password_hash(password_hash)
@@ -80,6 +87,13 @@ class OperatorAuth:
             self._accounts[operator_id] = (Role.OPERATOR, password_hash)
         if handler_password_hash is not None:
             self._accounts[handler_id] = (Role.HANDLER, handler_password_hash)
+        for role, user_id, encoded in team_accounts:  # B-062 G6: ett konto per teamroll
+            validate_password_hash(encoded, variable=f"{role.upper()}_PASSWORD_HASH")
+            if user_id in self._accounts:
+                raise ValueError("Varje roll måste ha ett eget inloggningsnamn")
+            if Role(role) in {Role.OPERATOR, Role.HANDLER}:
+                raise ValueError("Operatören och handläggaren har egna kontovariabler")
+            self._accounts[user_id] = (Role(role), encoded)
         self._clock = clock
         self._hasher = PasswordHasher()
         self._sessions: dict[str, OperatorSession] = {}
@@ -241,3 +255,37 @@ def operator_action(request: Request, form: dict) -> Actor:
     actor = operator_actor(request)
     check_session_csrf(request, form)
     return actor
+
+
+def area_actor(request: Request) -> Actor:
+    """Arbete i en arbetsyta: den inloggade rollens identitet, om rollen får använda ytan (B-062 G5).
+
+    Servern har redan nekat adresser utanför rollens ytor; kontrollen här gäller också
+    om en åtgärd anropas från en annan väg.
+    """
+    item = signed_in_session(request)
+    if item.role is None or not request.app.state.roles.allows(item.role, request.url.path):
+        raise HTTPException(403, "Åtgärden hör till en annan roll")
+    return Actor.human(item.user_id)
+
+
+def area_action(request: Request, form: dict) -> Actor:
+    """Skrivande arbete i en arbetsyta: som `operator_action`, för de roller som har ytan."""
+    if request.method not in {"POST", "PUT", "PATCH", "DELETE"}:
+        raise HTTPException(405, "Åtgärden kräver en skrivförfrågan")
+    actor = area_actor(request)
+    check_session_csrf(request, form)
+    return actor
+
+
+def decision_action(request: Request, form: dict, decision: str) -> Actor:
+    """Ett beslut: rollen ska både ha ytan och beslutet i `roles.yaml` (operatören har alla)."""
+    actor = area_action(request, form)
+    if not request.app.state.roles.may_decide(current_session(request).role, decision):
+        raise HTTPException(403, "Beslutet kräver operatörens behörighet")
+    return actor
+
+
+def may_decide(request: Request, decision: str) -> bool:
+    item = current_session(request)
+    return item is not None and item.user_id is not None and request.app.state.roles.may_decide(item.role, decision)
