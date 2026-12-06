@@ -4,6 +4,7 @@ from uuid import uuid4
 
 from agents.company_capabilities import (
     ACTIVATE,
+    CAPITAL_REPORT,
     DEVELOP,
     IMPACT,
     INTERPRET,
@@ -20,6 +21,7 @@ from agents.company_capabilities import (
 from agents.company_tools import TEAM, CoordinationInput, CoordinationResult
 from agents.gateways import GatewayError, ReadRegulatoryDocumentInput
 from agents.gateways.drafts import _check_content
+from capital.report_case import ATLAS_SCOPE, atlas_access
 from services.errors import ConflictError, InvalidInputError, ServiceError
 from utils.checksums import canonical_hash
 
@@ -27,13 +29,14 @@ MAX_ASSIGNMENTS = 8
 
 
 class Coordination:
-    def __init__(self, store, gateways, ident, actor, run, *, teams):
+    def __init__(self, store, gateways, ident, actor, run, *, teams, capital=None):
         self.store = store
         self.gateways = gateways
         self.ident = ident
         self.actor = actor
         self.run = run
         self.teams = teams
+        self.capital = capital
 
     def invoke(self, team: str, run: str, data: CoordinationInput) -> CoordinationResult:
         if team != TEAM or run != self.run:
@@ -51,8 +54,7 @@ class Coordination:
         except ServiceError as exc:
             raise GatewayError("contract", str(exc)) from exc
 
-    @staticmethod
-    def status(state):
+    def status(self, state):
         items = []
         for item in current_items(state):
             view = {k: item[k] for k in ("id", "capability", "team", "status", "run", "result_hash")}
@@ -69,6 +71,10 @@ class Coordination:
                 else:
                     view["message"] = item["result"]["summary"]
                     view["uncertainties"] = item["result"].get("uncertainties", [])
+            if item["capability"] == CAPITAL_REPORT and item["status"] == "completed" and self.capital:
+                active = self.capital.workspace(self.actor).current_request(atlas_access(self.actor.id, "operator"))
+                if active.model_dump(mode="json") != item["inputs"]["request"]:
+                    view.update(status="needs_information", message="Ny källversion kräver en ny kapitalbeställning.")
             items.append(view)
         return {"assignments": items, "reviews": state["reviews"],
                 "decisions": [d for d in state["decisions"] if d["brief"] == len(state["briefs"])],
@@ -98,6 +104,18 @@ class Coordination:
                 _check_content(data.goal)
                 inputs["goal"] = data.goal
             name, schema = IMPACT, "PortfolioImpactResult"
+        elif team == "kapital" and self.capital is not None:
+            if data.source != ATLAS_SCOPE.case_id or not data.goal or data.basis:
+                raise InvalidInputError(
+                    "Precisera kapitalfrågan. Piloten tar emot Atlas Copco B:s rapport för tredje kvartalet 2026."
+                )
+            _check_content(data.goal)
+            access = atlas_access(self.actor.id, "operator")
+            previous = state["assignments"].get(data.key)
+            request = (previous["inputs"]["request"] if previous and previous["capability"] == CAPITAL_REPORT
+                       else self.capital.workspace(self.actor).current_request(access).model_dump(mode="json"))
+            inputs = {"goal": data.goal, "request": request}
+            name, schema = CAPITAL_REPORT, "CapitalDraftAnswer"
         else:
             raise InvalidInputError("Teamet tar inte emot direkta beställningar i den här piloten. Se teamkatalogen.")
         brief = len(state["briefs"])

@@ -57,6 +57,7 @@ def _services_for(settings: WebSettings, session_factory):
 
 def build_company_missions(settings, service, requests, releases, *, ai=None):
     from agents.company_missions import CompanyMissions
+    from capital.report_case import workspace_path
 
     factory = service._session_factory
     with factory() as session:
@@ -65,7 +66,9 @@ def build_company_missions(settings, service, requests, releases, *, ai=None):
         present = sqlite and inspect(connection).has_table("company_missions")
     if not sqlite or (ai is None and not present):
         return None
-    return CompanyMissions(factory, service, requests, releases, dataset=settings.dataset_ref, ai=ai)
+    capital_path = workspace_path(settings.demo_path) if settings.database == "demo" else None
+    return CompanyMissions(factory, service, requests, releases, dataset=settings.dataset_ref, ai=ai,
+                           capital_path=capital_path)
 
 
 def build_actuary_service(settings, service):

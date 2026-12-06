@@ -181,7 +181,7 @@ def run_agent(
     `gateways` är regel- och utkastgatewayerna (standard: repot och logs/agent_artifacts/).
     `delegation` krävs när uppdraget har delegeringsmål (3c-1); barnen körs med den.
     """
-    if profile.team != request.target_team:
+    if profile.team != request.target_team or (request.agent and profile.agent_id != request.agent):
         raise HarnessError(f"Profilen gäller teamet '{profile.team}', uppdraget '{request.target_team}'")
     if profile.execution_scope_ref != request.execution_scope_ref:
         raise HarnessError("Profilen är inte byggd för det här uppdraget (execution_scope_ref)")
@@ -193,7 +193,8 @@ def run_agent(
         raise HarnessError(str(exc)) from None
     if continuation is not None and request != continuation.request:
         raise HarnessError("En fortsättning körs med fortsättningens uppdrag (Continuation.request)")
-    if profile.delegation_targets and delegation is None:
+    can_delegate = bool(profile.delegation_targets or profile.specialist_target)
+    if can_delegate and delegation is None:
         raise HarnessError("Uppdraget anger delegeringsmål men körningen saknar DelegationRuntime")
     if ai.log_content and any(d.visible and d.pii for d in profile.decisions):
         # Rå innehållsloggning får inte vara på när agenten hanterar personuppgifter (harness.md §8.1)
@@ -213,18 +214,19 @@ def run_agent(
         journal.append(type, step=budget.steps, **fields)
 
     delegator = None
-    if profile.delegation_targets:
+    if can_delegate:
         ledger = RootLedger(
-            limits=delegation.ecosystem.delegation.root_limits,
+            limits=delegation.ecosystem.delegation.root_limits.narrowed(delegation.root_limits),
             base={CUMULATIVE[k]: v for k, v in consumed.items() if k in CUMULATIVE},
         )
         delegator = Delegator(
             delegation, ledger, parent_request=request, parent_run_id=run_id, parent_team=profile.team,
-            targets=profile.delegation_targets, parent_usage=budget.usage, pause=budget.pause,
+            targets=profile.delegation_targets, specialist_target=profile.specialist_target,
+            parent_usage=budget.usage, pause=budget.pause,
             observe=observe, clock=clock,
         )
     dispatcher = Dispatcher(
-        profile, service, run_id=run_id, case_id=request.case_id, scope=scope,
+        profile, service, run_id=run_id, case_id=request.case_id, scope=scope, parent_run_id=request.parent_run_id,
         parameter_change=parameter_change, gateways=gateways, observer=observe, delegator=delegator,
     )
     bound = ai.bind(team=profile.team, agent=profile.agent_id, run_id=run_id)
@@ -242,6 +244,7 @@ def run_agent(
         limits=profile.limits.model_dump(), root_limits=root_limits.model_dump(),
         parameter_change_ref=request.parameter_change_ref,
         depth=request.depth, delegation_targets=list(profile.delegation_targets),
+        specialist_target=profile.specialist_target,
         delegation_root_limits=delegator.ledger.limits.model_dump(exclude_none=True) if delegator else None,
     )
     observe(
@@ -364,7 +367,10 @@ def run_agent(
                                   uncertainties=(str(journal_exc),))
                 history.append(Message.user(_result_correction(exc.problems)))
                 continue
-            return finish(RunStatus.COMPLETED, summary_of(response.parsed), output=output)
+            status = RunStatus.NEEDS_HUMAN if (
+                output["schema"] == "CapitalDraftAnswer" and output["result"]["status"] == "needs_human"
+            ) else RunStatus.COMPLETED
+            return finish(status, summary_of(response.parsed), output=output)
         return _final(response, finish)
 
 

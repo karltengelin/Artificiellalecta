@@ -11,6 +11,7 @@ from services.errors import ConflictError, InvalidInputError
 from services.operations.product_parameters import RULE_OF, ParameterChangeInput
 from utils.checksums import canonical_hash
 
+CAPITAL_REPORT = "analyze_capital_report"
 INTERPRET = "interpret_rule"
 IMPACT = "estimate_premium_effect"
 DEVELOP = "prepare_development"

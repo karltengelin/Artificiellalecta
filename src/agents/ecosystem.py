@@ -37,7 +37,7 @@ ID_PATTERN = OPERATION_NAME_PATTERN
 #: Indatafälten som ett parametermandat prövar (scope.ParameterChangeMandate)
 PARAMETER_FIELDS = frozenset({"key", "value", "valid_from"})
 #: Verktyg som harness själv kör (3c-1): varken tjänsteoperation eller gateway
-HARNESS_TOOLS = frozenset({"delegate_to_team"})
+HARNESS_TOOLS = frozenset({"delegate_to_team", "delegate_to_specialist"})
 
 # Raden "| **Team** | Försäkring & kund (`forsakring`) – …" i agentens instruktion.
 _TEAM_ROW = re.compile(r"^\|\s*\*\*Team\*\*\s*\|[^|\n]*\(`([a-z0-9_]+)`\)", re.MULTILINE)
@@ -126,6 +126,7 @@ class Team(_Strict):
     allowed_effects: frozenset[OperationKind]
     deny_skills: tuple[str, ...] = ()
     delegates_to: tuple[str, ...] = ()
+    specialists: tuple[str, ...] = ()
     limits: Limits = Limits()
 
 
@@ -354,6 +355,10 @@ class Ecosystem(_Strict):
                 errors.append(f"{where}: ledande agent '{team.lead}' finns inte")
             elif lead.team != team_name:
                 errors.append(f"{where}: ledande agent '{team.lead}' tillhör teamet '{lead.team}'")
+            for specialist in team.specialists:
+                agent = self.agents.get(specialist)
+                if specialist == team.lead or agent is None or agent.team != team_name:
+                    errors.append(f"{where}: ogiltig specialist '{specialist}'")
 
         for agent_id, agent in self.agents.items():
             where = f"Agenten '{agent_id}'"

@@ -52,6 +52,8 @@ class RunRequest(_Strict):
     # Team som körningen får delegera till (3c-1, B-039 val C). Tomt = verktyget dolt.
     # Kan bara vara en delmängd av agentens delegates_to i körpolicyn.
     delegation_targets: tuple[str, ...] = ()
+    # Betrodd beställning till en registrerad specialist i det egna teamet.
+    specialist_target: str | None = None
     # Skärpningar – kan aldrig öppna något
     deny_skills: tuple[str, ...] = ()
     # Bara dessa verktyg visas, om de annars är tillåtna. None = ingen avsmalning. Håller också

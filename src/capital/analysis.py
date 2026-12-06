@@ -7,7 +7,7 @@ from decimal import ROUND_HALF_UP, Decimal, localcontext
 
 from pydantic import Field
 
-from capital.gateway import CapitalAccess, CapitalGateway, ReadRequest, SourceView, market_day
+from capital.gateway import CapitalAccess, CapitalGateway, MarketObservations, ReadRequest, SourceView, market_day
 from capital.sources import Digest, Key, Quote, Record, Text, Use
 from services.errors import BlockedError, InvalidInputError
 from utils.checksums import canonical_hash
@@ -32,9 +32,9 @@ class AnalysisReference(Record):
     analysis_version: Digest
 
 
-def _quotes(view: SourceView, instrument: str, start: date, end: date) -> dict[date, Quote]:
+def _quotes(quotes: tuple[Quote, ...], instrument: str, start: date, end: date) -> dict[date, Quote]:
     prices = {
-        market_day(quote.observed_at): quote for quote in view.data.quotes
+        market_day(quote.observed_at): quote for quote in quotes
         if quote.instrument == instrument and start <= market_day(quote.observed_at) <= end
     }
     if start not in prices or end not in prices:
@@ -42,15 +42,15 @@ def _quotes(view: SourceView, instrument: str, start: date, end: date) -> dict[d
     return dict(sorted(prices.items()))
 
 
-def _share_returns(view: SourceView, instrument: str, prices: dict[date, Quote]) -> dict[str, Decimal]:
+def _share_returns(market: MarketObservations, instrument: str, prices: dict[date, Quote]) -> dict[str, Decimal]:
     start, *_, end = prices
     if not any(
         item.instrument == instrument and item.starts_on <= start and end <= item.ends_on
-        for item in view.data.event_coverage
+        for item in market.event_coverage
     ):
         raise BlockedError("Perioden saknar verifierad händelsetäckning i det valda underlaget.")
     by_day: dict[date, dict[str, Decimal]] = {}
-    for event in view.data.events:
+    for event in market.events:
         day = market_day(event.observed_at)
         if event.instrument == instrument and start < day <= end:
             if day not in prices or event.observed_at > prices[day].observed_at:
@@ -80,13 +80,42 @@ def _price_to_earnings(price: Decimal, eps: Decimal) -> Decimal | None:
     return (price / eps).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
+def _market_values(market: MarketObservations, request: ReadRequest, assumptions: Assumptions) -> dict:
+    start, end = assumptions.start_day, request.price_day
+    if start >= end:
+        raise InvalidInputError("Avkastningsperioden kräver skilda start- och slutdagar.")
+    prices = _quotes(market.quotes, assumptions.instrument, start, end)
+    index = _quotes(market.quotes, assumptions.comparison, start, end)
+    if any(quote.price_kind != "unadjusted_close" for quote in prices.values()) or any(
+        quote.price_kind != "total_return_index" for quote in index.values()
+    ):
+        raise BlockedError("Kursserierna saknar den prisdefinition som beräkningen kräver.")
+    close = prices[end]
+    benchmark = (index[end].value / index[start].value - 1).quantize(RETURN_PRECISION)
+    returns = _share_returns(market, assumptions.instrument, prices)
+    return {
+        "close_sek": close.value, "close_source": close.source,
+        "forward_pe_base": _price_to_earnings(close.value, assumptions.base_eps_next_12m_sek),
+        "forward_pe_downside": _price_to_earnings(close.value, assumptions.downside_eps_next_12m_sek),
+        "comparison_return": benchmark, "excess_net_return": returns["net_return"] - benchmark, **returns,
+    }
+
+
+def model_market_values(
+    gateway: CapitalGateway, request: ReadRequest, assumptions: Assumptions, access: CapitalAccess,
+) -> dict:
+    """Beräkna tillåtna kursmått även när rapporten bara får läsas av operatören."""
+    market = gateway.model_market(request, access, (assumptions.instrument, assumptions.comparison),
+                                  assumptions.start_day)
+    with localcontext(prec=36, rounding=ROUND_HALF_UP):
+        return _market_values(market, request, assumptions)
+
+
 def _calculate(view: SourceView, assumptions: Assumptions) -> dict:
     data = view.data
     instrument = assumptions.instrument
     comparison = assumptions.comparison
     start, end = assumptions.start_day, view.request.price_day
-    if start >= end:
-        raise InvalidInputError("Avkastningsperioden kräver skilda start- och slutdagar.")
     if instrument not in data.instruments or data.instruments[instrument].price_kind != "unadjusted_close":
         raise InvalidInputError("Analysen kräver en identifierad aktie med ojusterad stängningskurs.")
     if comparison not in data.instruments or data.instruments[comparison].price_kind != "total_return_index":
@@ -102,33 +131,25 @@ def _calculate(view: SourceView, assumptions: Assumptions) -> dict:
     prior = next((report for report in reversed(reports) if report.period_end < latest.period_end), None)
     if prior is None:
         raise BlockedError("Föregående kvartalsrapport saknas.")
-    prices = _quotes(view, instrument, start, end)
-    index = _quotes(view, comparison, start, end)
-    close = prices[end]
-    benchmark = (index[end].value / index[start].value - 1).quantize(RETURN_PRECISION)
-    returns = _share_returns(view, instrument, prices)
+    market = MarketObservations(data.quotes, data.events, data.event_coverage)
+    values = _market_values(market, view.request, assumptions)
     exposure = sorted(
         (row for row in data.exposures if row.instrument == instrument and row.fund in data.snapshot.fund_values_sek),
         key=lambda row: (row.fund, row.observed_at),
     )
-    quote_sources = {quote.source: data.sources[quote.source].origin for quote in (*prices.values(), *index.values())}
+    quote_sources = {quote.source: data.sources[quote.source].origin for quote in data.quotes
+                     if quote.instrument in {instrument, comparison} and start <= market_day(quote.observed_at) <= end}
     return {
         "report": latest.model_dump(mode="json"),
         "prior_report": prior.model_dump(mode="json"),
         "operating_profit_change_msek": latest.operating_profit_msek - latest.prior_year_operating_profit_msek,
         "operating_cash_flow_change_msek": latest.operating_cash_flow_msek - latest.prior_year_operating_cash_flow_msek,
-        "close_sek": close.value,
-        "close_source": close.source,
+        **values,
         "quote_source_origins": quote_sources,
-        "forward_pe_base": _price_to_earnings(close.value, assumptions.base_eps_next_12m_sek),
-        "forward_pe_downside": _price_to_earnings(close.value, assumptions.downside_eps_next_12m_sek),
-        "comparison_return": benchmark,
-        "excess_net_return": returns["net_return"] - benchmark,
         "snapshot": data.snapshot.model_dump(mode="json"),
         "historical_fund_exposures": [row.model_dump(mode="json") for row in exposure],
         "current_exposure_status": "unverified",
         "placement_mandate": False,
-        **returns,
     }
 
 

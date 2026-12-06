@@ -31,10 +31,15 @@ END = "<!-- list_skills.py: slut -->"
 def authorized_agents(ecosystem: Ecosystem, skill: str) -> list[str]:
     """Agenter som har skillens podd monterad och där varken defaults, team eller agent nekar den."""
     pod = ecosystem.pod_of(skill)
+    if pod is None:
+        return []
+    entry = ecosystem.pods[pod].skills[skill]
     out = []
     for agent_id, agent in sorted(ecosystem.agents.items()):
         team = ecosystem.teams[agent.team]
         denied = set(ecosystem.defaults.deny_skills) | set(team.deny_skills) | set(agent.deny_skills)
+        if entry.harness_tool == "delegate_to_specialist" and (agent_id != team.lead or not team.specialists):
+            continue
         if pod in agent.pods and skill not in denied:
             out.append(agent_id)
     return out
@@ -50,7 +55,11 @@ def render_skill_table(ecosystem: Ecosystem, registry: OperationRegistry, regist
         entry = ecosystem.pods[pod].skills[skill]
         if entry.harness_tool is not None:
             target, kind, pii = f"harness `{entry.harness_tool}`", "read", False
-            level = "– (körpolicyns delegeringsmål och uppdragets `delegation_targets`)"
+            level = (
+                "– (registrerad specialist och uppdragets `specialist_target`)"
+                if entry.harness_tool == "delegate_to_specialist"
+                else "– (körpolicyns delegeringsmål och uppdragets `delegation_targets`)"
+            )
         elif entry.gateway_tool is not None:
             tool = GATEWAY_TOOLS[entry.gateway_tool]
             target, kind, pii, level = f"gateway `{tool.name}`", tool.side_effect, tool.pii, "– (gatewayens policy)"

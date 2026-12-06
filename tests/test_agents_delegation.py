@@ -208,7 +208,7 @@ class TestProfil:
 
     def test_mal_utan_aktiv_profil_ger_inget_verktyg(self, services):
         def change(d):
-            d["pods"]["delegering"]["mountable_by"] = ["compliance", "forsakring"]
+            d["pods"]["delegering"]["mountable_by"].append("forsakring")
             d["teams"]["forsakring"]["pods"].append("delegering")
             d["agents"]["case_handler"]["pods"].append("delegering")
 
@@ -219,7 +219,7 @@ class TestProfil:
 
     def test_korning_med_personuppgifter_far_inte_delegera(self, engine):
         def change(d):
-            d["pods"]["delegering"]["mountable_by"] = ["compliance", "forsakring"]
+            d["pods"]["delegering"]["mountable_by"].append("forsakring")
             d["teams"]["forsakring"]["pods"].append("delegering")
             d["teams"]["forsakring"]["delegates_to"] = ["kommunikation", "compliance"]
             d["agents"]["case_handler"]["pods"].append("delegering")

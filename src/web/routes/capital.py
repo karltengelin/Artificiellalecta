@@ -1,28 +1,31 @@
 """Operatörens rapportanalys och portföljställningstagande i lokal demo."""
 
 from decimal import Decimal
-from pathlib import Path
 from sqlite3 import Error as SQLiteError
 from typing import Annotated
 from urllib.parse import urlsplit
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from pydantic import Field, ValidationError
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
 
+from agents.capital_assignment import CapitalAssignment
+from agents.journal import JournalError, read_journal
+from agents.trace import run_trace
 from capital.analysis import Assumptions
 from capital.gateway import ReadRequest
 from capital.report_case import (
-    ATLAS_ASSUMPTIONS, ATLAS_QUESTION, ATLAS_SCOPE, ATLAS_SHARE, TEST_GUIDELINE, PriorForecast, atlas_access, forecast_for,
+    ATLAS_ASSUMPTIONS, ATLAS_QUESTION, ATLAS_SCOPE, ATLAS_SHARE, TEST_GUIDELINE, PriorForecast, atlas_access, forecast_for, workspace_path,
 )
 from capital.sources import Record
+from capital.watch import CapitalWatch
 from capital.workspace import CapitalWorkspace, Position, Review, Thesis
 from services.errors import AccessDeniedError, BlockedError, ConflictError, InvalidInputError, NotFoundError, ServiceError
-from web.handler import render, settings
+from web.handler import render, service, settings
 from web.operator_auth import check_origin, current_session, operator_action, operator_actor
 from web.operator_forms import HEADERS
 from web.routes.auth import auth_form
@@ -33,6 +36,7 @@ MAX_MANIFEST = 512 * 1024
 STATUS = {
     "preparing": "Påbörjat", "analysis_saved": "Analys sparad", "awaiting_review": "Väntar på granskning",
     "approved": "Godkänt", "returned": "Återremitterat", "source_updated": "Ny källversion",
+    "agent_running": "Agentberedning startad", "agent_waiting": "Väntar på operatören",
 }
 ANALYSIS_FIELDS = {
     "as_of", "price_day", "start_day", "base_eps_next_12m_sek", "downside_eps_next_12m_sek",
@@ -44,10 +48,6 @@ EPS = Annotated[Decimal, Field(max_digits=10, decimal_places=4)]
 class ScenarioEPS(Record):
     base_eps_next_12m_sek: EPS
     downside_eps_next_12m_sek: EPS
-
-
-def workspace_path(demo_path: Path) -> Path:
-    return demo_path.with_name(demo_path.stem + ".capital.db")
 
 
 def _workspace(request: Request, actor_id: str) -> CapitalWorkspace:
@@ -71,7 +71,8 @@ def central_status(request: Request) -> dict | None:
         view = workspace.gateway.read(workspace.current_request(access), access)
         pending = sum(item.status(view.version.version_id) == "awaiting_review"
                       for item in workspace.listing(access))
-        return {"pending": pending, "coverage": not view.price_issues}
+        watch = CapitalWatch(workspace).overview(access)
+        return {"pending": pending, "coverage": not view.price_issues, "watch": watch["run"], "paused": watch["paused"]}
     except (OSError, ServiceError, SQLiteError):
         return {"pending": 0, "coverage": False}
 
@@ -103,6 +104,24 @@ def _version_context(workspace, work_id, analysis_id, reader):
             "view": view, "source_links": {key: _safe_link(source.reference) for key, source in view.data.sources.items()}}
 
 
+def _traces(workspace, root_id):
+    def read(run_id):
+        try:
+            events, partial = read_journal(workspace.journal_dir / f"{run_id}.jsonl")
+        except (JournalError, OSError):
+            return [], None
+        trace = run_trace(run_id, events, corrupt=partial)
+        return events, trace
+
+    events, root = read(root_id)
+    if root is None:
+        return (), None
+    children = [read(event["child_run_id"])[1] for event in events if event["type"] == "delegation_started"]
+    ended = next((event for event in reversed(events) if event["type"] == "run_ended"), {})
+    usage = (ended.get("delegation") or {}).get("root_usage") or ended.get("root_usage") or {}
+    return (root, *(child for child in children if child)), usage.get("cost_usd")
+
+
 def _page(request: Request, actor_id: str, *, work_id=None, version=None, compare=None, error=None,
           status=200, form_values=None, position_values=None):
     workspace = _workspace(request, actor_id)
@@ -119,6 +138,11 @@ def _page(request: Request, actor_id: str, *, work_id=None, version=None, compar
     alternatives = tuple(event for event in reversed(item.events) if event.kind == "analysis") if item else ()
     selected = None
     comparison = None
+    agent_position = item.agent_position if item else None
+    agent_start = next((event for event in item.events if event.kind == "agent_started"), None) if item else None
+    traces, root_cost = _traces(workspace, agent_start.details["run_id"]) if agent_start else ((), None)
+    if agent_position and item.analysis and agent_position.basis == item.analysis.checksum:
+        position_values = agent_position.details | (position_values or {})
     if item and (version or item.analysis):
         selected = _version_context(workspace, item.id, version or item.analysis.checksum, reader)
         if compare and compare != selected["event"].checksum:
@@ -130,8 +154,10 @@ def _page(request: Request, actor_id: str, *, work_id=None, version=None, compar
         metrics = selected["metrics"]
         report_view = selected["view"]
     else:
+        if agent_start:
+            report_view = workspace.gateway.read(ReadRequest.model_validate(agent_start.details["request"]), reader)
         try:
-            _, metrics = workspace.preview(latest, preview_assumptions, reader)
+            _, metrics = workspace.preview(report_view.request, preview_assumptions, reader)
         except (BlockedError, InvalidInputError) as exc:
             preview_error = str(exc)
     reports = sorted((entry for entry in report_view.data.reports if entry.instrument == ATLAS_SHARE),
@@ -140,7 +166,7 @@ def _page(request: Request, actor_id: str, *, work_id=None, version=None, compar
         stored_forecast = selected["event"].details.get("prior_forecast")
         forecast = PriorForecast.model_validate(stored_forecast) if stored_forecast else None
     else:
-        forecast = forecast_for(reports[0].period_end, latest) if reports else None
+        forecast = forecast_for(reports[0].period_end, report_view.request) if reports else None
     editor = preview_assumptions.model_dump(mode="json") | {
         "as_of": latest.as_of.isoformat(), "price_day": latest.price_day.isoformat(), "reason": "",
     }
@@ -164,6 +190,7 @@ def _page(request: Request, actor_id: str, *, work_id=None, version=None, compar
         "report_view": report_view, "current": current, "question": ATLAS_QUESTION, "statuses": STATUS,
         "comparisons": comparisons, "error_message": error, "position_values": position_values or {},
         "source_links": {key: _safe_link(source.reference) for key, source in report_view.data.sources.items()},
+        "agent_start": agent_start, "agent_position": agent_position, "traces": traces, "root_cost": root_cost,
     }, status_code=status, check_database=False)
     response.headers.update(HEADERS)
     return response
@@ -176,6 +203,40 @@ def board(request: Request):
         return _page(request, actor.id)
     except ServiceError as exc:
         raise _error(exc) from None
+
+
+@router.get(ROOT + "/bevakning")
+def watch_page(request: Request):
+    actor = operator_actor(request)
+    watch = CapitalWatch(_workspace(request, actor.id))
+    response = render(request, "capital_watch.html", {
+        "operator_page": True, "root": ROOT, "overview": watch.overview(atlas_access(actor.id, "operator")),
+    }, check_database=False)
+    response.headers.update(HEADERS)
+    return response
+
+
+@router.post(ROOT + "/bevakning/{action}")
+async def watch_action(request: Request, action: str):
+    fields = {"pausa": set(), "ateruppta": set(), "folj-upp": {"plan", "event_id"}}
+    if action not in fields:
+        raise HTTPException(404, "Åtgärden finns inte.")
+    form = await auth_form(request, {"csrf_token", *fields[action]})
+    actor = operator_action(request, form)
+
+    def update():
+        watch = CapitalWatch(_workspace(request, actor.id))
+        access = atlas_access(actor.id, "operator")
+        try:
+            if action == "folj-upp":
+                watch.complete(access, form.get("plan", ""), form.get("event_id", ""))
+            else:
+                watch.pause(access, paused=action == "pausa")
+        except ServiceError as exc:
+            raise _error(exc) from None
+        return RedirectResponse(ROOT + "/bevakning", status_code=303, headers=HEADERS)
+
+    return await run_in_threadpool(update)
 
 
 @router.get(ROOT + "/uppdrag/{work_id}")
@@ -215,12 +276,28 @@ def _save_analysis(workspace, work_id, form, actor_id):
                             atlas_access(actor_id, "analyst"))
 
 
+@router.post(ROOT + "/uppdrag/{work_id}/agent")
+async def start_agent(request: Request, work_id: str, background: BackgroundTasks):
+    form = await auth_form(request, {"csrf_token", "revision"})
+    actor = operator_action(request, form)
+    _workspace(request, actor.id)
+    access = atlas_access(actor.id, "operator")
+    try:
+        assignment = CapitalAssignment(workspace_path(settings(request).demo_path), service(request))
+        run_id = await run_in_threadpool(assignment.claim, work_id, form.get("revision", ""), access)
+    except ServiceError as exc:
+        raise _error(exc) from None
+    background.add_task(assignment.process, work_id, run_id, access)
+    return RedirectResponse(f"{ROOT}/uppdrag/{work_id}#agentarbete", status_code=303, headers=HEADERS)
+
+
 @router.post(ROOT + "/uppdrag/{work_id}/{action}")
 async def change(request: Request, work_id: str, action: str):
     fields = {
         "analys": ANALYSIS_FIELDS | {"version_id"},
         "forslag": {"basis", "action", "reason", "follow_up", "follow_up_on"},
         "granskning": {"basis", "outcome", "note"},
+        "ta-over": set(),
     }.get(action)
     if fields is None:
         raise HTTPException(404, "Kapitalåtgärden finns inte.")
@@ -236,10 +313,12 @@ async def change(request: Request, work_id: str, action: str):
                 workspace.propose(work_id, form.get("revision", ""), form.get("basis", ""),
                                   Position(**{key: form.get(key) for key in Position.model_fields}),
                                   atlas_access(actor.id, "portfolio_manager"))
-            else:
+            elif action == "granskning":
                 workspace.review(work_id, form.get("revision", ""), form.get("basis", ""),
                                  Review(**{key: form.get(key) for key in Review.model_fields}),
                                  atlas_access(actor.id, "operator"))
+            else:
+                workspace.takeover(work_id, form.get("revision", ""), atlas_access(actor.id, "operator"))
         except ValidationError:
             return _page(request, actor.id, work_id=work_id, form_values=form if action != "forslag" else None,
                          position_values=form if action == "forslag" else None, status=422,
@@ -249,7 +328,7 @@ async def change(request: Request, work_id: str, action: str):
                          position_values=form if action == "forslag" else None, error=str(exc), status=_error(exc).status_code)
         except ServiceError as exc:
             raise _error(exc) from None
-        return RedirectResponse(f"{ROOT}/uppdrag/{work_id}#" + ("analys" if action == "analys" else "portfolj"),
+        return RedirectResponse(f"{ROOT}/uppdrag/{work_id}#" + ("analys" if action in {"analys", "ta-over"} else "portfolj"),
                                 status_code=303, headers=HEADERS)
 
     return await run_in_threadpool(update_work)

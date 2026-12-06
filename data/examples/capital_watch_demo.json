@@ -1,0 +1,68 @@
+{
+  "plan": {
+    "id": "atlas-syntetiskt-bevakningsprov-v1",
+    "starts_on": "2026-10-22",
+    "instruments": ["SE0017486897"],
+    "sources": {
+      "issuer": {
+        "title": "Emittentens rapportflöde (syntetiskt)",
+        "reference": "bevakningsprov/emittent",
+        "available_at": "2026-10-22T07:00:00+02:00",
+        "rights_basis": "Syntetiska uppgifter för lokal mänsklig läsning.",
+        "origin": "synthetic"
+      },
+      "exchange": {
+        "title": "Börsens meddelandeflöde (syntetiskt)",
+        "reference": "bevakningsprov/bors",
+        "available_at": "2026-10-22T07:00:00+02:00",
+        "rights_basis": "Syntetiska uppgifter för lokal mänsklig läsning.",
+        "origin": "synthetic"
+      }
+    }
+  },
+  "snapshots": {
+    "first": {
+      "through": "2026-10-22",
+      "batches": {
+        "issuer": {
+          "from_day": "2026-10-22", "through": "2026-10-22",
+          "entries": [{"instrument": "SE0017486897", "kind": "report", "event": "q3-2026",
+                       "published_at": "2026-10-22T12:00:00+02:00", "reference": "emittent/rapport-3"}]
+        },
+        "exchange": {
+          "from_day": "2026-10-22", "through": "2026-10-22",
+          "entries": [{"instrument": "SE0017486897", "kind": "report", "event": "q3-2026",
+                       "published_at": "2026-10-22T12:03:00+02:00", "reference": "bors/meddelande-173"}]
+        }
+      }
+    },
+    "outage": {
+      "through": "2026-10-23",
+      "batches": {"issuer": {"from_day": "2026-10-23", "through": "2026-10-23"}}
+    },
+    "gap": {
+      "through": "2026-10-24",
+      "batches": {
+        "issuer": {"from_day": "2026-10-24", "through": "2026-10-24"},
+        "exchange": {"from_day": "2026-10-24", "through": "2026-10-24"}
+      }
+    },
+    "catchup": {
+      "through": "2026-10-24",
+      "batches": {
+        "exchange": {
+          "from_day": "2026-10-23", "through": "2026-10-24",
+          "entries": [{"instrument": "SE0017486897", "kind": "exchange_notice", "event": "q3-uppfoljning",
+                       "published_at": "2026-10-23T12:03:00+02:00", "reference": "bors/meddelande-174"}]
+        }
+      }
+    },
+    "empty": {
+      "through": "2026-10-25",
+      "batches": {
+        "issuer": {"from_day": "2026-10-25", "through": "2026-10-25"},
+        "exchange": {"from_day": "2026-10-25", "through": "2026-10-25"}
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{% macro valuation(value) %}{% if value is none %}Olämpligt vid låg eller negativ vinst{% else %}{{ value | number }}{% endif %}{% endmacro %}
+{% macro ratio(value) %}{{ ((value * 100) | round(2)) | number }} %{% endmacro %}
+{% macro report_deltas(metrics) %}
+<dl class="capital-facts capital-grid">
+  <div><dt>Förändring i rörelseresultat</dt><dd>{{ metrics.operating_profit_change_msek | number }} Mkr</dd></div>
+  <div><dt>Förändring i operativt kassaflöde</dt><dd>{{ metrics.operating_cash_flow_change_msek | number }} Mkr</dd></div>
+</dl>
+{% endmacro %}
