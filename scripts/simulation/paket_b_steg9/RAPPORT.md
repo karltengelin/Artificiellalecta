@@ -153,6 +153,11 @@ Margareta Bergs M stämmer på öret med provets facit.
   till E_min per 2026-11-30 gav 3 071 077,66 kr mot bolagskontots 520 000,00 kr, en brist på 2 551 077,66 kr. Karl
   granskade E_min (G1) och fyllde på bolagskontot med 10 000 000 kr samma dag (`company_capital.py`, steg `review` och
   `deposit`). En ny kontroll, version 2, ger brist 0,00 kr och är granskad i G1 ([A8 §10](../../../projekt/06_avdelningsfunktioner/A8_BUFFERT_OCH_BOKSLUT_DESIGNSTOPP.md#10-införande-i-lakebase-2026-12-06)).
+- **Ärendena `payout_review`:** genomgången (`review_cases.py`) visade alla 11 öppna. De fyra pensionärernas ärenden
+  (CASE-000014, -015, -021 och -023) stängdes efter Karls OK med `no_action` och en anteckning om planen
+  (`close_pensioner_cases.py`, backup `20261206T101917Z`, granskningssumma `fef908aa…780f`). Planerna registrerades
+  utan ärendenumret, så `approved` var inte möjligt. Kohortens sju (CASE-000013, -016–020 och -022) står kvar öppna:
+  ingen har begäran eller plan, och planen beslutas först efter kundens begäran (V6).
 - **Kvar:** punkt 8 tidigast 2027-01-01, efter paket A:s period 2026-11.
 
 ## Att känna till

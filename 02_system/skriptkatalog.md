@@ -178,6 +178,7 @@ Period 2026-11 (novemberlönerna, Karls val P1–P5 2026-11-29) följer paket B:
 | [adopt_avk_december.py](../scripts/simulation/paket_b_steg9/adopt_avk_december.py) | AVK-SIM-2026-03 för december med syntetisk sats (`--rate`, beslutad +0,002 enligt tillägget till B-057) | Som ovan; `--apply` tidigast 2027-01-01. Inte körd i Lakebase |
 | [verify.py](../scripts/simulation/paket_b_steg9/verify.py) | Q10:s kontroller efter varje punkt: beståndet, startläget, novembers stängning, planerna, insättningen och decembers månadsrätter med skattefacit | Bara läsning |
 | [review_cases.py](../scripts/simulation/paket_b_steg9/review_cases.py) | Genomgång av ärendena `payout_review` från novembers stängning: försäkring, 66-årsmånad, kapital C, plan i december, begäranden och skrivningar med ärendenumret | Bara läsning. Körd i Lakebase 2026-12-06 |
+| [close_pensioner_cases.py](../scripts/simulation/paket_b_steg9/close_pensioner_cases.py) | Stänger pensionärernas ärenden `payout_review` med `no_action` när uttagsdelen har en plan i december; kohortens ärenden utan plan står kvar | Granskning som standard; `--apply` med backup, granskningssumma och Karls OK. Körd i Lakebase 2026-12-06 (4 ärenden) |
 
 ## Aktuariedialogens körverktyg, tillbyggnad 2026-11-02
 

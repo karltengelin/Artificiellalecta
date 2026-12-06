@@ -116,6 +116,8 @@ Körordning och väntade värden: [rapporten](scripts/simulation/paket_b_steg3/R
 - [x] **Merge till main** *2026-11-26* efter Karls OK (”Mergea det”), som fast-forward från `895da08`.
 - [ ] **Användning mot Lakebase:** migrationerna för steg 4–7 är körda sedan 2026-11-29. Sidan används för pensionärernas
   flöde efter novembers stängning; bankfil, godkännande och kvitton efter decembers stängning (tidigast 2027-01-01).
+  *2026-12-06:* de fyra pensionärernas ärenden `payout_review` är stängda (`no_action`, planerna beslutade i punkt 7).
+  Kohortens sju ärenden (CASE-000013, -016–020, -022) står kvar öppna tills en kundbegäran kommer in (V6).
 
 **Därefter, paket B steg 9** (nytt startläge med pensionärer i Lakebase):
 
