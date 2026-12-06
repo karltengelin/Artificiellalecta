@@ -1,7 +1,7 @@
 # Paket B steg 9 – nytt startläge med pensionärer: rapport och körordning
 
 > **Design:** [P1-PENSION-001 §12.1](../../../projekt/01_ärendehantering/PENSIONSAVRAKNING_DESIGNSTOPP.md#121-val-för-steg-9-nytt-startläge-med-pensionärer), Karls val Q1–Q10 (2026-11-28, ”Godkänn alla”), loggade som **B-057** samma dag (”Logga och bygg”). Q1 och Q3 justerades efter loggningen (”Ja, bygg så”); justeringarna står i §12.1 och är loggade som tillägg till B-057 (”Logga tillägget”).
-> **Status 2026-11-28:** byggt och verifierat lokalt och mot `svc_test` på branchen `claude/nifty-lovelace-d19817`. **Mergat till main 2026-11-28** efter Karls OK, efter synk med main `f4f1e96`. **Punkt 1–5 körda i Lakebase 2026-11-29**, var och en efter Karls OK (se nedan). Novembers AVK och stängning kan göras tidigast 2026-12-01, decembers tidigast 2027-01-01, och varje skrivande punkt kräver backup och Karls separata OK.
+> **Status 2026-11-28:** byggt och verifierat lokalt och mot `svc_test` på branchen `claude/nifty-lovelace-d19817`. **Mergat till main 2026-11-28** efter Karls OK, efter synk med main `f4f1e96`. **Punkt 1–5 körda i Lakebase 2026-11-29 och punkt 6–7 2026-12-06**, var och en efter Karls OK (se nedan). Punkt 8, decembers AVK och stängning, kan göras tidigast 2027-01-01 och kräver backup och Karls separata OK.
 
 ## Vad som är byggt
 
@@ -116,7 +116,41 @@ Varje skrivande punkt kördes efter Karls separata OK i chatten, med en färsk b
 - **`verify.py`** gav inga avvikelser efter punkt 3, 4 och 5, med `--replaced` från punkt 4. Kvar som ej gjorda: novembers stängning, planerna och decembers stängning.
 - **Körloggen från punkt 4:** `C:\Claude\Artificiellalecta\logs\simulation\paket-b-steg9\reopen_ledger_postgresql.json` (`replaced_content`). Använd den som `--replaced` i fortsättningen.
 - **Steg 4:s och 5:s `verify.py`** visade en avvikelse i radantalskontrollen: den räknade inte arkivtabellerna `flows`, `flow_steps` och `flow_gate_decisions` (egen metadata) och visade dem som avvikelse; en direkt räkning av alla tabeller visade dem oförändrade. *Rättat 2026-11-29:* `_row_counts` räknar nu alla tabeller i databasen som backupens manifest, så kontrollen ger inte längre avvikelsen.
-- **Kvar:** punkt 6–9. Novembers stängning ska ge 11 ärenden `payout_review` och genomföra delningen; `paket_b_steg3/verify.py` körs med `--expected none`.
+- **Kvar efter 2026-11-29:** punkt 6–9, se nästa avsnitt.
+
+## Utfört i Lakebase 2026-12-06
+
+Varje skrivande punkt efter Karls separata OK i chatten och med en färsk backup i huvudkatalogens `backups/`,
+kontrollerad mot sitt manifest. Webbgränssnittets anslutning från 2026-11-29 fanns inte kvar, och det var söndag, så
+ärendearbetaren körde inte.
+
+| Punkt | Backup | Utfall |
+|---|---|---|
+| 6. AVK och novembers stängning | `20261206T075348Z` | Se [steg 3:s rapport](../paket_b_steg3/RAPPORT.md#utfört-i-lakebase-2026-12-06): UB 74 132 633,70 kr, 11 ärenden `payout_review`, delningen genomförd |
+| 7. `pensioners.py --phase start` | `20261206T080355Z` | Fem begäranden (mottagna 2026-11-16) och planer från december, granskningssumma `4bd3500a…7efe` |
+| 7. `pensioners.py --phase inputs` | `20261206T082129Z` | Skattestatus 2027 (tre sidoinkomst 30 %, Lars Ekström individuellt beslut 25 %) och fyra verifierade simulerade konton, granskningssumma `f034fdf3…3fde` |
+| 7. `pensioners.py --phase capital` | `20261206T082419Z` | 520 000,00 kr på bolagskontot (24 × 21 664,63 = 519 951,12, uppåt till hela 10 000 kr), granskningssumma `dd51b605…a957d` |
+
+Planerna från december (M är kapitalets belopp i alla fem, strax över garantigolvet):
+
+| Uttagsdel | Person | Form | Kapital | G kr/mån | M kr/mån |
+|---|---|---|---|---|---|
+| AL-000500 del 1 | David Dahl | livsvarig | 901 384,50 | 3 263,69 | 3 278,70 |
+| AL-000501 del 1 | Margareta Berg | 120 månader | 1 201 846,00 | 10 491,96 | 10 540,68 |
+| AL-000502 del 1 | Lars Ekström | livsvarig | 450 692,25 | 1 575,89 | 1 583,10 |
+| AL-000503 del 1 | Karin Sjöberg | livsvarig | 420 646,10 | 1 491,86 | 1 498,60 |
+| AL-000503 del 2 | Karin Sjöberg | 60 månader, till 2031-11 | 280 430,73 | 4 742,10 | 4 763,55 |
+| **Summa** | | | | | **21 664,63** |
+
+Margareta Bergs M stämmer på öret med provets facit.
+
+- **`verify.py --replaced`** efter `capital`: inga avvikelser; bara decembers stängning är inte gjord. Mellan `start`
+  och `capital` visade kontrollen av bolagsinsättningen väntat FEL, eftersom den prövas så snart planer finns.
+- **`paket_b_steg3/verify.py --expected none`** efter stängningen: 13 av 17 med fyra kända avvikelser, se steg 3:s
+  rapport.
+- **E_min:** ATT_GORA förutsåg den första E_min per 2026-11-30 före `--phase capital`. A8:s migration är inte införd
+  i Lakebase, så insättningen gjordes efter Q6 utan den. Beloppet kan vägas mot E_min i efterhand.
+- **Kvar:** punkt 8 tidigast 2027-01-01, efter paket A:s period 2026-11.
 
 ## Att känna till
 

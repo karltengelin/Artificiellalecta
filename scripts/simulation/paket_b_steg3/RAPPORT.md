@@ -1,7 +1,7 @@
 # Paket B steg 3 – månadsstängning för sparandet: rapport och körordning
 
 > **Design:** [P1-PENSION-001 §7](../../../projekt/01_ärendehantering/PENSIONSAVRAKNING_DESIGNSTOPP.md#7-månadsstängningen-pb5), B-047 punkt 3, Karls val S1–S7 (2026-11-19, ”Godkänn alla”).
-> **Status 2026-11-19:** byggt och verifierat lokalt och mot `svc_test`, mergat till main efter Karls OK (`b6b9ebb`). **Migrationen införd i Lakebase 2026-11-19** efter backup `backups/20261119T201517Z`. AVK, stängning och kontroll återstår, tidigast 2026-12-01. Valen är loggade som B-050.
+> **Status 2026-11-19:** byggt och verifierat lokalt och mot `svc_test`, mergat till main efter Karls OK (`b6b9ebb`). **Migrationen införd i Lakebase 2026-11-19** efter backup `backups/20261119T201517Z`. **Novembers AVK och stängning bokade i Lakebase 2026-12-06** (se nedan). Valen är loggade som B-050.
 
 ## Vad som är byggt
 
@@ -52,15 +52,44 @@ Varje skarpt steg kräver Karls separata OK i chatten och samordning enligt AGEN
 4. Boka den med `--apply --backup <mapp> --reviewed-checksum <summa>` (**OK**).
 5. Kontrollera med `python scripts/simulation/paket_b_steg3/verify.py --backup <mapp>`. Det är bara läsning.
 
-Väntade värden i Lakebase (`common.py`):
+Väntade värden i Lakebase (`common.py`) gäller det första ingående läget, som ersattes 2026-11-29 av paket B
+steg 9. Efter det körs kontrollen med `--expected none`:
 - öppningskapitalet 42 087 223,57 kr;
 - novembers premier 51 623,90 kr, varav SvenskIndustries 15 362,24 kr;
 - avstämningskontot 36 261,66 kr utan effekt.
 
 Avkastning, avgift och skatt för november ger granskningen. Den ska läsas och godkännas före bokningen.
 
+## Utfört i Lakebase 2026-12-06
+
+Varje skrivande steg efter Karls separata OK i chatten, med backup `backups/20261206T075348Z` (56 tabeller och
+49 182 rader, filerna stämmer mot manifestet). Lakebase-endpointen var avstängd när arbetet började och slogs på av
+Karl. En annan klientanslutning fanns (inaktiv, från endpointens aktivering), inte webbgränssnittet. Det var söndag,
+så ärendearbetaren (vardagar 07.05) körde inte.
+
+| Steg | Utfall |
+|---|---|
+| `adopt_avk.py --apply` | AVK-SIM-2026-02 från 2026-11-01, kontrollsumma `b75912c4…ef13`; AVK-SIM-2026-01 gäller till 2026-10-31. En ny granskning ger ingen ny effekt |
+| `close_month.py --apply` | Verifikation `93f00e71-e8eb-5a84-ad80-4cbfaacd4271`, granskningssumma `2d79ad0d…0cf4`, 17 av 17 kontrollposter |
+| `verify.py --backup … --expected none` | 13 av 17, se nedan |
+
+Stängningens summor:
+- **Kapital:** IB 73 967 223,57 + avkastning 147 934,45 − avgift 12 327,90 − skattebelastning 21 820,32 + premier
+  51 623,90 = UB 74 132 633,70 kr, i 15 160 kapitalspår.
+- **Premierna:** 27 allokeringar ur paket A, inga sena. Avstämningskontot 36 261,66 kr (överbetalning) följer inte med.
+- **Garantin:** 228 880,53 + 157,19 kr/mån för premierna = 229 037,72 kr/mån; delningen ändrar inte summan.
+- **Pensionsdelen:** Karin Sjöbergs delning genomförd (två garantiversioner från 2026-11-01). 12 ej startade delar
+  vars ägare fyllt 66: 11 nya ärenden `payout_review` och 1 med ärende sedan tidigare. Inga planer, rätter, anspråk
+  eller dödsfall; bolagskontot 0 kr.
+
+**De fyra avvikelserna i `verify.py`** kommer av att kontrollen skrevs före steg 4–9. Kapitalsummorna stämmer:
+- *fall 37 (två kontroller):* delningens två garantiversioner har värdedag 2026-11-01 och bär hela premien,
+  700 000 kr, och räknas därför som premier (29 i stället för 27, 1 451 623,90 kr);
+- *radernas antal enligt verifikationerna:* 29 garantidelar mot 27 nya ur premierna, av samma skäl;
+- *övriga radantal:* 11 ärenden, en uttagsdel och ett delningsläge undantas inte.
+
 ## Kvar och öppet
 
 - **December:** AVK för december 2026 är beslutad 2026-11-29 (tillägg till B-057): AVK-SIM-2026-03 med syntetisk +0,20 %, antas med `paket_b_steg9/adopt_avk_december.py` tidigast 2027-01-01.
-- **Pensionsförloppet:** steg 4–7 återstår, alltså begäran och plan, månadsrätt, dödsfall och arvsvinst. Tills dess blockerar en startad del med kapital och ett registrerat dödsfall stängningen (S4).
+- **`verify.py`:** bör känna igen delningar och pensionsärenden före decembers stängning, så att de fyra kända avvikelserna försvinner.
 - **Beslutsloggen:** valen S1–S7 är loggade som B-050.
