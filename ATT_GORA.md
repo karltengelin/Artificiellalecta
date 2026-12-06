@@ -314,7 +314,7 @@ och färdiga mallar granskas när de införs.
 
 - [x] **Paket D steg 4:** lokal demo med portföljledare, aktieanalytiker,
   orderutkast och manuellt övertagande. [Arbetsväg och prov](projekt/05_kapitalförvaltning/KAPITALPAKET_STEG_4.md)
-- [ ] **Paket D steg 5:** anslut kapitaluppdraget till Fråga bolaget och prova engångsbevakningen.
+- [x] **Paket D steg 5:** Fråga bolaget beställer i det varaktiga kapitaluppdraget. Manuell morgonbevakning med källtäckning och uppföljning är verifierad i lokal demo. [Arbetsväg och prov](projekt/05_kapitalförvaltning/KAPITALPAKET_STEG_5.md)
 
 - [x] **2026-10-24** **Fas 2a: Minimal [styrdokumentshierarki](05_styrdokument/styrdokumentshierarki.md)** – dokumentleverans klar som beslutsutkast (SD-STYR-001 v0.1): struktur, ägarskap, revisionscykel och standardmetadata. Antagande och giltighetsdag återstår; fullständig version kvarstår under Hög prioritet
 - [x] **2026-10-24** **Fas 2b: [Placeringsriktlinje](05_styrdokument/03_riktlinjer/placeringsriktlinje.md)** – dokumentleverans klar som beslutsutkast (SD-KAP-001 v0.1): tillgångsslag, målvikter 55 % räntor/35 % aktier/10 % kassa, allokerings- och risklimiter, likviditet, ALM, stress och rebalansering. LTF är huvudregim, Solvens II-anda används för riskstyrning; all förvaltning är simulerad. Antagande och giltighetsdag återstår; ingen förvaltningsfunktion är implementerad

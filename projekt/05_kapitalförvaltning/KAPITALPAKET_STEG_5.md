@@ -87,3 +87,17 @@ Postgres-prov** och **0 fel eller överhoppade prov**. De sex nya
 regressionsproven passerade också i det riktade kapitalurvalet.
 Helprovet använde en temporärkatalog utanför repot för att provet av
 Postgres-konfiguration skulle pröva sin egen isolerade miljö.
+
+## Integration till main
+
+Helprovet på Paket D steg 4 och 5 sammanslagna med `main` på `e5d25eb`
+gav **2 141 godkända prov**, **148 bortvalda Postgres-prov** och **0 fel eller
+överhoppade prov** med `scripts/testing/run_tests.py --changed --base origin/main --run`.
+
+Under testningen tillkom två backupcommits på `main`. Den slutliga mergen
+`3fce013` bygger på `daa9b2f`. Skillnaden mot det helprovade kodläget ligger i
+backupkoden, backupskripten och deras tester. Körningen
+`scripts/testing/run_tests.py --suite data --suite tooling --dependents --run`
+på den slutliga mergen gav **360 godkända prov** och **55 bortvalda Postgres-prov**.
+Ett riktat kapitalurval verifierade också de sex nya regressionsproven
+på den slutliga mergen, med **6 godkända** och **157 bortvalda prov** i urvalet.
