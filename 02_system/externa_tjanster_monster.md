@@ -1,6 +1,8 @@
 # Externa tjänster och verktyg – mönster och MCP-anslutningar
 
-> **Status:** Utkast 2026-12-06. Ett designförslag, inget är byggt och inget är infört i `BESLUTSLOGG.md`.
+> **Status:** Utkast 2026-12-06. Ett designförslag med ett litet skelett i
+> [`src/agents/external_services.py`](../src/agents/external_services.py) (kontrakt, simulator, journal,
+> dataklasskontroll och MCP-förteckning; inget nätverk, ingen verklig leverantör). Inget är infört i `BESLUTSLOGG.md`.
 > **Syfte:** Kunna förklara hur bolaget skulle ta in ett köpt verktyg (till exempel Legora för juridik och
 > compliance) utan att bolagets styrning, behörigheter eller spårbarhet gröps ur. Legora är ett exempel,
 > inget val.
@@ -79,7 +81,7 @@ Reglerna för att koppla in en extern MCP-server:
 
 Det skiljer sig inte från hur interna gatewayverktyg fungerar i dag: MCP är bara transporten.
 
-### 5.3 Skiss på kontraktet (att bygga som skelett)
+### 5.3 Kontraktet (byggt som skelett, testat i `tests/test_agents_external_services.py`)
 
 ```
 ExternalCapability      name, version, input_model, output_model, side_effect, pii, data_class
@@ -88,9 +90,11 @@ SimulatedAdapter        deterministiskt svar, inget nätverk
 McpConnection           server, tillåtelselista, förteckningens kontrollsumma, mandat
 ```
 
-`ExternalCapability` genererar ett `GatewayTool`, så att allt som redan gäller (validering, mandat, logg)
-återanvänds. Det är den lilla byggdelen: kontraktstyper, en fake och ett test som visar att anrop journalförs
-och att en ändrad verktygsförteckning stoppas.
+`ExternalService.tool()` gör en förmåga till ett `GatewayTool`, så att validering, mandat och logg
+återanvänds. Skelettet visar att anrop journalförs med kontrollsummor (aldrig innehåll), att en dataklass utan
+tillstånd nekas före anrop, att svar utanför kontraktet avvisas, att leverantörsfel inte läcker text och att en
+ändrad verktygsförteckning stoppar anslutningen. Kvar: koppling till åtkomstregistret och `ecosystem.yaml`,
+lagring av förteckningens kontrollsumma och en verklig MCP-klient.
 
 ## 6. Tvärgående krav
 
