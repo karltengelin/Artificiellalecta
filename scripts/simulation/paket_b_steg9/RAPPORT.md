@@ -152,7 +152,7 @@ Margareta Bergs M stämmer på öret med provets facit.
   när insättningen gjordes, så den gjordes efter Q6 utan E_min. Migrationen infördes senare samma dag, och utkastet
   till E_min per 2026-11-30 gav 3 071 077,66 kr mot bolagskontots 520 000,00 kr, en brist på 2 551 077,66 kr. Karl
   granskade E_min (G1) och fyllde på bolagskontot med 10 000 000 kr samma dag (`company_capital.py`, steg `review` och
-  `deposit`). En ny kontroll ger brist 0,00 kr och väntar på G1 ([A8 §10](../../../projekt/06_avdelningsfunktioner/A8_BUFFERT_OCH_BOKSLUT_DESIGNSTOPP.md#10-införande-i-lakebase-2026-12-06)).
+  `deposit`). En ny kontroll, version 2, ger brist 0,00 kr och är granskad i G1 ([A8 §10](../../../projekt/06_avdelningsfunktioner/A8_BUFFERT_OCH_BOKSLUT_DESIGNSTOPP.md#10-införande-i-lakebase-2026-12-06)).
 - **Kvar:** punkt 8 tidigast 2027-01-01, efter paket A:s period 2026-11.
 
 ## Att känna till
