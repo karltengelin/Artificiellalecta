@@ -144,6 +144,27 @@ granskar den. Med både Claude- och Codex-adapter kan den ena skriva och den and
 utöver den mänskliga granskningen. [Förslaget i projekt 11](../projekt/11_utveckling_och_andringshantering/CLAUDECLI_BESLUTSFORSLAG.md)
 Om repot delas upp enligt idén ovan kan nivåerna bli behörighet per repo.
 
+## Juridik och compliance som skilda roller, senare ett legalt team
+
+Compliance och juridik gör olika saker. Compliance övervakar och granskar att bolaget följer
+reglerna. Juridik tolkar rätten, skriver villkor och hanterar tvister och klagomål. I dag gör
+compliance-agenten båda (B-011), och det är rimligt så länge det inte finns eget juridiskt arbete.
+
+- **Nu.** Behåll ett team, men håll isär "tolka" och "granska" som två skilda körningar och roller
+  inom compliance. Den som tolkar en lag bör inte också vara den som granskar att styrdokumenten
+  följer tolkningen, samma princip som oberoende granskning av utvecklaragentens ändringar.
+  [Complianceöversynen](../03_skills/regelverk/complianceöversyn.md) är en sådan granskning av tolkningsarbetet.
+- **Senare.** En juridikagent och ett legalt team av compliance och juridik när det finns eget
+  arbete: kundklagomål och tvister enligt FAL, ändrade villkor och kundinformation,
+  dataskyddsförfrågningar och en kundchattbot som svarar på regelfrågor. Compliance och juridik bör då inte
+  ledas av samma agent, för att behålla oberoendet.
+- **Att kontrollera först.** Vilka funktioner ett tjänstepensionsföretag måste ha enligt LTF och
+  FI:s föreskrifter, och om juridik behöver vara en egen funktion eller kan ingå i compliance.
+  Det är inte kontrollerat mot källorna.
+
+B-008 (hellre fler skills än fler agenter) och B-011 (compliance äger regelverkskunskap och
+styrdokumentsstruktur) gäller tills vidare.
+
 ## Certa som möjligt namn för bolaget och projektet
 
 Vilande namnförslag. Om operatören aktiverar namnbytet används **Certa** för

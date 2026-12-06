@@ -65,9 +65,9 @@ tests = ["tests/test_premium_month.py", "tests/test_counterparty_simulation.py",
 dependents = []
 
 [suites.compliance]
-description = "Regeltolkning och verksamhetens regelefterlevnad; dokumentgateway testas tekniskt under agents"
-status = "planned"
-tests = []
+description = "Regeltolkning och verksamhetens regelefterlevnad; complianceöversynen av dokumentspårbarheten finns, dokumentgateway testas tekniskt under agents"
+status = "partial"
+tests = ["tests/test_compliance_review.py"]
 dependents = ["reporting"]
 
 [suites.communication]
@@ -272,7 +272,7 @@ paths = ["src/simulation/**", "scripts/simulation/premium_calendar.py"]
 suites = ["simulation"]
 
 [[rules]]
-paths = ["src/compliance/**"]
+paths = ["src/compliance/**", "src/skills/regulatory/**", "scripts/compliance/**"]
 suites = ["compliance"]
 
 [[rules]]
