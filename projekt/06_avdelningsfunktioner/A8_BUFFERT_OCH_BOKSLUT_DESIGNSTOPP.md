@@ -154,5 +154,13 @@ Granskningssumma `ec226afde61166f89acc64358fb98b4800293a4fb2f36b5ca6c7239778fb77
 | Bokfört bolagskapital | 520 000,00 |
 | Brist | 2 551 077,66 |
 
-CASE-000029 är öppet. Kvartalsbasen kan köras efter decembers stängning, tidigast
-2027-01-01.
+Senare samma dag, var och en efter Karls OK och med egen backup (`scripts/simulation/paket_b_steg9/company_capital.py`):
+
+- **G1** för utkastet `03f9da88…` (backup `backups/20261206T094439Z`), med Karl som granskare.
+- **Påfyllning** av bolagskontot med 10 000 000,00 kr simulerat ägarkapital (`register_company_capital`, verifikation
+  `25303dba…` i december, `emin_reference` till den granskade kontrollen; backup `backups/20261206T094721Z`).
+- **Ny kontroll** per 2026-11-30, utkastet `94e34306-aced-4aa3-bd5a-2f57d4b91ddf` version 2 (backup
+  `backups/20261206T095005Z`): E_min oförändrat 3 071 077,66 kr, bolagskontot 10 520 000,00 kr och brist 0,00 kr.
+
+Den nya kontrollen väntar på G1, och CASE-000029 är fortfarande öppet; det stängs efter granskningen. Kvartalsbasen
+kan köras efter decembers stängning, tidigast 2027-01-01.
