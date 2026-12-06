@@ -285,7 +285,8 @@ månadsstängningar hanteras fortsatt i paket B:s etablerade ordning.
 [Steg 2 och analytikerns manuella arbetsyta](KAPITALPAKET_STEG_2.md) ·
 [Steg 3 och orderprovet](KAPITALPAKET_STEG_3.md) ·
 [Steg 4 och kapitalteamets agentberedning](KAPITALPAKET_STEG_4.md) ·
-[Steg 5 och engångsbevakningen](KAPITALPAKET_STEG_5.md).
+[Steg 5 och engångsbevakningen](KAPITALPAKET_STEG_5.md) ·
+[Steg 6 och den avstämda provmånaden](KAPITALPAKET_STEG_6.md).
 
 | Steg | Leverans | Beroende och godkänt när |
 | --- | --- | --- |

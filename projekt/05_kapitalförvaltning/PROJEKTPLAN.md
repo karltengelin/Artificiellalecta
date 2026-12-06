@@ -18,7 +18,7 @@ Fas 2d/2e har två fristående demoprov med samma portföljmotor. Oktober 2026
 körs med syntetiska kurser och oktober 2025 återspelas med historiska
 fondkurser i SEK. Den historiska korgen är diagnostisk. En godkänd
 instrumentlista, källor för löpande handel, fullständig limitkontroll,
-beståndskoppling och analysgränssnitt återstår.
+och införande av beståndskopplingen återstår.
 
 [Designstoppet för återstart](KAPITALFORVALTNING_DESIGNSTOPP.md) samlar
 förslaget för en egen handelssimulering, kapitalteamets morgonbevakning och
@@ -27,6 +27,11 @@ arbetsyta samt byggordningen fram till en avstämd försäkringsmånad.
 [Paket D, föreslaget designstopp](KAPITALPAKET_DESIGNSTOPP.md), bryter ned
 det återstående arbetet i byggsteg med beslut, ansvar, gränssnitt för
 analytiker, agentmandat och verifieringsfall.
+
+[Paket D steg 6](KAPITALPAKET_STEG_6.md) stämde av kapitalportföljen mot
+premie- och pensionskällorna för syntetisk november 2026 i isolerad demo.
+Avkastningsunderlaget går att spela upp och provades genom aktuariens
+befintliga AVK- och stängningsprocess. Lakebase-införandet hör till steg 7.
 
 **Fas 2c, steg 1 och 2 klara 2026-10-24:** [Modellval A–F](DATAMODELL_BESLUTSFORSLAG.md)
 har tillämpats inom operatörens mandat att välja modell och fortsätta efter

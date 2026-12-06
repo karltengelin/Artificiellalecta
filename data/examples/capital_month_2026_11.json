@@ -1,0 +1,872 @@
+{
+  "month": {
+    "body": {
+      "method": "capital-month-twr-v1",
+      "currency": "SEK",
+      "period": "2026-11-01",
+      "portfolio": "D6-SIM-2026-11",
+      "version": 1,
+      "replaces": null,
+      "correction": null,
+      "sources": {
+        "premium": "c948d18049ad546dcc8fa49fc91685c528e57623e813b04238ad25fcbc648d20",
+        "pension": "e8d92858f12122099de28fd0a09ba8a54b9d6b7c61b7e56c5568b4e976931b58",
+        "tax": "D6-SIM/skatt-bankkvitto",
+        "prices": "1cf40415485ecfe0e13d4582814753fe6fa84f08170ba578d1178fbef4dc2c84",
+        "cutoff": "D6-SIM/2026-11-30/fryst-källbild"
+      },
+      "funding": [
+        {
+          "kind": "company",
+          "source": "34eb772bf7403669cdbc1fed1322ac8fcb47daba7fbe05f8162dd6201e75f758/company",
+          "available_sek": "50000.00",
+          "invested_sek": "0",
+          "transfer": null
+        },
+        {
+          "kind": "inheritance_pool",
+          "source": "34eb772bf7403669cdbc1fed1322ac8fcb47daba7fbe05f8162dd6201e75f758/inheritance_pool",
+          "available_sek": "0.00",
+          "invested_sek": "0",
+          "transfer": null
+        },
+        {
+          "kind": "insurance",
+          "source": "34eb772bf7403669cdbc1fed1322ac8fcb47daba7fbe05f8162dd6201e75f758",
+          "available_sek": "47089.49",
+          "invested_sek": "47089.49",
+          "transfer": "D6-SIM/IB-överföring"
+        },
+        {
+          "kind": "liability",
+          "source": "34eb772bf7403669cdbc1fed1322ac8fcb47daba7fbe05f8162dd6201e75f758/payment_liability",
+          "available_sek": "1000.00",
+          "invested_sek": "0",
+          "transfer": null
+        },
+        {
+          "kind": "suspense",
+          "source": "D6-SIM/IB-avstämningskonto",
+          "available_sek": "0.00",
+          "invested_sek": "0",
+          "transfer": null
+        }
+      ],
+      "portfolio_cash_basis_sek": "47089.49",
+      "guideline_checksum": "7807db60c92be5fc53f609cbc576eee6368bdd44ce4f7e0d167ca3e777516b55",
+      "settlement_model": "bank_days_simulated",
+      "holdings": {
+        "TEST-RANTA": "sek_fixed_income",
+        "TEST-GLOBAL": "global_equity",
+        "TEST-SVERIGE": "swedish_equity"
+      },
+      "flows": [
+        {
+          "kind": "pension",
+          "origin": "bank-sim-payout:SIM1-PR-S7-PO261104E7F05E9EFFB5-1",
+          "evidence": "7b1e8db6616cfec314a5139d01fb8a3d756f2337d881f39901afc7cc607aa3a7/SIM1-PR-S7-PO261104E7F05E9EFFB5-1",
+          "settlement": "2026-11-05",
+          "amount_sek": "-700.00"
+        },
+        {
+          "kind": "premium",
+          "origin": "43a43de4-ddf6-4df4-ad4c-3bd660da624d",
+          "evidence": "D6-SIM/överföring/43a43de4-ddf6-4df4-ad4c-3bd660da624d",
+          "settlement": "2026-11-10",
+          "amount_sek": "924.85"
+        },
+        {
+          "kind": "premium",
+          "origin": "c9140950-60ca-4fbd-98e8-759e4d697bdc",
+          "evidence": "D6-SIM/överföring/c9140950-60ca-4fbd-98e8-759e4d697bdc",
+          "settlement": "2026-11-10",
+          "amount_sek": "924.86"
+        },
+        {
+          "kind": "premium",
+          "origin": "219182e0-6a30-44c4-a49b-f7561d61024e",
+          "evidence": "D6-SIM/överföring/219182e0-6a30-44c4-a49b-f7561d61024e",
+          "settlement": "2026-11-16",
+          "amount_sek": "1100.14"
+        },
+        {
+          "kind": "premium",
+          "origin": "9be87dcf-623b-4e7d-8f96-6eea7d89e143",
+          "evidence": "D6-SIM/överföring/9be87dcf-623b-4e7d-8f96-6eea7d89e143",
+          "settlement": "2026-11-16",
+          "amount_sek": "1100.15"
+        },
+        {
+          "kind": "premium",
+          "origin": "4e89c0f3-ed88-4c8a-9595-7e467d7a432d",
+          "evidence": "D6-SIM/överföring/4e89c0f3-ed88-4c8a-9595-7e467d7a432d",
+          "settlement": "2026-11-20",
+          "amount_sek": "2000.00"
+        },
+        {
+          "kind": "premium",
+          "origin": "9a41b6b3-5eb0-4555-be15-5bba39a1ee98",
+          "evidence": "D6-SIM/överföring/9a41b6b3-5eb0-4555-be15-5bba39a1ee98",
+          "settlement": "2026-11-20",
+          "amount_sek": "225.00"
+        },
+        {
+          "kind": "tax",
+          "origin": "bank-sim-payout:SIM1-PR-S7-PO261104E7F05E9EFFB5-1",
+          "evidence": "D6-SIM/skatt-bankkvitto",
+          "settlement": "2026-11-24",
+          "amount_sek": "-300.00"
+        }
+      ],
+      "trades": [
+        {
+          "instrument": "TEST-GLOBAL",
+          "date": "2026-10-01",
+          "executed_at": "2026-10-01 16:30:00+00:00",
+          "approved_at": "2026-10-01 09:00:00+00:00",
+          "settlement": "2026-10-05",
+          "recorded_at": null,
+          "signed_quantity": "117.7237",
+          "signed_gross": "11772.370000",
+          "cost": "0",
+          "decision": "f32d9e7d814a3b3d9845fb476ff3f9af8af81a8c48d7cb0b8ddb50c31742b273",
+          "actor": "synthetic_fixture",
+          "group": null,
+          "execution_price": {
+            "source": "syntetiska-dagskurser-v1",
+            "price": "100.00",
+            "currency": "SEK",
+            "fx_rate": "1",
+            "observed_at": "2026-10-01T16:30:00+00:00"
+          },
+          "opening": true
+        },
+        {
+          "instrument": "TEST-RANTA",
+          "date": "2026-10-01",
+          "executed_at": "2026-10-01 16:30:00+00:00",
+          "approved_at": "2026-10-01 09:00:00+00:00",
+          "settlement": "2026-10-05",
+          "recorded_at": null,
+          "signed_quantity": "258.9921",
+          "signed_gross": "25899.210000",
+          "cost": "0",
+          "decision": "3b8f06e3310f4bafaa59d8b45b3d7d54ad522b447bfd4485c142c095e90f61ce",
+          "actor": "synthetic_fixture",
+          "group": null,
+          "execution_price": {
+            "source": "syntetiska-dagskurser-v1",
+            "price": "100.00",
+            "currency": "SEK",
+            "fx_rate": "1",
+            "observed_at": "2026-10-01T16:30:00+00:00"
+          },
+          "opening": true
+        },
+        {
+          "instrument": "TEST-SVERIGE",
+          "date": "2026-10-01",
+          "executed_at": "2026-10-01 16:30:00+00:00",
+          "approved_at": "2026-10-01 09:00:00+00:00",
+          "settlement": "2026-10-05",
+          "recorded_at": null,
+          "signed_quantity": "47.0894",
+          "signed_gross": "4708.940000",
+          "cost": "0",
+          "decision": "9b232932fc7daeb68b643056b31c22c93d7888ddcba0b66af03f23f48fe521e8",
+          "actor": "synthetic_fixture",
+          "group": null,
+          "execution_price": {
+            "source": "syntetiska-dagskurser-v1",
+            "price": "100.00",
+            "currency": "SEK",
+            "fx_rate": "1",
+            "observed_at": "2026-10-01T16:30:00+00:00"
+          },
+          "opening": true
+        },
+        {
+          "instrument": "TEST-GLOBAL",
+          "date": "2026-11-03",
+          "executed_at": "2026-11-03 16:00:00+00:00",
+          "approved_at": "2026-11-03 12:00:00+00:00",
+          "settlement": "2026-11-05",
+          "recorded_at": null,
+          "signed_quantity": "-1.0000",
+          "signed_gross": "-100.00",
+          "cost": "0.10",
+          "decision": "c0989d6a28e22c70db1dd1ce6cd121103f147e855b53f313deac0af8a3c0a494",
+          "actor": "prov-operatör",
+          "group": "addacec720a7386ac1c1058824055e8940fd141d76ffb9f6ff619fc58b9850cd",
+          "execution_price": {
+            "price": "100.00",
+            "currency": "SEK",
+            "source": "D6-SIM-KURS/2026-11-03",
+            "observed_at": "2026-11-03T16:00:00+00:00",
+            "fx_rate": "1",
+            "price_kind": "unadjusted_nav"
+          },
+          "opening": false
+        }
+      ],
+      "marks": [
+        {
+          "at": "2026-10-31 16:00:00+00:00",
+          "known_at": "2026-10-31 16:00:00+00:00",
+          "prices": {
+            "TEST-RANTA": {
+              "price": "100.00",
+              "currency": "SEK",
+              "source": "D6-SIM-KURS/2026-10-31",
+              "observed_at": "2026-10-31T16:00:00+00:00",
+              "fx_rate": "1",
+              "price_kind": "unadjusted_nav"
+            },
+            "TEST-GLOBAL": {
+              "price": "100.00",
+              "currency": "SEK",
+              "source": "D6-SIM-KURS/2026-10-31",
+              "observed_at": "2026-10-31T16:00:00+00:00",
+              "fx_rate": "1",
+              "price_kind": "unadjusted_nav"
+            },
+            "TEST-SVERIGE": {
+              "price": "100.00",
+              "currency": "SEK",
+              "source": "D6-SIM-KURS/2026-10-31",
+              "observed_at": "2026-10-31T16:00:00+00:00",
+              "fx_rate": "1",
+              "price_kind": "unadjusted_nav"
+            }
+          },
+          "price_date": null
+        },
+        {
+          "at": "2026-11-03 16:00:00+00:00",
+          "known_at": "2026-11-03 16:00:00+00:00",
+          "prices": {
+            "TEST-RANTA": {
+              "price": "100.00",
+              "currency": "SEK",
+              "source": "D6-SIM-KURS/2026-11-03",
+              "observed_at": "2026-11-03T16:00:00+00:00",
+              "fx_rate": "1",
+              "price_kind": "unadjusted_nav"
+            },
+            "TEST-GLOBAL": {
+              "price": "100.00",
+              "currency": "SEK",
+              "source": "D6-SIM-KURS/2026-11-03",
+              "observed_at": "2026-11-03T16:00:00+00:00",
+              "fx_rate": "1",
+              "price_kind": "unadjusted_nav"
+            },
+            "TEST-SVERIGE": {
+              "price": "100.00",
+              "currency": "SEK",
+              "source": "D6-SIM-KURS/2026-11-03",
+              "observed_at": "2026-11-03T16:00:00+00:00",
+              "fx_rate": "1",
+              "price_kind": "unadjusted_nav"
+            }
+          },
+          "price_date": null
+        },
+        {
+          "at": "2026-11-05 16:00:00+00:00",
+          "known_at": "2026-11-05 16:00:00+00:00",
+          "prices": {
+            "TEST-RANTA": {
+              "price": "100.00",
+              "currency": "SEK",
+              "source": "D6-SIM-KURS/2026-11-05",
+              "observed_at": "2026-11-05T16:00:00+00:00",
+              "fx_rate": "1",
+              "price_kind": "unadjusted_nav"
+            },
+            "TEST-GLOBAL": {
+              "price": "100.00",
+              "currency": "SEK",
+              "source": "D6-SIM-KURS/2026-11-05",
+              "observed_at": "2026-11-05T16:00:00+00:00",
+              "fx_rate": "1",
+              "price_kind": "unadjusted_nav"
+            },
+            "TEST-SVERIGE": {
+              "price": "100.00",
+              "currency": "SEK",
+              "source": "D6-SIM-KURS/2026-11-05",
+              "observed_at": "2026-11-05T16:00:00+00:00",
+              "fx_rate": "1",
+              "price_kind": "unadjusted_nav"
+            }
+          },
+          "price_date": null
+        },
+        {
+          "at": "2026-11-10 16:00:00+00:00",
+          "known_at": "2026-11-10 16:00:00+00:00",
+          "prices": {
+            "TEST-RANTA": {
+              "price": "100.00",
+              "currency": "SEK",
+              "source": "D6-SIM-KURS/2026-11-10",
+              "observed_at": "2026-11-10T16:00:00+00:00",
+              "fx_rate": "1",
+              "price_kind": "unadjusted_nav"
+            },
+            "TEST-GLOBAL": {
+              "price": "100.00",
+              "currency": "SEK",
+              "source": "D6-SIM-KURS/2026-11-10",
+              "observed_at": "2026-11-10T16:00:00+00:00",
+              "fx_rate": "1",
+              "price_kind": "unadjusted_nav"
+            },
+            "TEST-SVERIGE": {
+              "price": "100.00",
+              "currency": "SEK",
+              "source": "D6-SIM-KURS/2026-11-10",
+              "observed_at": "2026-11-10T16:00:00+00:00",
+              "fx_rate": "1",
+              "price_kind": "unadjusted_nav"
+            }
+          },
+          "price_date": null
+        },
+        {
+          "at": "2026-11-16 16:00:00+00:00",
+          "known_at": "2026-11-16 16:00:00+00:00",
+          "prices": {
+            "TEST-RANTA": {
+              "price": "100.00",
+              "currency": "SEK",
+              "source": "D6-SIM-KURS/2026-11-16",
+              "observed_at": "2026-11-16T16:00:00+00:00",
+              "fx_rate": "1",
+              "price_kind": "unadjusted_nav"
+            },
+            "TEST-GLOBAL": {
+              "price": "100.00",
+              "currency": "SEK",
+              "source": "D6-SIM-KURS/2026-11-16",
+              "observed_at": "2026-11-16T16:00:00+00:00",
+              "fx_rate": "1",
+              "price_kind": "unadjusted_nav"
+            },
+            "TEST-SVERIGE": {
+              "price": "100.00",
+              "currency": "SEK",
+              "source": "D6-SIM-KURS/2026-11-16",
+              "observed_at": "2026-11-16T16:00:00+00:00",
+              "fx_rate": "1",
+              "price_kind": "unadjusted_nav"
+            }
+          },
+          "price_date": null
+        },
+        {
+          "at": "2026-11-20 16:00:00+00:00",
+          "known_at": "2026-11-20 16:00:00+00:00",
+          "prices": {
+            "TEST-RANTA": {
+              "price": "100.00",
+              "currency": "SEK",
+              "source": "D6-SIM-KURS/2026-11-20",
+              "observed_at": "2026-11-20T16:00:00+00:00",
+              "fx_rate": "1",
+              "price_kind": "unadjusted_nav"
+            },
+            "TEST-GLOBAL": {
+              "price": "100.00",
+              "currency": "SEK",
+              "source": "D6-SIM-KURS/2026-11-20",
+              "observed_at": "2026-11-20T16:00:00+00:00",
+              "fx_rate": "1",
+              "price_kind": "unadjusted_nav"
+            },
+            "TEST-SVERIGE": {
+              "price": "100.00",
+              "currency": "SEK",
+              "source": "D6-SIM-KURS/2026-11-20",
+              "observed_at": "2026-11-20T16:00:00+00:00",
+              "fx_rate": "1",
+              "price_kind": "unadjusted_nav"
+            }
+          },
+          "price_date": null
+        },
+        {
+          "at": "2026-11-24 16:00:00+00:00",
+          "known_at": "2026-11-24 16:00:00+00:00",
+          "prices": {
+            "TEST-RANTA": {
+              "price": "100.00",
+              "currency": "SEK",
+              "source": "D6-SIM-KURS/2026-11-24",
+              "observed_at": "2026-11-24T16:00:00+00:00",
+              "fx_rate": "1",
+              "price_kind": "unadjusted_nav"
+            },
+            "TEST-GLOBAL": {
+              "price": "100.00",
+              "currency": "SEK",
+              "source": "D6-SIM-KURS/2026-11-24",
+              "observed_at": "2026-11-24T16:00:00+00:00",
+              "fx_rate": "1",
+              "price_kind": "unadjusted_nav"
+            },
+            "TEST-SVERIGE": {
+              "price": "100.00",
+              "currency": "SEK",
+              "source": "D6-SIM-KURS/2026-11-24",
+              "observed_at": "2026-11-24T16:00:00+00:00",
+              "fx_rate": "1",
+              "price_kind": "unadjusted_nav"
+            }
+          },
+          "price_date": null
+        },
+        {
+          "at": "2026-11-30 16:00:00+00:00",
+          "known_at": "2026-11-30 16:00:00+00:00",
+          "prices": {
+            "TEST-RANTA": {
+              "price": "101.00",
+              "currency": "SEK",
+              "source": "D6-SIM-KURS/2026-11-30",
+              "observed_at": "2026-11-30T16:00:00+00:00",
+              "fx_rate": "1",
+              "price_kind": "unadjusted_nav"
+            },
+            "TEST-GLOBAL": {
+              "price": "101.00",
+              "currency": "SEK",
+              "source": "D6-SIM-KURS/2026-11-30",
+              "observed_at": "2026-11-30T16:00:00+00:00",
+              "fx_rate": "1",
+              "price_kind": "unadjusted_nav"
+            },
+            "TEST-SVERIGE": {
+              "price": "101.00",
+              "currency": "SEK",
+              "source": "D6-SIM-KURS/2026-11-30",
+              "observed_at": "2026-11-30T16:00:00+00:00",
+              "fx_rate": "1",
+              "price_kind": "unadjusted_nav"
+            }
+          },
+          "price_date": null
+        }
+      ],
+      "opening": {
+        "source": "D6-SIM/depå-IB",
+        "cash_sek": "4708.970000",
+        "receivable_sek": "0",
+        "payable_sek": "0",
+        "positions": {
+          "TEST-RANTA": "258.9921",
+          "TEST-GLOBAL": "117.7237",
+          "TEST-SVERIGE": "47.0894"
+        }
+      },
+      "closing": {
+        "source": "D6-SIM/depå-UB",
+        "cash_sek": "10083.870000",
+        "receivable_sek": "0",
+        "payable_sek": "0",
+        "positions": {
+          "TEST-RANTA": "258.9921",
+          "TEST-GLOBAL": "116.7237",
+          "TEST-SVERIGE": "47.0894"
+        }
+      },
+      "bridge": [
+        {
+          "date": "2026-11-03",
+          "prior_nav_sek": "47089.490000",
+          "nav_before_flow_sek": "47089.390000",
+          "nav_after_flow_sek": "47089.390000",
+          "price_effect_sek": "0.000000",
+          "execution_effect_sek": "0.000000",
+          "rounding_sek": "0.000000",
+          "direct_cost_sek": "-0.10",
+          "external_flows_sek": {
+            "premium": "0",
+            "pension": "0",
+            "tax": "0"
+          },
+          "free_cash_sek": "4708.970000",
+          "receivable_sek": "99.90",
+          "payable_sek": "0"
+        },
+        {
+          "date": "2026-11-05",
+          "prior_nav_sek": "47089.390000",
+          "nav_before_flow_sek": "47089.390000",
+          "nav_after_flow_sek": "46389.390000",
+          "price_effect_sek": "0.000000",
+          "execution_effect_sek": "0",
+          "rounding_sek": "0.000000",
+          "direct_cost_sek": "0",
+          "external_flows_sek": {
+            "premium": "0",
+            "pension": "-700.00",
+            "tax": "0"
+          },
+          "free_cash_sek": "4108.870000",
+          "receivable_sek": "0",
+          "payable_sek": "0"
+        },
+        {
+          "date": "2026-11-10",
+          "prior_nav_sek": "46389.390000",
+          "nav_before_flow_sek": "46389.390000",
+          "nav_after_flow_sek": "48239.100000",
+          "price_effect_sek": "0.000000",
+          "execution_effect_sek": "0",
+          "rounding_sek": "0.000000",
+          "direct_cost_sek": "0",
+          "external_flows_sek": {
+            "premium": "1849.71",
+            "pension": "0",
+            "tax": "0"
+          },
+          "free_cash_sek": "5958.580000",
+          "receivable_sek": "0",
+          "payable_sek": "0"
+        },
+        {
+          "date": "2026-11-16",
+          "prior_nav_sek": "48239.100000",
+          "nav_before_flow_sek": "48239.100000",
+          "nav_after_flow_sek": "50439.390000",
+          "price_effect_sek": "0.000000",
+          "execution_effect_sek": "0",
+          "rounding_sek": "0.000000",
+          "direct_cost_sek": "0",
+          "external_flows_sek": {
+            "premium": "2200.29",
+            "pension": "0",
+            "tax": "0"
+          },
+          "free_cash_sek": "8158.870000",
+          "receivable_sek": "0",
+          "payable_sek": "0"
+        },
+        {
+          "date": "2026-11-20",
+          "prior_nav_sek": "50439.390000",
+          "nav_before_flow_sek": "50439.390000",
+          "nav_after_flow_sek": "52664.390000",
+          "price_effect_sek": "0.000000",
+          "execution_effect_sek": "0",
+          "rounding_sek": "0.000000",
+          "direct_cost_sek": "0",
+          "external_flows_sek": {
+            "premium": "2225.00",
+            "pension": "0",
+            "tax": "0"
+          },
+          "free_cash_sek": "10383.870000",
+          "receivable_sek": "0",
+          "payable_sek": "0"
+        },
+        {
+          "date": "2026-11-24",
+          "prior_nav_sek": "52664.390000",
+          "nav_before_flow_sek": "52664.390000",
+          "nav_after_flow_sek": "52364.390000",
+          "price_effect_sek": "0.000000",
+          "execution_effect_sek": "0",
+          "rounding_sek": "0.000000",
+          "direct_cost_sek": "0",
+          "external_flows_sek": {
+            "premium": "0",
+            "pension": "0",
+            "tax": "-300.00"
+          },
+          "free_cash_sek": "10083.870000",
+          "receivable_sek": "0",
+          "payable_sek": "0"
+        },
+        {
+          "date": "2026-11-30",
+          "prior_nav_sek": "52364.390000",
+          "nav_before_flow_sek": "52787.190000",
+          "nav_after_flow_sek": "52787.190000",
+          "price_effect_sek": "422.805200",
+          "execution_effect_sek": "0",
+          "rounding_sek": "-0.005200",
+          "direct_cost_sek": "0",
+          "external_flows_sek": {
+            "premium": "0",
+            "pension": "0",
+            "tax": "0"
+          },
+          "free_cash_sek": "10083.870000",
+          "receivable_sek": "0",
+          "payable_sek": "0"
+        }
+      ],
+      "opening_nav_sek": "47089.490000",
+      "closing_nav_sek": "52787.190000",
+      "twr": "0.00807204858630910647308029974679056628440",
+      "twr_definition": "Efter direkta placeringskostnader, före produktavgift och avkastningsskatt."
+    },
+    "checksum": "889ae31f78978a513668d17e5ddfbcb3d02a658c79b393c814b3f79e22da056f"
+  },
+  "premium_sources": {
+    "intake_checksum": "a05a75cdd70e5fb84bd8a7efaed09e3207aafde6b3ba1b9319e4d8d7773826c3",
+    "eligible_sek": "6275.00",
+    "withheld_sek": "4708.13",
+    "pending_sek": "0",
+    "suspense_sek": "175.00",
+    "suspense_checksum": "34b09173e52179adf02754252d058d11e1b3d83f078170677b2dcbf539ddadc0",
+    "after_month_end_sek": "250.00"
+  },
+  "pension_sources": {
+    "receipt_snapshot": "e8d92858f12122099de28fd0a09ba8a54b9d6b7c61b7e56c5568b4e976931b58",
+    "withholding_sek": "300.00",
+    "outstanding_withholding_sek": "0"
+  },
+  "duration": "4",
+  "avk_proposal": {
+    "code": "AVK-SIM-2026-96",
+    "supersedes_code": "AVK-SIM-2026-01",
+    "title": "Portföljavkastning i demo 2026-11",
+    "source_refs": "Paket D steg 6 / 889ae31f78978a513668d17e5ddfbcb3d02a658c79b393c814b3f79e22da056f",
+    "assumptions": {
+      "synthetic": true,
+      "description": "Låst avkastning från Paket D:s isolerade paper trading-prov.",
+      "definition": "after_direct_costs_before_fee_and_tax",
+      "months": [
+        {
+          "month": "2023-01-01",
+          "rate": "0.021"
+        },
+        {
+          "month": "2023-02-01",
+          "rate": "-0.012"
+        },
+        {
+          "month": "2023-03-01",
+          "rate": "0.004"
+        },
+        {
+          "month": "2023-04-01",
+          "rate": "0.009"
+        },
+        {
+          "month": "2023-05-01",
+          "rate": "0.003"
+        },
+        {
+          "month": "2023-06-01",
+          "rate": "0.014"
+        },
+        {
+          "month": "2023-07-01",
+          "rate": "0.013"
+        },
+        {
+          "month": "2023-08-01",
+          "rate": "-0.008"
+        },
+        {
+          "month": "2023-09-01",
+          "rate": "-0.018"
+        },
+        {
+          "month": "2023-10-01",
+          "rate": "-0.015"
+        },
+        {
+          "month": "2023-11-01",
+          "rate": "0.033"
+        },
+        {
+          "month": "2023-12-01",
+          "rate": "0.026"
+        },
+        {
+          "month": "2024-01-01",
+          "rate": "0.008"
+        },
+        {
+          "month": "2024-02-01",
+          "rate": "0.016"
+        },
+        {
+          "month": "2024-03-01",
+          "rate": "0.019"
+        },
+        {
+          "month": "2024-04-01",
+          "rate": "-0.016"
+        },
+        {
+          "month": "2024-05-01",
+          "rate": "0.017"
+        },
+        {
+          "month": "2024-06-01",
+          "rate": "0.012"
+        },
+        {
+          "month": "2024-07-01",
+          "rate": "0.006"
+        },
+        {
+          "month": "2024-08-01",
+          "rate": "0.005"
+        },
+        {
+          "month": "2024-09-01",
+          "rate": "0.011"
+        },
+        {
+          "month": "2024-10-01",
+          "rate": "-0.004"
+        },
+        {
+          "month": "2024-11-01",
+          "rate": "0.018"
+        },
+        {
+          "month": "2024-12-01",
+          "rate": "-0.003"
+        },
+        {
+          "month": "2025-01-01",
+          "rate": "0.019"
+        },
+        {
+          "month": "2025-02-01",
+          "rate": "-0.005"
+        },
+        {
+          "month": "2025-03-01",
+          "rate": "-0.024"
+        },
+        {
+          "month": "2025-04-01",
+          "rate": "-0.031"
+        },
+        {
+          "month": "2025-05-01",
+          "rate": "0.028"
+        },
+        {
+          "month": "2025-06-01",
+          "rate": "0.013"
+        },
+        {
+          "month": "2025-07-01",
+          "rate": "0.014"
+        },
+        {
+          "month": "2025-08-01",
+          "rate": "0.007"
+        },
+        {
+          "month": "2025-09-01",
+          "rate": "0.011"
+        },
+        {
+          "month": "2025-10-01",
+          "rate": "0.012"
+        },
+        {
+          "month": "2025-11-01",
+          "rate": "-0.003"
+        },
+        {
+          "month": "2025-12-01",
+          "rate": "0.008"
+        },
+        {
+          "month": "2026-01-01",
+          "rate": "0.011"
+        },
+        {
+          "month": "2026-02-01",
+          "rate": "0.006"
+        },
+        {
+          "month": "2026-03-01",
+          "rate": "-0.014"
+        },
+        {
+          "month": "2026-04-01",
+          "rate": "0.009"
+        },
+        {
+          "month": "2026-05-01",
+          "rate": "-0.007"
+        },
+        {
+          "month": "2026-06-01",
+          "rate": "0.004"
+        },
+        {
+          "month": "2026-07-01",
+          "rate": "0.012"
+        },
+        {
+          "month": "2026-08-01",
+          "rate": "-0.005"
+        },
+        {
+          "month": "2026-09-01",
+          "rate": "0.003"
+        },
+        {
+          "month": "2026-10-01",
+          "rate": "0.002"
+        },
+        {
+          "month": "2026-11-01",
+          "rate": "0.00807204858630910647308029974679056628440"
+        }
+      ]
+    }
+  },
+  "adopted_code": "AVK-SIM-2026-96",
+  "pension_month_close": {
+    "opening_sek": "47089.49",
+    "returns_sek": "380.11",
+    "fees_sek": "7.84",
+    "taxes_sek": "13.90",
+    "fees_waived_sek": "0.00",
+    "taxes_waived_sek": "0.00",
+    "premiums_sek": "6275.00",
+    "closing_sek": "52722.86",
+    "pension_debits_sek": "1000.00",
+    "death_reversals_sek": "0.00",
+    "pool_in_sek": "0.00",
+    "inheritance_sek": "0.00",
+    "tracks": 10,
+    "payout_parts": 4,
+    "new_guarantee_parts": 6,
+    "guarantee_opening_sek_per_month": "128.1135952030",
+    "guarantee_added_sek_per_month": "19.5114782196",
+    "guarantee_closing_sek_per_month": "147.6250734226",
+    "entries": 20,
+    "guarantee_versions": 0,
+    "guarantee_change_sek_per_month": "0",
+    "splits": 0,
+    "plans": 0,
+    "claims": 1,
+    "amount_decisions": 0,
+    "claims_gross_sek": "1000.00",
+    "company_support_sek": "0.00",
+    "unfunded_sek": "0.00",
+    "fundings": 0,
+    "state_changes": 0,
+    "death_settlements": 0,
+    "death_reversals": 0,
+    "inheritance_recipients": 0
+  },
+  "pension_month_close_hash": "bc6930229d480c03dafdec0774953098a8d10039d97aa759b06e0c6e481c855e"
+}
