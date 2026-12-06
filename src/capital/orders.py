@@ -218,6 +218,9 @@ class CapitalOrders:
 
     def view(self, access: CapitalAccess, group_id: str | None = None, *, cutoff: datetime | None = None) -> dict:
         self._authorize(access)
+        return self._view(group_id, cutoff=cutoff)
+
+    def _view(self, group_id: str | None = None, *, cutoff: datetime | None = None) -> dict:
         with closing(self.workspace.gateway._connect()) as db, db:
             db.execute("BEGIN")
             groups = self._groups(db)
@@ -242,16 +245,15 @@ class CapitalOrders:
         if work_id is None:
             return None
         work = self.workspace._get(db, work_id, access.actor_id)
-        if not work.analysis or not work.events or work.events[-1].kind != "review" or (
-            work.events[-1].details.get("outcome") != "approved"
-        ):
+        review = work.business_event
+        if not work.analysis or not review or review.kind != "review" or review.details.get("outcome") != "approved":
             raise BlockedError("Länkat rapportuppdrag behöver en godkänd analys och granskning.")
         version = work.analysis.details["reference"]["request"]["version_id"]
         source = self.workspace.gateway._latest(db, ATLAS_SCOPE)
         if source is None or source["id"] != version:
             raise BlockedError("Länkat rapportuppdrag behöver granskas på nytt efter källrättelsen.")
         return {"work_id": work_id, "analysis": work.analysis.checksum, "source": version,
-                "review": work.revision}
+                "review": review.checksum}
 
     def _make_terms(self, portfolio, request: OrderRequest) -> Rebalance:
         validate_day(request.day)
@@ -297,6 +299,50 @@ class CapitalOrders:
                        "risk_before": risk_before, "risk_after": risk_after,
                        "direct_cost_sek": sum((trade.cost_sek for trade in fills), D(0))}
 
+    def agent_portfolio(self, access: CapitalAccess) -> dict:
+        self._authorize_agent(access)
+        state = self._view()
+        return _jsonable({"scenario": SCENARIO, "cutoff": state["cutoff"], "value": asdict(state["value"]),
+                          "risk": state["risk"], "risk_error": state["risk_error"], "first_day": FIRST_DAY,
+                          "last_day": LAST_DAY, "policy": POLICY, "market_version": self.market.market_version,
+                          "policy_version": self.market.policy_version,
+                          "instruments": sorted(self.market.risk_input), "placement_mandate": False})
+
+    @staticmethod
+    def _authorize_agent(access: CapitalAccess) -> None:
+        CapitalGateway._authorize(access, ATLAS_SCOPE, "read", "model")
+        if access.role != "portfolio_pod":
+            raise AccessDeniedError("Förhandsvisningen kräver portföljteamledarens mandat.",
+                                    operation="capital_order_preview", actor_id=access.actor_id)
+
+    def preview_agent_order(self, request: OrderRequest, access: CapitalAccess) -> dict:
+        self._authorize_agent(access)
+        if request.work_id or request.replaces or request.risk_reducing:
+            raise InvalidInputError("Ange en ny provorder inom det ordinarie mandatet.")
+        with closing(self.workspace.gateway._connect()) as db, db:
+            db.execute("BEGIN")
+            groups = self._groups(db)
+            if self._active(groups):
+                raise ConflictError("Avgör den öppna ordergruppen innan ett nytt förslag bereds.")
+            terms, projection, settlement_day = self._preview(groups, request)
+        return _jsonable({
+            "scenario": SCENARIO, "market_version": self.market.market_version,
+            "policy_version": self.market.policy_version, "terms": asdict(terms), "projection": projection,
+            "settlement_date": settlement_day,
+            "request": request.model_dump(mode="json", exclude={"request_id", "work_id", "replaces", "risk_reducing"}),
+        })
+
+    def _preview(self, groups: dict[str, OrderGroup], request: OrderRequest) -> tuple[Rebalance, dict, date]:
+        if known_at(request.day) < self._clock_floor(groups):
+            raise ConflictError("Orderförslaget ligger före den senast bokförda händelsen.")
+        portfolio = self._portfolio(groups)
+        terms = self._make_terms(portfolio, request)
+        self._booking_cash(terms)
+        ready = known_at(terms.execution_date)
+        _, projection = self._simulate(portfolio, request, terms, ready,
+                                       at(terms.execution_date, time(12)), "projected", projected=True)
+        return terms, projection, settlement_date(portfolio, terms.execution_date)
+
     def propose(self, request: OrderRequest, access: CapitalAccess) -> OrderEvent:
         self._authorize(access, "portfolio_manager")
         command = request.model_dump(mode="json")
@@ -310,8 +356,6 @@ class CapitalOrders:
                     return group.events[0]
             if self._active(groups):
                 raise ConflictError("Avgör den öppna ordergruppen innan ett nytt förslag sparas.")
-            if known_at(request.day) < self._clock_floor(groups):
-                raise ConflictError("Orderförslaget ligger före den senast bokförda händelsen.")
             replacement = None
             if request.replaces:
                 corrected = self._get(groups, request.replaces)
@@ -321,20 +365,15 @@ class CapitalOrders:
                        and group.status not in {"rejected", "cancelled"} for group in groups.values()):
                     raise ConflictError("Rättelsen har redan ett ersättande förslag.")
                 replacement = {"proposal": corrected.id, "correction": corrected.events[-1].checksum}
-            portfolio = self._portfolio(groups)
             analysis = self._analysis_link(db, request.work_id, access)
-            terms = self._make_terms(portfolio, request)
-            self._booking_cash(terms)
-            ready = known_at(terms.execution_date)
-            _, projection = self._simulate(portfolio, request, terms, ready,
-                                           at(terms.execution_date, time(12)), "projected", projected=True)
+            terms, projection, settlement_day = self._preview(groups, request)
             return self._record(db, None, access, "proposed", terms.decision_at, {
                 "scenario": SCENARIO, "placement_mandate": False, "policy": POLICY,
                 "policy_version": self.market.policy_version, "market_version": self.market.market_version,
                 "request": command, "request_checksum": command_sum, "analysis_link": analysis,
                 "replacement_for": replacement,
                 "terms": asdict(terms), "projection": projection,
-                "settlement_date": settlement_date(portfolio, terms.execution_date),
+                "settlement_date": settlement_day,
             })
 
     def _verify_proposal(self, db, group, access):

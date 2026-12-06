@@ -748,6 +748,15 @@ Ett väntande barn returnerar run-/approval-referenser och propagagerar väntan 
 - Säkerhetsnej (otillåtet mål, cykel, djup, personnummer i texten, ogiltig referens) ger `blocked` hos föräldern. Antal barn, budget och okänt resultatschema är vanliga fel som modellen får hantera.
 - Länkad fortsättning genom kedjan efter ett godkännande byggs när ett aktivt par kan vänta (tidigast forsakring → compliance).
 
+**Internt specialistuppdrag i kapitalteamet:** `delegate_to_specialist` syns
+för ledaren när det betrodda uppdraget anger `specialist_target` som finns
+under teamets `specialists`. Betrodd kod lämnar barnets avgränsade `RunRequest`.
+Verktyget tar ett tomt dataobjekt. Samma delegerare kör barnet med separat
+profil, delad rotbudget, journal och väntestatus. Barnet kan inte delegera
+vidare. Efter avbrott fortsätter operatören i kapitalytan med sparade
+källreferenser, utkast och journaler.
+[Paket D steg 4](../projekt/05_kapitalförvaltning/KAPITALPAKET_STEG_4.md)
+
 ### 10.3 Flödesmotor och regeländringshantering
 
 **Historisk beskrivning från 2026-10-25:** flödesmotorn byggs för återanvändbara

@@ -257,9 +257,14 @@ class TestVerktyg:
     def test_kontrakten(self):
         assert {(t.name, t.pod, t.side_effect, t.pii) for t in GATEWAY_TOOLS.values()} == {
             ("actuarial_workbench", "analys", "write", False),
+            ("calculate_equity_analysis", "bolagsanalys", "compute", False),
             ("coordinate_company_work", "coordination", "write", False),
             ("list_regulatory_documents", "regelverk", "read", False),
+            ("read_capital_market", "marknadsdata", "read", False),
+            ("read_capital_portfolio", "portfolj", "read", False),
             ("read_regulatory_document", "regelverk", "read", False),
+            ("save_equity_draft", "bolagsanalys", "write", False),
+            ("save_portfolio_draft", "portfolj", "write", False),
             ("write_draft", "dokument", "write", False),
         }
         for tool in GATEWAY_TOOLS.values():

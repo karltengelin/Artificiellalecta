@@ -13,7 +13,8 @@ Varje agent tillhör ett team (B-026). Teamets ledande agent är dess orkestrera
 |------|-------|---------------|-----------------|--------|
 | Försäkring & kund (`forsakring`) | [Handläggaragent](agenter/handlaggaragent.md) | Ledande (orkestrerare) | Kundadministration & ärendehantering | 🟡 Byggd för `salary_report` (F5-1–4); hela ärendeflödet verifierat i Lakebase 2026-11-02 (F5-5–6). Dagligt urval valt i B-043 och verifierat i demo, `svc_test` och Lakebase 2026-11-02; driften schemalagd 2026-11-03 med första körning 2026-11-04, fler ärendetyper återstår |
 | Kommunikation (`kommunikation`) | [Kommunikationsagent](agenter/kommunikationsagent.md) | Ledande (orkestrerare) | Kund- & intressentkommunikation | 🔲 Ej påbörjad |
-| Kapitalförvaltning (`kapital`) | [Portföljförvaltningsagent](agenter/portfoljforvaltningsagent.md) | Ledande (orkestrerare) | Kapitalförvaltning | 🔲 Ej påbörjad |
+| Kapitalförvaltning (`kapital`) | [Portföljförvaltningsagent](agenter/portfoljforvaltningsagent.md) | Ledande (orkestrerare) | Kapitalförvaltning | 🟡 Beredning i lokal demo med portföljbedömning och valfritt orderutkast |
+| Kapitalförvaltning (`kapital`) | [Aktieanalytikeragent](agenter/aktieanalytikeragent.md) | Specialist | Bolagsanalys | 🟡 Låst rapport- och marknadsanalys på beställning av teamledaren |
 | Aktuarie & analys (`aktuarie`) | [Aktuarieagent](agenter/aktuarieagent.md) | Ledande (orkestrerare) | Aktuariell verksamhet | Dialog och analysarbetsbänk tillbyggda 2026-11-02: behöriga data, värderingsscenarier, kassaflöden, utfallsanalys, begränsad dödlighetsmodellering och källbundna diagram/rapporter. Full förändringsanalys, ALM och solvens har kvarstående beroenden; [drift](aktuarie_dialog.md) |
 | Aktuarie & analys (`aktuarie`) | [Data scientist-agent](agenter/data-scientist-agent.md) | Specialist | Datahantering & analys | 🔲 Ej påbörjad |
 | Regelefterlevnad & rapportering (`compliance`) | [Compliance-agent](agenter/compliance-agent.md) | Ledande (orkestrerare) | Regelefterlevnad | 🟡 Profil, källäsning, utkast och parametertolkning byggda (3c-T); modellverifiering 3c-V och generell regeländringshantering återstår |
@@ -27,12 +28,11 @@ Varje agent tillhör ett team (B-026). Teamets ledande agent är dess orkestrera
 ## 2. Mandatbeskrivningar
 
 Mandaten nedan är målbilden. Tabellen ovan och respektive agentinstruktion skiljer
-byggt verktygsstöd från planerat arbete. Endast tre profiler finns i körpolicyn:
-handläggare, compliance och aktuarie. Sedan 2026-10-27 finns avgränsad delegering
-compliance → aktuarie (3c-1, B-039), synkront och bara för tillåtna uppdrag utan
-personuppgifter eller överfört parametermandat. Övriga par och frågeingångens
-användning återstår. En beskriven roll, aktiv profil och verifierad
-verksamhetsförmåga ska redovisas var för sig.
+byggt verktygsstöd från planerat arbete. Körpolicyn har profiler för
+handläggare, compliance, aktuarie, bolagsorkestratör och kapitalteamets två
+agenter. Compliance → aktuarie och portföljledare → aktieanalytiker är
+avgränsade delegeringsvägar med egna profiler och delad rotbudget.
+[Körpolicy och mandatgränser](harness.md#102-delegeringsregler-för-fas-3c)
 
 **Compliance-agent**
 Tolkar lagar, förordningar och föreskrifter och omsätter dem till operativa konsekvenser för bolaget. Ansvarar för styrdokumentsstruktur och tar emot eskaleringar från samtliga agenter i juridiskt tveksamma fall. (B-011)
@@ -47,7 +47,15 @@ Hanterar kundadministration och ärenden för ITP1 ålderspension utan efterleva
 Utför statistiska analyser och bygger datamodeller. Levererar analytiska underlag till Aktuarieagenten, Rapporteringsagenten och Portföljförvaltningsagenten. Samarbetar med Utvecklaragenten kring datainfrastruktur.
 
 **Portföljförvaltningsagent**
-Ska övervaka placeringstillgångar mot antagna placeringsriktlinjer och förbereda investeringsbeslut för manuellt godkännande (§3.5). Tillämplighet utgår från projektets LTF/IORP II-regim och regelverkskartan, utan automatiska Solvens II-krav. Riktlinjen är ännu beslutsutkast och agenten är inte byggd.
+Beställer specialistanalys, bedömer rapportens betydelse för portföljen och
+förbereder ställningstagande och vid behov ett diagnostiskt fondorderutkast.
+Operatören granskar och fattar beslut. Projektets placeringsriktlinje är
+fortsatt ett beslutsutkast.
+
+**Aktieanalytikeragent**
+Jämför rapporter och bereder värdering, avkastning och en källbunden tes med
+invändning och bevakningspunkt. Teamledaren beställer analysen inom
+kapitaluppdragets låsta källversion.
 
 **Utvecklaragent**
 Bygger och underhåller kod, agenter, skills och integrationer (utvecklarroll). Ansvarar för datapipelines och databasens integritet (data engineer-roll). Ingår i regelförändringsflödet.

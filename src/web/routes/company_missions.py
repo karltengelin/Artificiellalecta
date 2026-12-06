@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
 from starlette.concurrency import run_in_threadpool
 
+from agents.company_capabilities import CAPITAL_REPORT
 from agents.company_missions import ACTIONS
 from agents.gateways import GatewayError
 from services.errors import (
@@ -29,13 +30,18 @@ STATUSES = {
     "rejected": "Avslaget", "taken_over": "Övertaget", "reconciliation_required": "Behöver avstämning",
     "completed": "Klart", "interrupted": "Avbrutet", "cancelled": "Avbeställt", "superseded": "Ersatt",
     "failed": "Körning misslyckades", "limit_reached": "Körgräns nådd", "blocked": "Blockerat",
+    "agent_running": "Kapitalteamet arbetar", "agent_waiting": "Väntar på operatören",
+    "preparing": "Påbörjat", "analysis_saved": "Analys sparad", "awaiting_review": "Väntar på granskning",
+    "approved": "Godkänt", "returned": "Återremitterat", "source_updated": "Ny källversion",
+
 }
 REVIEW_LABELS = {
     "approve_interpretation": "Godkänn tolkning för analysmandat",
     "prepare_parameter_activation": "Anta parameterändringen",
     "prepare_development": "Anta regeln för Utveckling",
 }
-TEAM_LABELS = {"compliance": "Compliance", "aktuarie": "Aktuarie", "utveckling": "Utveckling"}
+TEAM_LABELS = {"compliance": "Compliance", "aktuarie": "Aktuarie", "utveckling": "Utveckling",
+               "kapital": "Kapitalförvaltning"}
 
 
 def workspace(request):
@@ -93,7 +99,9 @@ def detail(request: Request, ident: str):
     review = next(iter(state["reviews"]), None) if state["status"] == "waiting_review" else None
     basis = next((i for i in state["assignments"].values() if i["id"] == review["basis"]), None) if review else None
     domain_action = state["external"]
-    return page(request, "company_mission.html", mission=row, state=state, follow_key=uuid4().hex,
+    capital = {item["id"]: pilot.capital.snapshot(actor, item) for item in state["assignments"].values()
+               if pilot.capital and item["capability"] == CAPITAL_REPORT and item["run"]}
+    return page(request, "company_mission.html", mission=row, state=state, follow_key=uuid4().hex, capital=capital,
                 review=review, basis=basis, enabled=pilot.ai is not None, can_process=state["status"] in ACTIONS,
                 development_wait=domain_action and domain_action["kind"] == "prepare_development",
                 known_cost=sum((run["usage"] or {}).get("cost_usd", 0) for run in state["runs"]

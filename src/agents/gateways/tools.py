@@ -22,6 +22,8 @@ from agents.gateways.regulatory import (
     RegulatoryGateway,
 )
 from ai import ToolSpec
+from capital.agent_tools import ANALYZE, MARKET, PORTFOLIO, POSITION, THESIS, Empty, EquityDraft, PortfolioDraft
+from services.errors import AccessDeniedError, ServiceError
 
 
 @dataclass(frozen=True)
@@ -34,6 +36,9 @@ class GatewayContext:
     drafts: DraftGateway
     actuarial: Any = None
     coordination: Any = None
+    capital: Any = None
+    agent: str | None = None
+    parent_run_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -44,10 +49,13 @@ class Gateways:
     drafts: DraftGateway = field(default_factory=DraftGateway)
     actuarial: Any = None
     coordination: Any = None
+    capital: Any = None
 
-    def context(self, team: str, run_id: str) -> GatewayContext:
+    def context(self, team: str, run_id: str, *, agent: str | None = None,
+                parent_run_id: str | None = None) -> GatewayContext:
         return GatewayContext(team=team, run_id=run_id, regulatory=self.regulatory, drafts=self.drafts,
-                              actuarial=self.actuarial, coordination=self.coordination)
+                              actuarial=self.actuarial, coordination=self.coordination, capital=self.capital,
+                              agent=agent, parent_run_id=parent_run_id)
 
 
 @dataclass(frozen=True)
@@ -55,7 +63,7 @@ class GatewayTool:
     name: str
     pod: str
     description: str
-    side_effect: str  # read eller write, som OperationKind
+    side_effect: str  # som OperationKind
     pii: bool
     input_model: type[BaseModel]
     call: Callable[[GatewayContext, Any], BaseModel]
@@ -86,11 +94,37 @@ def _coordination_call(ctx: GatewayContext, data: CoordinationInput) -> BaseMode
     return ctx.coordination.invoke(ctx.team, ctx.run_id, data)
 
 
+def _capital_tool(name, pod, effect, input_model, description):
+    def call(ctx: GatewayContext, data: BaseModel) -> BaseModel:
+        if ctx.capital is None:
+            raise GatewayError("unavailable", "Ett aktivt kapitaluppdrag krävs.")
+        try:
+            return ctx.capital.invoke(ctx.team, ctx.agent, ctx.run_id, ctx.parent_run_id, name, data)
+        except AccessDeniedError as exc:
+            raise GatewayError("denied", str(exc), security=True) from None
+        except (ServiceError, ValueError) as exc:
+            raise GatewayError("invalid", str(exc)[:1200]) from None
+
+    return GatewayTool(name, pod, description, effect, False, input_model, call)
+
+
 from agents.actuarial_workbench import WorkbenchInput
 
 GATEWAY_TOOLS = {
     tool.name: tool
     for tool in (
+        _capital_tool(MARKET, "marknadsdata", "read", Empty,
+                      "Läs källversionen och täckningen för modellåtkomst i det låsta uppdraget."),
+        _capital_tool(ANALYZE, "bolagsanalys", "compute", Empty,
+                      "Beräkna bolagsanalysen med rapportjämförelse, värdering och avkastning från låsta källor."),
+        _capital_tool(THESIS, "bolagsanalys", "write", EquityDraft,
+                      "Spara en källbunden tes med en invändning och bevakningspunkt. Ange beräkningens id."),
+        _capital_tool(PORTFOLIO, "portfolj", "read", Empty,
+                      "Läs portföljvärde, likviditet och risk i den syntetiska orderportföljen, samt uppdragets "
+                      "specialistutkast och tillgänglig genomlysning i rapportfallet."),
+        _capital_tool(POSITION, "portfolj", "write", PortfolioDraft,
+                      "Spara behåll eller bevaka med motivering och uppföljning. Ett frivilligt orderutkast omprövas "
+                      "med provportföljens ordinarie riskkontroller och sparas för operatören."),
         GatewayTool(
             name=SKILL, pod="coordination", side_effect="write", pii=False,
             description="Samordna det aktuella bolagsuppdraget. catalog läser teamens uppdrag, profiler och "

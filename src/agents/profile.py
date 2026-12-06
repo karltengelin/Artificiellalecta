@@ -102,6 +102,7 @@ class EffectiveProfile:
     parameter_change_ref: str | None  # uppdragets godkända parameterförslag – dispatchern kräver samma
     _skills: SkillRegistry
     delegation_targets: tuple[str, ...] = ()  # team som körningen får delegera till (3c-1) – tomt = inga
+    specialist_target: str | None = None
     depth: int = 0  # körningens djup i en delegeringskedja; roten är 0
 
     def visible(self) -> list[SkillDecision]:
@@ -175,6 +176,7 @@ def compile_profile(
     *,
     agent_id: str | None = None,
     request: RunRequest | None = None,
+    specialist_from: str | None = None,
 ) -> EffectiveProfile:
     """Räknar fram agentens effektiva profil just nu.
 
@@ -185,7 +187,7 @@ def compile_profile(
     Tjänstelagrets nivå läses färskt via `service.decision()`. Skapa en ny ServiceLayer
     (och därmed ProductRuleCatalog) vid körstart, så att regelstatus och datum är aktuella.
     """
-    agent_id = _resolve_agent(ecosystem, agent_id, request)
+    agent_id = _resolve_agent(ecosystem, agent_id, request, specialist_from)
     agent = ecosystem.agent(agent_id)
     team = ecosystem.teams[agent.team]
     limits = ecosystem.agent_limits(agent_id)
@@ -193,6 +195,7 @@ def compile_profile(
     run_denied: set[str] = set()
     run_only: set[str] | None = None
     run_effects: frozenset[OperationKind] | None = None
+    specialist_target = None
     if request is not None:
         if over := request.limits.exceeding(limits):
             raise RunRequestError(f"Uppdraget får bara sänka gränserna ({'; '.join(over)})")
@@ -209,6 +212,9 @@ def compile_profile(
             raise RunRequestError(
                 f"Uppdraget anger delegeringsmål som agenten '{agent_id}' inte har: {', '.join(extra)}"
             )
+        specialist_target = request.specialist_target
+        if specialist_target is not None and (agent_id != team.lead or specialist_target not in team.specialists):
+            raise RunRequestError("Uppdragets interna specialist måste vara registrerad för teamledaren")
 
     # Mål utan aktiv ledande profil (t.ex. kommunikation) ger inget verktyg (B-039 §3)
     targets = tuple(t for t in (request.delegation_targets if request else ()) if t in ecosystem.teams)
@@ -265,7 +271,9 @@ def compile_profile(
             level = AgentAccess.AGENT  # delegeringens egen prövning gäller (agents.delegation)
             if not ecosystem.delegation.enabled:
                 reasons.append("delegering är avstängd i körpolicyn (delegation.enabled)")
-            if not targets:
+            if skill.target == "delegate_to_specialist" and specialist_target is None:
+                reasons.append("uppdraget anger ingen registrerad specialist")
+            if skill.target == "delegate_to_team" and not targets:
                 reasons.append("uppdraget anger inga delegeringsmål med aktiv profil (delegation_targets)")
         elif skill.source == "gateway":
             level = AgentAccess.AGENT  # gatewayens egen policy gäller; ingen nivå i tjänstelagret
@@ -305,8 +313,10 @@ def compile_profile(
             if d.source == "harness" and d.visible else d
             for d in decisions
         ]
-    if not any(d.visible and d.source == "harness" for d in decisions):
+    if not any(d.visible and d.operation == "delegate_to_team" for d in decisions):
         targets = ()
+    if not any(d.visible and d.operation == "delegate_to_specialist" for d in decisions):
+        specialist_target = None
 
     return EffectiveProfile(
         agent_id=agent_id,
@@ -322,11 +332,14 @@ def compile_profile(
         parameter_change_ref=request.parameter_change_ref if request is not None else None,
         _skills=skills,
         delegation_targets=targets,
+        specialist_target=specialist_target,
         depth=request.depth if request is not None else 0,
     )
 
 
-def _resolve_agent(ecosystem: Ecosystem, agent_id: str | None, request: RunRequest | None) -> str:
+def _resolve_agent(
+    ecosystem: Ecosystem, agent_id: str | None, request: RunRequest | None, specialist_from: str | None,
+) -> str:
     if request is None:
         if agent_id is None:
             raise RunRequestError("Ange agent_id eller ett uppdrag")
@@ -338,7 +351,10 @@ def _resolve_agent(ecosystem: Ecosystem, agent_id: str | None, request: RunReque
     chosen = request.agent or team.lead
     if agent_id is not None and agent_id != chosen:
         raise RunRequestError(f"Uppdraget gäller '{chosen}', inte '{agent_id}'")
-    if chosen != team.lead:
+    if chosen != team.lead and not (
+        specialist_from == team.lead and chosen in team.specialists and request.depth > 0
+        and request.parent_run_id and request.root_run_id
+    ):
         # Teamets ytterdörr (B-026 §3.2): uppdrag går till ledande agent, som själv
         # beställer av specialister när delegering finns (Fas 3c)
         raise RunRequestError(

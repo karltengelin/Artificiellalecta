@@ -14,14 +14,14 @@ from zoneinfo import ZoneInfo
 
 from pydantic import AwareDatetime, ValidationError
 
-from capital.sources import Digest, Key, Package, Quote, Record, Use
+from capital.sources import CorporateEvent, Digest, EventCoverage, Key, Package, Quote, Record, Use
 from services.errors import AccessDeniedError, BlockedError, ConflictError, InvalidInputError, NotFoundError
 
 STOCKHOLM = ZoneInfo("Europe/Stockholm")
 ENVIRONMENT = "paper_diagnostic"
 OPERATIONS = {
     "publish": frozenset({"source_owner"}),
-    "read": frozenset({"source_owner", "analyst", "portfolio_manager", "operator", "analyst_pod"}),
+    "read": frozenset({"source_owner", "analyst", "portfolio_manager", "operator", "analyst_pod", "portfolio_pod"}),
 }
 
 
@@ -86,6 +86,13 @@ class SourceView:
     @property
     def order_data_status(self) -> Literal["blocked"]:
         return "blocked"  # Den diagnostiska gatewayen lämnar aldrig en bokningsbar prisgrund.
+
+
+@dataclass(frozen=True)
+class MarketObservations:
+    quotes: tuple[Quote, ...]
+    events: tuple[CorporateEvent, ...]
+    event_coverage: tuple[EventCoverage, ...]
 
 
 def _scope_key(scope: Scope | Package) -> tuple[str, str, str]:
@@ -159,10 +166,11 @@ class CapitalGateway:
 
     @staticmethod
     def _authorize(access: CapitalAccess, scope: Scope, operation: str, use: Use) -> None:
+        agent_roles = {"analyst_pod", "portfolio_pod"}
         proper_actor = (
-            access.actor_type == "agent" and access.role == "analyst_pod" and use == "model"
+            access.actor_type == "agent" and access.role in agent_roles and use == "model"
         ) or (
-            access.actor_type == "human" and access.role != "analyst_pod" and use != "model"
+            access.actor_type == "human" and access.role not in agent_roles and use != "model"
         )
         if (
             not access.actor_id.strip() or access.team != "kapital" or access.environment != ENVIRONMENT
@@ -263,8 +271,69 @@ class CapitalGateway:
 
     def read(self, request: ReadRequest, access: CapitalAccess, *, use: Use = "human") -> SourceView:
         self._authorize(access, request.scope, "read", use)
+        if access.role == "portfolio_pod":
+            raise AccessDeniedError("Teamledaren får portföljprojektionen för sitt uppdrag.", operation="read",
+                                    actor_id=access.actor_id)
         row = self._select(request)
         return self._view(request, self._load(row), self._version(row), access, use)
+
+    def model_coverage(self, request: ReadRequest, access: CapitalAccess) -> dict:
+        """Täckning utan att återge identitet eller innehåll från mänskliga källor."""
+        self._authorize(access, request.scope, "read", "model")
+        row = self._select(request)
+        sources = self._load(row).sources
+        known = {key: source for key, source in sources.items() if source.available_at <= request.as_of}
+        allowed = {key: source.title for key, source in known.items() if "model" in source.permitted}
+        return {"source_version": row["id"], "price_day": request.price_day.isoformat(),
+                "model_sources": allowed, "restricted_count": len(known) - len(allowed)}
+
+    def _model_observations(self, request: ReadRequest, access: CapitalAccess, role: str):
+        self._authorize(access, request.scope, "read", "model")
+        if access.role != role:
+            raise AccessDeniedError("Underlaget kräver rätt kapitalroll.", operation="read", actor_id=access.actor_id)
+        if request.price_day > market_day(request.as_of):
+            raise InvalidInputError("Kursdagen ligger efter kunskapstidpunkten.")
+        data = self._load(self._select(request))
+        allowed = {key for key, source in data.sources.items()
+                   if "model" in source.permitted and source.available_at <= request.as_of}
+        return data, lambda row: row.source in allowed and row.available_at <= request.as_of
+
+    def model_market(
+        self, request: ReadRequest, access: CapitalAccess, instruments: tuple[str, str], start: date,
+    ) -> MarketObservations:
+        data, allowed = self._model_observations(request, access, "analyst_pod")
+
+        def period(rows):
+            return (row for row in rows if start <= market_day(row.observed_at) <= request.price_day)
+
+        def select(rows):
+            known = tuple(row for row in rows if row.instrument in instruments and row.available_at <= request.as_of
+                          and data.sources[row.source].available_at <= request.as_of)
+            if not all(map(allowed, known)):
+                raise BlockedError("Kursberäkningen innehåller underlag som saknar modellrätt.")
+            return known
+
+        return MarketObservations(select(period(data.quotes)), select(period(data.events)), select(data.event_coverage))
+
+    def model_portfolio(self, request: ReadRequest, access: CapitalAccess, instrument: str) -> dict:
+        data, allowed = self._model_observations(request, access, "portfolio_pod")
+        if not allowed(data.snapshot):
+            raise BlockedError("Den daterade rapportportföljen saknar modellrätt.")
+        permitted_instruments = {
+            key for key, value in data.instruments.items()
+            if "model" in data.sources[value.source].permitted and data.sources[value.source].available_at <= request.as_of
+        }
+        exposures = sorted(
+            (row for row in data.exposures if row.instrument == instrument and row.fund in data.snapshot.fund_values_sek
+             and allowed(row) and {row.fund, row.instrument} <= permitted_instruments),
+            key=lambda row: (row.fund, row.observed_at),
+        )
+        snapshot = data.snapshot.model_dump(mode="json")
+        snapshot["fund_values_sek"] = {key: value for key, value in snapshot["fund_values_sek"].items()
+                                       if key in permitted_instruments}
+        return {"report_snapshot": snapshot,
+                "historical_fund_exposures": [row.model_dump(mode="json") for row in exposures],
+                "current_exposure_status": "unverified"}
 
     def _view(
         self, request: ReadRequest, data: Package, version: SourceVersion, access: CapitalAccess, use: Use,

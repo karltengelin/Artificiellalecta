@@ -34,6 +34,12 @@
     <li><a href="/team/aktuarie">Aktuarieteamet</a><span>{{ 'Dialogen är ansluten' if actuary_ready else 'Dialogen är inte aktiverad' }}</span></li>
     {% if settings.database == 'demo' %}
     <li><a href="/team/kapital">Kapitalförvaltning</a><span>{% if capital_status and capital_status.pending %}{{ capital_status.pending }} väntar på granskning{% elif capital_status and capital_status.coverage %}Kurstäckning för vald kursdag{% elif capital_status %}Kontrollera kapitalets källor{% else %}Manuell rapportanalys i Demo{% endif %}</span></li>
+    {% if capital_status and (capital_status.watch or capital_status.paused) %}
+    <li><a href="/team/kapital/bevakning">Morgonbevakning</a><span>
+      {% if capital_status.paused %}Pausad{% elif capital_status.watch.state == 'complete' %}Full täckning{% else %}Ofullständig täckning{% endif %}
+      {% if capital_status.watch %} · {{ capital_status.watch.requested_through }}{% endif %}
+    </span></li>
+    {% endif %}
     <li><a href="/central/fragor">Fråga bolaget</a><span>{{ 'Nya uppdrag kan startas' if company_ready else 'Nya AI-körningar är avstängda' }}</span></li>
     <li><a href="/central/utveckling">Utveckling</a><span>Lokal pilot för ändringsärenden</span></li>
     {% else %}

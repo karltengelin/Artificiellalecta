@@ -55,6 +55,11 @@ demo kör `python scripts/testing/run_tests.py --suite orchestration --run`.
   ordinarie ledarprofiler med avgränsat verktygsurval. Utveckling får en
   U4-beställning via `ChangeRequests`. Parametermandat binds till nyckel,
   värde, giltighetsdag och tio års horisont efter operatörens tolkningsbeslut.
+- Kapital tar emot en avgränsad fråga om Atlas Copco B:s rapport för tredje
+  kvartalet 2026. Beställningen låser källversion, kunskapstid och kursdag.
+  Kapitalytan äger analys och beslut. Centralen visar beräkning, väntan och
+  uppdragets länk från samma arbetsjournal.
+  [Paket D steg 5](../projekt/05_kapitalförvaltning/KAPITALPAKET_STEG_5.md).
 - Segment och specialistkörningar drar från samma kvarvarande harnessbudget.
   Läsvyn summerar känd kostnad per körning. Vid avbrott reserveras kvarvarande
   segmenttak för budgetprövningen och kostnadstäckningen markeras. Varje
