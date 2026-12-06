@@ -149,7 +149,7 @@ drivs av Codex. De anpassas efter samordning med Codex enligt AGENTS.md (se back
 
 - [x] **F0:** beslutsförslaget godkänt och loggat som B-061 (2026-12-06).
 - [x] **F1:** inventeringen av sidor, roller och orkestratorns källor, klar 2026-12-06 ([INVENTERING.md](INVENTERING.md)).
-- [ ] **F2:** intervjun och Karls bekräftade sammanfattning.
+- [ ] **F2:** intervjun och Karls bekräftade sammanfattning. Intervjun genomförd 2026-12-06 ([INTERVJU.md](INTERVJU.md)); sammanfattningen väntar på Karls bekräftelse.
 - [ ] **F3:** skisser av skalet och dialogytan, därefter handläggarens och aktuariens ytor.
 - [ ] **F4:** designstoppet med valen G1–Gn.
 - [ ] **F5 steg 1–5** enligt byggordningen ovan.
