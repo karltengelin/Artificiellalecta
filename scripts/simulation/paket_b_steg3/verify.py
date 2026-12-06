@@ -6,12 +6,17 @@ Kontrollerar i en `READ ONLY`-transaktion (Postgres) med den betrodda anslutning
 - AVK-SIM-2026-02 är antagen från 2026-11-01 med innehållet enligt P6-MANAD-001 D5 och är månadens grund;
 - **fall 16:** en ny granskning ger samma summa och status `closed` – ingen ny effekt;
 - **fall 37:** novembers premier är 51 623,90 kr ur paket A, varav SvenskIndustries delbetalning 15 362,24 kr,
-  bokade som garantidelar och premieposter; avstämningskontots 36 261,66 kr följer inte med;
+  bokade som nya garantidelar och premieposter; avstämningskontots 36 261,66 kr följer inte med. Nya versioner
+  av befintliga garantidelar (delning, plan eller dödsfall) räknas inte som premier;
 - ledger-utdraget per 2026-11-30 är godkänt och stämmer med stängningens utgående kapital; A6 med källan
   `ledger` per 2026-11-30 klarar sina kontroller;
 - att ingen agentroll har rättigheter på journalen (bara Postgres);
-- med `--backup`: bara journalens fyra tabeller, `valuation_bases` (en ny grund) och `operation_events`
-  (loggrader efter backupen) har ändrats, med journalens tillskott lika med verifikationernas innehåll.
+- med `--backup`: bara journalens fyra tabeller, `valuation_bases` (en ny grund), `operation_events`
+  (loggrader efter backupen) och pensionsdelens tabeller har ändrats. Journalens tillskott ska vara lika med
+  verifikationernas innehåll, och pensionsdelens lika med det stängningen skrev: ärenden med källan
+  `month_close:2026-11-30`, uttagsdelar och lägen ur delningar och lägesändringar, standardplaner och rader med
+  verifikationens `batch_id` (steg 4–7). Backupen ska vara tagen före steg 3 och kontrollen köras före nästa
+  skrivande steg.
 
 Väntade belopp gäller Lakebase; `--expected none` prövar bara sambanden. Databasen väljs med DATABASE_URL.
 Resultatet skrivs till huvudkatalogens `logs/simulation/paket-b-steg3/verify.json`. Ändrar ingenting.
@@ -31,7 +36,7 @@ parser.add_argument("--backup", type=Path, help="Backupmappen (manifest.json) ta
 parser.add_argument("--expected", choices=("lakebase", "none"), default="lakebase")
 args = parser.parse_args()
 
-from sqlalchemy import func, select, text  # noqa: E402
+from sqlalchemy import bindparam, func, select, text  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
 
 from models import (  # noqa: E402
@@ -95,9 +100,11 @@ with engine.connect() as conn:
         plan = mc.plan_month(s, NOVEMBER, today())
         check("fall 16: ny granskning ger samma summa utan ny effekt",
               plan.status == "closed" and plan.checksum == batch.checksum, f"{plan.status} {plan.checksum[:12]}")
-        # Fall 37 i stängningen
+        # Fall 37 i stängningen. Bara nya garantidelar är premier; nya versioner av befintliga delar (delning, plan
+        # eller dödsfall, steg 4–7) har `supersedes_id` och redovisas i totalen `guarantee_versions`.
         premiums = chain[0].content["premiums"]
-        parts = s.scalars(select(LedgerGuaranteePart).where(LedgerGuaranteePart.batch_id == chain[0].id)).all()
+        parts = s.scalars(select(LedgerGuaranteePart).where(LedgerGuaranteePart.batch_id == chain[0].id,
+                                                            LedgerGuaranteePart.supersedes_id.is_(None))).all()
         entries = s.scalars(select(LedgerCapitalEntry).where(LedgerCapitalEntry.batch_id == chain[0].id,
                                                              LedgerCapitalEntry.reason == "premium")).all()
         booked = sum((p.premium_sek for p in parts), Decimal(0))
@@ -134,7 +141,19 @@ with engine.connect() as conn:
                  "ledger_controls": sum(count(s, LedgerControl, LedgerControl.batch_id == b.id) for b in chain)}
         check("radernas antal enligt verifikationerna", added["ledger_capital_entries"] == sum(
             b.content["totals"]["entries"] for b in chain) and added["ledger_guarantee_parts"] == sum(
-            b.content["totals"]["new_guarantee_parts"] for b in chain), added)
+            b.content["totals"]["new_guarantee_parts"] + b.content["totals"].get("guarantee_versions", 0)
+            for b in chain), added)
+        # Pensionsdelens rader som stängningen skriver i samma transaktion (steg 4–7), per tabell
+        ids = [form for b in chain for form in (str(b.id), b.id.hex)]  # Postgres med bindestreck, SQLite utan
+        pension = {"cases": ("SELECT count(*) FROM cases WHERE source_reference = :ref",
+                             {"ref": f"month_close:{NOV_END.isoformat()}"}),
+                   **{t: (f'SELECT count(*) FROM "{t}" WHERE CAST(batch_id AS TEXT) IN :ids', {"ids": tuple(ids)})
+                      for t in ("payout_amounts", "pension_claims", "pension_claim_fundings", "death_settlements",
+                                "pension_claim_reversals")}}
+        totals = [b.content["totals"] for b in chain]
+        from_content = {"payout_parts": sum(t.get("splits", 0) for t in totals),
+                        "payout_part_states": sum(t.get("splits", 0) + t.get("state_changes", 0) for t in totals),
+                        "payout_plans": sum(len(b.content.get("pension", {}).get("standard_plans", [])) for b in chain)}
     if engine.dialect.name == "postgresql":
         roles = _agent_roles(conn)
         granted = granted_to_agents(conn, roles)
@@ -151,11 +170,18 @@ with engine.connect() as conn:
             {"n": max(events[1] - events[0], 0)})]
         bases = moved.pop("valuation_bases", (0, 0))
         ledger = {t: moved.pop(t, (before.get(t, 0), before.get(t, 0))) for t in TABLES}
+        # Pensionsdelens tillskott ur stängningen (steg 4–7): ärenden, delning, lägen, planer, rätter och avräkningar
+        written = {**{t: conn.execute(text(sql).bindparams(*([bindparam("ids", expanding=True)] if "ids" in p else [])),
+                                      p).scalar_one() for t, (sql, p) in pension.items() if t in before},
+                   **{t: n for t, n in from_content.items() if t in before}}
+        own = {t: moved.pop(t) for t in written if t in moved and moved[t][1] - moved[t][0] == written[t]}
         ok = (not moved and bases[1] - bases[0] in (0, 1) and events[1] >= events[0] and set(logged) <= STEP3_OPS
               and all(ledger[t][1] - ledger[t][0] == added[t] for t in added))
-        check("övriga radantal som i backupen (utom journalens tillskott, AVK-grunden och loggraderna)", ok,
+        check("övriga radantal som i backupen (utom journalens och pensionsdelens tillskott, AVK-grunden och "
+              "loggraderna)", ok,
               {**moved, "valuation_bases": bases, "operation_events": events,
-               "logged_since_backup": sorted(set(logged)), **{t: ledger[t] for t in added}})
+               "logged_since_backup": sorted(set(logged)), **{t: ledger[t] for t in added},
+               **{f"stängningens {t}": v for t, v in own.items()}})
     conn.rollback()
 
 result = {"database": f"{engine.dialect.name}:{engine.url.database}",

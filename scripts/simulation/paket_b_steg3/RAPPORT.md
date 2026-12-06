@@ -88,8 +88,9 @@ Stängningens summor:
 - *radernas antal enligt verifikationerna:* 29 garantidelar mot 27 nya ur premierna, av samma skäl;
 - *övriga radantal:* 11 ärenden, en uttagsdel och ett delningsläge undantas inte.
 
+*Rättat 2026-12-06:* kontrollen räknar bara nya garantidelar som premier och godtar pensionsdelens rader ur stängningen; mot Lakebase ger den 16 av 16 utan `--backup`. Med `--backup` godtas ärenden med källan `month_close:2026-11-30`, uttagsdelar och lägen ur delningar och lägesändringar, standardplaner och rader med verifikationens `batch_id`. Backupen ska vara tagen före stängningen och kontrollen köras före nästa skrivande steg; efter steg 9 punkt 7 visar `--backup 20261206T075348Z` därför punktens egna rader.
+
 ## Kvar och öppet
 
 - **December:** AVK för december 2026 är beslutad 2026-11-29 (tillägg till B-057): AVK-SIM-2026-03 med syntetisk +0,20 %, antas med `paket_b_steg9/adopt_avk_december.py` tidigast 2027-01-01.
-- **`verify.py`:** bör känna igen delningar och pensionsärenden före decembers stängning, så att de fyra kända avvikelserna försvinner.
 - **Beslutsloggen:** valen S1–S7 är loggade som B-050.

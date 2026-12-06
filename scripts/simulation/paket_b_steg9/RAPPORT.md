@@ -147,7 +147,7 @@ Margareta Bergs M stämmer på öret med provets facit.
 - **`verify.py --replaced`** efter `capital`: inga avvikelser; bara decembers stängning är inte gjord. Mellan `start`
   och `capital` visade kontrollen av bolagsinsättningen väntat FEL, eftersom den prövas så snart planer finns.
 - **`paket_b_steg3/verify.py --expected none`** efter stängningen: 13 av 17 med fyra kända avvikelser, se steg 3:s
-  rapport.
+  rapport. Kontrollen är rättad samma dag och ger 16 av 16 utan `--backup`.
 - **E_min:** ATT_GORA förutsåg den första E_min per 2026-11-30 före `--phase capital`. A8:s migration är inte införd
   i Lakebase, så insättningen gjordes efter Q6 utan den. Beloppet kan vägas mot E_min i efterhand.
 - **Kvar:** punkt 8 tidigast 2027-01-01, efter paket A:s period 2026-11.
