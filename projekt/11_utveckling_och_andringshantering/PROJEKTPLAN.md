@@ -270,9 +270,9 @@ externa integrationer och behörigheter enligt AGENTS.md.
   offertprov med egen Git-kopia och separata testdubblar. Granskat läge
   är standard. [Sandlådepolicy, körning och lokala prov](U6_SANDLADEPOLICY.md).
 
-Under behandling: [beslutsförslag om en ClaudeCli-adapter, val mellan personlig
-licens och API-nyckel samt utvecklaragentens mandat](CLAUDECLI_BESLUTSFORSLAG.md).
-Inget av det är byggt eller beslutat.
+Beslutat men inte byggt (B-060): [ClaudeCli-adapter och val mellan personlig licens och
+API-nyckel](CLAUDECLI_BESLUTSFORSLAG.md). Utvecklaragentens bredare mandat (nivåtrappan) är
+en idé i [idélistan](../../02_system/idelista.md) och inte beslutad.
 
 Bygg i ordning från U1. Projekt 4 äger regel och förväntad verksamhetseffekt,
 berört domänteam äger fackgranskningen och projekt 10 ger åtkomst från centralen.

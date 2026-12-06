@@ -125,6 +125,25 @@ från sin `AGENTS.md`. Pröva att automatiskt föreslå uppdateringar via pull r
 och använda gemensamma CI-kontroller där reglerna går att testa. Ange vem som äger
 reglerna och hur lokala undantag dokumenteras och godkänns.
 
+## Behörighetstrappa för utvecklaragentens ändringar
+
+Utvecklaragenten kan ta ändringsärenden även utanför försäkringssystemet. Ändringsärendets
+fält "berört system" hindrar det inte. Mandatet kan i stället trappas efter hur stor skada en
+felaktig ändring kan göra:
+
+1. **Försäkringslogik.** Som i dag, med mänsklig granskning av ny pensionslogik.
+2. **Plattformen runt** (webb, dataflöden, dokument, tester). Granskat läge. Autonomi först
+   efter en egen policy per område.
+3. **Styrlagret** (harness, `ecosystem.yaml`, åtkomstregister, `src/ai/`, mergepolicy och
+   agentens egen sandlåda). Agenten får föreslå och förbereda med testbevis, men aldrig
+   godkänna själv.
+
+Två regler hör ihop med nivå 3. En körning får inte kunna ändra de regler som styr just den
+körningen. Och den modell som skrev en ändring i styrlagret bör inte vara den enda som
+granskar den. Med både Claude- och Codex-adapter kan den ena skriva och den andra granska,
+utöver den mänskliga granskningen. [Förslaget i projekt 11](../projekt/11_utveckling_och_andringshantering/CLAUDECLI_BESLUTSFORSLAG.md)
+Om repot delas upp enligt idén ovan kan nivåerna bli behörighet per repo.
+
 ## Certa som möjligt namn för bolaget och projektet
 
 Vilande namnförslag. Om operatören aktiverar namnbytet används **Certa** för

@@ -1,6 +1,7 @@
 # ClaudeCli-adapter och val av inloggning – beslutsförslag
 
-> **Status:** Förslag 2026-12-06. Inget är byggt och inget är infört i `BESLUTSLOGG.md`.
+> **Status:** Förslag 2026-12-06. §2–§4 är beslutade som B-060 (2026-12-06). Inget är byggt.
+> Nivåtrappan i §5 är inte beslutad och ligger i [idélistan](../../02_system/idelista.md).
 > **Hör till:** [Projekt 11](PROJEKTPLAN.md), U3 (kodkontraktet) och U6 (sandlådan).
 > **Bygger på:** B-023, B-025, B-006, `02_system/harness.md` §10 och
 > [utvecklaragenten](../../02_system/agenter/utvecklaragent.md).

@@ -8,6 +8,54 @@
 
 ## Beslut
 
+### B-060 | 2026-12-06 | Utvecklingsspåret kör modeller via leverantörernas CLI:er, med val mellan licens och API-nycklar
+
+**Beslut:** Operatören bad i chatten 2026-12-06 att beslutet loggas efter att ha läst
+[förslaget](projekt/11_utveckling_och_andringshantering/CLAUDECLI_BESLUTSFORSLAG.md) och
+preciserat att båda lägena ska köra riktig modell och att bolaget bara har en användare.
+
+1. **CLI:er utanför `src/ai/`.** Utvecklingsspåret i projekt 11 får köra modeller via
+   leverantörernas CLI:er (Codex CLI, Claude Code CLI) som adaptrar bakom kodkontraktet
+   (`Coder.propose`). Det preciserar B-025 (enda modellväg) och `harness.md` §10. Villkor:
+   - Gäller bara ändringsärenden i projekt 11, inte bolagets övriga team.
+   - Underlaget är syntetiskt eller bolagets egen källkod, aldrig personuppgifter (B-006).
+   - CLI:t föreslår. Betrodd kod tillämpar, testar och verkställer enligt U5 och U6.
+   - Läge, leverantör, modell och användning journalförs per körning, aldrig nyckeln.
+2. **Två lägen, ingen skriptad väg.** `DEVELOPMENT_CODER` (`claude` eller `codex`) och
+   `DEVELOPMENT_CODER_AUTH` (`subscription` för operatörens personliga licens, `api_key`
+   för egna nycklar hos Anthropic och OpenAI) saknar standardvärde. Saknas en inställning
+   avbryts körningen. Den skriptade kodaren och processdubblarna är bara testdubblar.
+3. **Miljön styr betalvägen.** I `subscription` tas alla leverantörsnycklar bort ur CLI:ts
+   miljö. I `api_key` används `ANTHROPIC_API_KEY_UTVECKLING` respektive
+   `OPENAI_API_KEY_UTVECKLING` (B-025:s namnkonvention), bara i barnprocessens miljö, och
+   saknad nyckel avbryter utan att falla tillbaka på licensen.
+4. **Licensläget gäller operatörens egen användning.** `subscription` kräver att operatören
+   själv startar körningen. Obevakade eller schemalagda körningar och fler användare än
+   operatören kräver `api_key`.
+
+**Motivering:** Utvecklingsarbetet är det som minst behöver bolagets egen agentloop och mest
+vinner på färdiga CLI-loopar. Operatören är ensam användare och vill kunna köra demos utan
+kostnad. Leverantörernas villkor stöder abonnemangsinloggning för köparens egen användning men
+inte som väg för andra, och OpenAI rekommenderar API-nyckel för obevakad automation.
+Villkoren ändras och bör läsas igen vid ändrade förutsättningar.
+
+**Övervägda alternativ:** Bara API-nycklar (kostar vid varje demo). En skriptad kodare som
+standard (ger inget bevis på riktig modellkörning). Claude Agent SDK som gemensam motor för
+alla team (bryter B-025 och passar sämre för bolagsteamen, `harness.md` §10).
+
+**Konsekvenser:**
+- Bygget enligt förslagets §6 följer: verifiera Claude-CLI:ts flaggor och utdata, `ClaudeCli`,
+  fabrik för kodare och miljö, koppling till demoskriptet, journalföring och visning på ärendet.
+- Kostnad och användning ligger utanför `src/ai/`:s kostnadslogg och förs över från CLI:ts
+  uppgift till körjournalen. I licensläget är den en beräkning.
+- Nivåtrappan för utvecklaragentens mandat är inte beslutad. Den ligger i
+  [idélistan](02_system/idelista.md).
+- Ingen databasändring, ny roll eller extern tjänst. Operatören loggar in i CLI:erna själv.
+
+**Preciserar:** B-025 och B-026 (utvecklingsteamet). **Bygger på** B-006 och B-023.
+
+---
+
 ### B-059 | 2026-11-30 | A8: kapitalbuffert E_min och kvartalsbokslut per 2026-12-31
 
 **Beslut:** Operatören godkände valen A8-1–A8-10 i
