@@ -122,17 +122,25 @@ require_backup(args.backup)
 if args.reviewed_checksum != digest:
     raise SystemExit("Granskningssumman stämmer inte med underlaget – granska igen")
 svc, ctx = service(eng), context(REASON)
+
+
+def run(name: str, data: dict) -> dict:
+    """Kör operationen; resultatet är `JsonResult` eller en Pydantic-modell (t.ex. `close_case`)."""
+    output = svc.execute(name, ctx, data).output
+    return output.payload if hasattr(output, "payload") else output.model_dump(mode="json")
+
+
 if args.step == "review":
     data = {"check_id": str(check.id), "reviewed_checksum": check.checksum, "note": body["note"]}
-    result = svc.execute("review_capital_buffer_check", ctx, data).output.payload
+    result = run("review_capital_buffer_check", data)
 elif args.step == "close-case":
-    result = svc.execute("close_case", ctx, body["close"]).output.payload
+    result = run("close_case", body["close"])
 elif args.step == "rerun":
-    result = svc.execute("run_capital_buffer_check", ctx, {"period_end": NOV_END.isoformat()}).output.payload
+    result = run("run_capital_buffer_check", {"period_end": NOV_END.isoformat()})
     if result["review_checksum"] != recomputed:
         raise SystemExit("STOPP: den sparade kontrollen har en annan summa än granskningen – läs den igen")
 else:
-    result = svc.execute("register_company_capital", ctx, body["capital"]).output.payload
+    result = run("register_company_capital", body["capital"])
 write(f"company_capital_{args.step}", eng, {"review_checksum": digest, "result": result})
 print(json.dumps(result, indent=2, ensure_ascii=False, default=str)[:3000])
 print(f"KÖRT: steget {args.step}")

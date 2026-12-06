@@ -81,7 +81,7 @@ Körordning och väntade värden: [rapporten](scripts/simulation/paket_b_steg3/R
 - [x] **Granska E_min per 2026-11-30** *2026-12-06:* kontrollen `03f9da88…` (E_min 3 071 077,66 kr, brist 2 551 077,66 kr) granskad i G1 av Karl efter backup `backups/20261206T094439Z` ([A8 §10](projekt/06_avdelningsfunktioner/A8_BUFFERT_OCH_BOKSLUT_DESIGNSTOPP.md#10-införande-i-lakebase-2026-12-06)).
 - [x] **Bolagskontot påfyllt** *2026-12-06:* 10 000 000,00 kr simulerat ägarkapital efter Karls beslut, med hänvisning till den granskade E_min (verifikation `25303dba…` i december, backup `backups/20261206T094721Z`). Bolagskontot är 10 520 000 kr. Körskript `scripts/simulation/paket_b_steg9/company_capital.py`.
 - [x] **Granska den nya E_min per 2026-11-30** *2026-12-06:* kontrollen `94e34306-aced-4aa3-bd5a-2f57d4b91ddf` (version 2: E_min 3 071 077,66 kr, bolagskonto 10 520 000 kr, brist 0,00 kr) granskad i G1 av Karl efter backup `backups/20261206T095444Z`; version 1 är ersatt (`superseded`).
-- [ ] **Stäng CASE-000029** (`capital_buffer`): bristen är täckt enligt den granskade version 2. Efter Karls OK.
+- [x] **CASE-000029 stängt** *2026-12-06* med utfallet `no_action` efter backup `backups/20261206T100231Z`: bristen är täckt enligt den granskade version 2, och insättningen registrerades utan ärendenumret. Påfyllningen är loggad som tillägg till B-059.
 - [ ] **A8:s första kvartalsbas** per 2026-12-31 efter decembers stängning, tidigast 2027-01-01. Kör `run_valuation` med `source=ledger`, förbered avsättningsunderlaget och granska G1 och G2.
 
 **Därefter, paket B steg 6** (skatt, konto, bankuppdrag och kvitton):
