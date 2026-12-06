@@ -111,12 +111,20 @@ def invoice_chart(s: ChartStyle) -> Drawing:
         s.rect(d, label_w, y + 6, float(amount) * scale, 9, C["border"])
         if paid:
             s.rect(d, label_w, y - 5, float(paid) * scale, 9, C["brand"])
-        extra = 0.0
+        s.text(d, label_w + float(amount) * scale + 6, y + 7, f"{sek(amount)} kr", size=8)
         if number == "INV-000002":
+            # Dubbelbetalningen ritas efter den fördelade delen. Den fördelade summan står
+            # inne i stapeln, så att beloppet efter den grå delen inte läses som fördelat.
             extra = float(SUSPENSE) * scale
             s.rect(d, label_w + float(paid) * scale, y - 5, extra, 9, C["text_muted"])
-        s.text(d, label_w + float(amount) * scale + 6, y + 7, f"{sek(amount)} kr", size=8)
-        s.text(d, label_w + float(paid) * scale + extra + 6, y - 4, f"{sek(paid)} kr", size=8, color=C["text_muted"])
+            s.text(d, label_w + float(paid) * scale - 5, y - 2.5, f"{sek(paid)} kr", size=7,
+                   color=C["on_brand"], anchor="end")
+            s.text(d, label_w + float(paid) * scale + extra + 6, y - 4,
+                   f"+{sek(SUSPENSE)} kr", size=8, color=C["text_muted"])
+        elif paid:
+            s.text(d, label_w + float(paid) * scale + 6, y - 4, f"{sek(paid)} kr", size=8, color=C["text_muted"])
+        else:
+            s.text(d, label_w + 6, y - 4, "ej betald", size=8, color=C["text_muted"])
     s.line(d, label_w, 0, label_w, 140, C["border"])
     s.legend(d, [("Fakturerat", C["border"]), ("Fördelat på fakturan", C["brand"]),
                  ("Dubbelbetalning, avstämningskonto", C["text_muted"])], 4)
@@ -138,7 +146,7 @@ def capital_chart(s: ChartStyle) -> Drawing:
         s.rect(d, x, zero if value > 0 else zero - height, bar_w, height, color)
         s.text(d, x + bar_w / 2, (zero + height + 5) if value > 0 else zero - height - 11,
                ("+" if value > 0 else "") + sek(value, 0), size=8, anchor="middle", bold=label == "Förändring")
-        s.text(d, x + bar_w / 2, 4 if value > 0 else zero + 6, label, size=8.5, anchor="middle", color=C["text_muted"])
+        s.text(d, x + bar_w / 2, 4, label, size=8.5, anchor="middle", color=C["text_muted"])
     return d
 
 
@@ -150,11 +158,11 @@ CONTENT = f"""<!-- page: cover | COVER | Från faktura till kapital -->
 
 ## Det som återstår
 
-- **Öppna fordringar {sek(Decimal('16754.36'))} kr:** resten av INV-000001 och hela INV-000003. Förfallobevakningen börjar 2026-12-09.
+- **Öppna fordringar {sek(Decimal('16754.36'))} kr:** resten av INV-000001 och hela INV-000003. Förfallobevakningen börjar 2026-12-09 respektive 2026-12-15.
 - **Avstämningskontot {sek(SUSPENSE)} kr:** TeknikNordens andra betalning av INV-000002 ligger kvar i ärendet CASE-000011 och blir inte kapital.
 - Kapitalet ändras först när en betalning är fördelad på en faktura. Fakturerat men obetalt ger ingen garantidel.
 
-<!-- page: flow | 02 / FLÖDET | Från löneunderlag till kapital i sex steg -->
+<!-- page: flow | 02 / FLÖDET | Sex steg från löneunderlag till kapital -->
 Flödet går från arbetsgivarens löneunderlag till den försäkrades kapital. Varje steg sparar en referens till steget före, och därför går det att spåra bakåt.
 
 ![Flödet i sex steg](figures/flow.svg)
@@ -272,6 +280,7 @@ def main() -> None:
         footer="EXEMPELRAPPORT / SKISS PROJEKT 12 / SIMULERAD VERKSAMHET",
         author="Certa",
         eyebrow="PREMIEFLÖDET / RAPPORT",
+        mark="certa",
     ), fonts=fonts)
     report.render(CONTENT, drawings=drawings, kpis=KPIS, cover=COVER, table_widths=table_widths)
     for page in report.audit:
