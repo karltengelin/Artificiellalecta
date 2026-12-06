@@ -2,7 +2,7 @@
 
 > Planeringsuppdrag från Karl i chatten 2026-12-06. **Status:** 🔲 Planerat, inget byggt.
 > Projektet är inrättat och OC-8 flyttat hit från projekt 10 genom **B-061** (2026-12-06),
-> efter [beslutsförslaget](BESLUTSFORSLAG.md). Nästa steg är inventeringen (F1).
+> efter [beslutsförslaget](BESLUTSFORSLAG.md). Inventeringen (F1) är klar; nästa steg är intervjun (F2).
 > **Bygger på:** B-017, B-034 (Digital klarhet), B-036 (en plattform med teamområden),
 > B-037 (inga demoknappar) och B-038 (operatörscentralen).
 
@@ -81,7 +81,7 @@ drivs av Codex. De anpassas efter samordning med Codex enligt AGENTS.md (se back
 | Fas | Leverans | Klart när |
 |---|---|---|
 | F0 Ram och beslut | Denna plan och [beslutsförslaget](BESLUTSFORSLAG.md) | Klart 2026-12-06: loggat som B-061 |
-| F1 Inventering | `INVENTERING.md`: varje sida med route, mall, syfte, roll som behöver den, åtgärder och var den länkas ifrån, med förslag om att behålla, slå ihop eller ta bort. Dessutom hur dagens rollskydd och menyer beter sig, och vad orkestratorn kan svara på i dag per område (källa finns eller saknas) | Alla sidor och områden är med |
+| F1 Inventering | [`INVENTERING.md`](INVENTERING.md), klar 2026-12-06: varje sida med route, mall, syfte, roll som behöver den, åtgärder och var den länkas ifrån, med förslag om att behålla, slå ihop eller ta bort. Dessutom hur dagens rollskydd och menyer beter sig, och vad orkestratorn kan svara på i dag per område (källa finns eller saknas) | Alla sidor och områden är med |
 | F2 Intervju | Frågor i några rundor. Svaren sammanfattas i `INTERVJU.md` och Karl bekräftar sammanfattningen | Karl har bekräftat |
 | F3 Designkoncept | Klickbara skisser med syntetiska data i Digital klarhet och med Certas ikon. Först skalet och dialogytan, sedan handläggarens och aktuariens ytor | Karl har valt och justerat |
 | F4 Designstopp | Numrerade val (G1–Gn) för rollmodell, skal, dialogyta och byggordning, enligt samma mönster som tidigare designstopp | Valen är godkända och loggade |
@@ -148,7 +148,7 @@ drivs av Codex. De anpassas efter samordning med Codex enligt AGENTS.md (se back
 ## Backlogg
 
 - [x] **F0:** beslutsförslaget godkänt och loggat som B-061 (2026-12-06).
-- [ ] **F1:** inventeringen av sidor, roller och orkestratorns källor.
+- [x] **F1:** inventeringen av sidor, roller och orkestratorns källor, klar 2026-12-06 ([INVENTERING.md](INVENTERING.md)).
 - [ ] **F2:** intervjun och Karls bekräftade sammanfattning.
 - [ ] **F3:** skisser av skalet och dialogytan, därefter handläggarens och aktuariens ytor.
 - [ ] **F4:** designstoppet med valen G1–Gn.
