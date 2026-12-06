@@ -11,13 +11,22 @@ databasen, t.ex. inför en migration.
 Återställning görs bara till tomma tabeller, så att inget skrivs över. Rader
 som pekar på en annan rad i samma tabell (rättelser, nya versioner) läses in
 efter den rad de pekar på.
-Skripten: scripts/maintenance/backup_database.py och scripts/maintenance/restore_database.py.
+Manifestet har en kontrollsumma (SHA-256) per fil, så att en trasig eller avkortad backup upptäcks
+innan någon behöver den. `run_scheduled_backup` tar en backup, kontrollerar den, kopierar den till en
+valfri andra plats och gallrar bara de backuper som schemat själv har tagit (manuella rörs aldrig).
+
+Skripten: scripts/maintenance/backup_database.py, restore_database.py, scheduled_backup.py och
+verify_backup.py.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
+import re
+import shutil
 import uuid
+from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -32,6 +41,8 @@ from sqlalchemy.sql.sqltypes import JSON
 from models import Base
 
 MANIFEST = "manifest.json"
+STAMP_FORMAT = "%Y%m%dT%H%M%SZ"
+_STAMP = re.compile(r"^\d{8}T\d{6}Z$")
 
 
 def _to_json(value: Any) -> Any:
@@ -64,27 +75,225 @@ def _live_queries(conn) -> list[tuple[str, Any]]:
     return queries
 
 
-def backup_database(engine: Engine, target_root: Path) -> Path:
-    """Skriver alla tabeller till en ny tidsstämplad mapp under target_root."""
-    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def backup_database(engine: Engine, target_root: Path, *, meta: dict[str, Any] | None = None) -> Path:
+    """Skriver alla tabeller till en ny tidsstämplad mapp under target_root.
+
+    `meta` hamnar i manifestet (t.ex. `{"scheduled": True}`). En avbruten backup städas bort, så att
+    ingen halv mapp blir kvar. Manifestet skrivs sist och är beviset på att backupen blev färdig.
+    """
+    stamp = datetime.now(UTC).strftime(STAMP_FORMAT)
     target = target_root / stamp
     target.mkdir(parents=True, exist_ok=False)
     counts: dict[str, int] = {}
-    with engine.connect() as conn:
-        for name, query in _live_queries(conn):
-            rows = 0
-            with (target / f"{name}.jsonl").open("w", encoding="utf-8") as f:
-                for row in conn.execute(query).mappings():
-                    f.write(json.dumps({k: _to_json(v) for k, v in row.items()}, ensure_ascii=False) + "\n")
-                    rows += 1
-            counts[name] = rows
-    manifest = {
-        "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
-        "tables": list(counts),
-        "row_counts": counts,
-    }
-    (target / MANIFEST).write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+    try:
+        with engine.connect() as conn:
+            if engine.dialect.name == "postgresql":
+                # En enda ögonblicksbild över alla tabeller, så att samtidiga skrivningar inte ger en
+                # backup där en tabell är nyare än en annan.
+                conn.execution_options(isolation_level="REPEATABLE READ")
+            for name, query in _live_queries(conn):
+                rows = 0
+                with (target / f"{name}.jsonl").open("w", encoding="utf-8") as f:
+                    for row in conn.execute(query).mappings():
+                        f.write(json.dumps({k: _to_json(v) for k, v in row.items()}, ensure_ascii=False) + "\n")
+                        rows += 1
+                counts[name] = rows
+        files = {
+            f"{name}.jsonl": {"sha256": _sha256(target / f"{name}.jsonl"), "bytes": (target / f"{name}.jsonl").stat().st_size}
+            for name in counts
+        }
+        manifest = {
+            "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
+            "tables": list(counts),
+            "row_counts": counts,
+            "files": files,
+            "meta": dict(meta or {}),
+        }
+        (target / MANIFEST).write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+    except BaseException:
+        shutil.rmtree(target, ignore_errors=True)
+        raise
     return target
+
+
+@dataclass(frozen=True)
+class BackupCheck:
+    folder: Path
+    ok: bool
+    problems: tuple[str, ...]
+    tables: int
+    rows: int
+    bytes: int
+    checksummed: bool  # False för äldre backuper som saknar kontrollsummor i manifestet
+
+
+def verify_backup(folder: Path) -> BackupCheck:
+    """Läser hela backupen: filerna finns, kontrollsummorna stämmer och raderna är giltig JSON.
+
+    Antalet rader per tabell jämförs med manifestet. Rör ingen databas.
+    """
+    try:
+        manifest = json.loads((folder / MANIFEST).read_text(encoding="utf-8"))
+        tables = list(manifest["tables"])
+        expected_counts = dict(manifest["row_counts"])
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        return BackupCheck(folder, False, (f"manifest.json går inte att läsa ({type(exc).__name__})",), 0, 0, 0, False)
+    files = manifest.get("files")
+    problems: list[str] = []
+    rows = size_total = 0
+    for name in tables:
+        path = folder / f"{name}.jsonl"
+        if not path.is_file():
+            problems.append(f"{name}: filen saknas")
+            continue
+        size = path.stat().st_size
+        size_total += size
+        if files is not None:
+            entry = files.get(path.name)
+            if entry is None:
+                problems.append(f"{name}: saknas i manifestets filförteckning")
+            elif entry.get("bytes") != size or entry.get("sha256") != _sha256(path):
+                problems.append(f"{name}: filen avviker från kontrollsumman")
+        count = 0
+        valid = True
+        with path.open(encoding="utf-8") as handle:
+            for line in handle:
+                if not line.strip():
+                    continue
+                try:
+                    json.loads(line)
+                except ValueError:
+                    problems.append(f"{name}: rad {count + 1} är inte giltig JSON")
+                    valid = False
+                    break
+                count += 1
+        if valid and count != expected_counts.get(name):
+            problems.append(f"{name}: {count} rader men manifestet anger {expected_counts.get(name)}")
+        rows += count
+    return BackupCheck(folder, not problems, tuple(problems), len(tables), rows, size_total, files is not None)
+
+
+@dataclass(frozen=True)
+class DrillResult:
+    ok: bool
+    restored: dict[str, int]
+    skipped: tuple[str, ...]  # tabeller i backupen som saknas i modellerna och därför inte återställs
+    mismatches: tuple[str, ...]
+
+
+def restore_drill(folder: Path) -> DrillResult:
+    """Provåterställer backupen till en tillfällig SQLite i minnet och jämför radantalen. Rör ingen databas."""
+    from sqlalchemy import create_engine
+    from sqlalchemy.pool import StaticPool
+
+    manifest = json.loads((folder / MANIFEST).read_text(encoding="utf-8"))
+    engine = create_engine("sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
+    try:
+        restored = restore_database(engine, folder)
+    finally:
+        engine.dispose()
+    skipped = tuple(name for name in manifest["tables"] if name not in restored)
+    mismatches = tuple(name for name, count in restored.items() if count != manifest["row_counts"].get(name))
+    return DrillResult(not mismatches, restored, skipped, mismatches)
+
+
+def _scheduled_backups(root: Path) -> list[tuple[datetime, Path]]:
+    found = []
+    if not root.is_dir():
+        return found
+    for child in root.iterdir():
+        if not (child.is_dir() and _STAMP.match(child.name)):
+            continue
+        try:
+            manifest = json.loads((child / MANIFEST).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(manifest, dict) and manifest.get("meta", {}).get("scheduled") is True:
+            found.append((datetime.strptime(child.name, STAMP_FORMAT).replace(tzinfo=UTC), child))
+    return sorted(found, reverse=True)  # nyast först
+
+
+def prune_scheduled_backups(
+    root: Path, *, daily: int = 7, weekly: int = 4, monthly: int = 12, dry_run: bool = False
+) -> list[Path]:
+    """Gallrar schemalagda backuper och returnerar de som togs bort (eller skulle tas bort).
+
+    Behåller den senaste backupen för var och en av de `daily` senaste dagarna, `weekly` senaste
+    ISO-veckorna och `monthly` senaste månaderna som har någon backup. Bara mappar med
+    `meta.scheduled` i manifestet kan gallras: manuella backuper (t.ex. före en migration) och
+    mappar utan manifest rörs aldrig.
+    """
+    if min(daily, weekly, monthly) < 1:
+        raise ValueError("Varje gallringsnivå måste behålla minst en backup.")
+    found = _scheduled_backups(root)
+    keep: set[Path] = set()
+
+    def keep_newest(bucket, limit: int) -> None:
+        seen: list = []
+        for created, path in found:
+            key = bucket(created)
+            if key in seen:
+                continue
+            if len(seen) >= limit:
+                break
+            seen.append(key)
+            keep.add(path)
+
+    keep_newest(lambda created: created.date(), daily)
+    keep_newest(lambda created: created.isocalendar()[:2], weekly)
+    keep_newest(lambda created: (created.year, created.month), monthly)
+    removed = [path for _, path in found if path not in keep]
+    if not dry_run:
+        for path in removed:
+            shutil.rmtree(path)
+    return removed
+
+
+@dataclass(frozen=True)
+class ScheduledResult:
+    folder: Path
+    check: BackupCheck
+    mirror: Path | None
+    mirror_check: BackupCheck | None
+    pruned: tuple[Path, ...]
+
+    @property
+    def ok(self) -> bool:
+        return self.check.ok and (self.mirror_check is None or self.mirror_check.ok)
+
+
+def run_scheduled_backup(
+    engine: Engine, root: Path, *, mirror: Path | None = None,
+    daily: int = 7, weekly: int = 4, monthly: int = 12,
+) -> ScheduledResult:
+    """Backup, kontroll, valfri kopia till en annan plats och gallring – i den ordningen.
+
+    Gallring sker bara när både backupen och kopian är kontrollerade. Då finns alltid en fungerande
+    backup kvar, även om något går fel.
+    """
+    folder = backup_database(engine, root, meta={"scheduled": True})
+    check = verify_backup(folder)
+    mirror_folder = mirror_check = None
+    if check.ok and mirror is not None:
+        mirror.mkdir(parents=True, exist_ok=True)
+        mirror_folder = mirror / folder.name
+        shutil.copytree(folder, mirror_folder)
+        mirror_check = verify_backup(mirror_folder)
+    result = ScheduledResult(folder, check, mirror_folder, mirror_check, ())
+    if not result.ok:
+        return result
+    pruned = prune_scheduled_backups(root, daily=daily, weekly=weekly, monthly=monthly)
+    if mirror is not None:
+        pruned += prune_scheduled_backups(mirror, daily=daily, weekly=weekly, monthly=monthly)
+    return ScheduledResult(folder, check, mirror_folder, mirror_check, tuple(pruned))
 
 
 def _from_json(table: Table, record: dict[str, Any]) -> dict[str, Any]:
