@@ -2,7 +2,7 @@
 
 > Planeringsuppdrag från Karl i chatten 2026-12-06. **Status:** 🔲 Planerat, inget byggt.
 > Projektet är inrättat och OC-8 flyttat hit från projekt 10 genom **B-061** (2026-12-06),
-> efter [beslutsförslaget](BESLUTSFORSLAG.md). Inventeringen (F1) är klar; nästa steg är intervjun (F2).
+> efter [beslutsförslaget](BESLUTSFORSLAG.md). Inventeringen (F1) och intervjun (F2) är klara. Första skisserna (F3) finns och väntar på Karls synpunkter.
 > **Bygger på:** B-017, B-034 (Digital klarhet), B-036 (en plattform med teamområden),
 > B-037 (inga demoknappar) och B-038 (operatörscentralen).
 
@@ -149,8 +149,8 @@ drivs av Codex. De anpassas efter samordning med Codex enligt AGENTS.md (se back
 
 - [x] **F0:** beslutsförslaget godkänt och loggat som B-061 (2026-12-06).
 - [x] **F1:** inventeringen av sidor, roller och orkestratorns källor, klar 2026-12-06 ([INVENTERING.md](INVENTERING.md)).
-- [ ] **F2:** intervjun och Karls bekräftade sammanfattning. Intervjun genomförd 2026-12-06 ([INTERVJU.md](INTERVJU.md)); sammanfattningen väntar på Karls bekräftelse.
-- [ ] **F3:** skisser av skalet och dialogytan, därefter handläggarens och aktuariens ytor.
+- [x] **F2:** intervjun och Karls bekräftade sammanfattning, klar 2026-12-06 ([INTERVJU.md](INTERVJU.md)).
+- [ ] **F3:** skisser av skalet och dialogytan, därefter handläggarens och aktuariens ytor. Första versionen 2026-12-06 ([SKISSER.md](SKISSER.md), [skisser/index.html](skisser/index.html)) väntar på Karls synpunkter.
 - [ ] **F4:** designstoppet med valen G1–Gn.
 - [ ] **F5 steg 1–5** enligt byggordningen ovan.
 - [ ] **Kapitalförvaltningens ytor** (`/team/kapital`, bevakningen och orderna). Projekt 5 drivs

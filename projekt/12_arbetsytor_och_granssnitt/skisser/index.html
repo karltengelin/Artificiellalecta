@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Certa – skisser för arbetsytorna (projekt 12, F3)</title>
+<style>
+/* Värdena är kopierade ur src/design/digital_clarity.tokens.json (Digital klarhet 1.0, B-034).
+   Skissen är fristående och används inte av webben. */
+:root{
+  --brand:#6951CF;--on-brand:#fff;--link:#5E42C6;--text:#252440;--muted:#65627D;
+  --bg:#EEEDF6;--surface:#fff;--soft:#EEEBFF;--border:#DEDCED;
+  --ok-t:#236342;--ok-b:#E8F3EC;--warn-t:#8A5A00;--warn-b:#FFF4DC;--err-t:#A3262A;--err-b:#FCE9E9;
+  --font:"DM Sans",system-ui,"Segoe UI",sans-serif;
+  --r-ctl:8px;--r-card:12px;--r-lg:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:400 16px/1.5 var(--font);color:var(--text);background:#d9d7e6}
+a{color:var(--link)}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* Skissväljaren ligger utanför själva gränssnittet */
+.sketchbar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:6px;align-items:center;
+  padding:8px 16px;background:#252440;color:#F4F2FF;font-size:14px}
+.sketchbar strong{margin-right:8px;font-weight:700}
+.sketchbar button{background:transparent;color:#C4BFD8;border:1px solid #4a4670;border-radius:999px;padding:3px 12px}
+.sketchbar button[aria-pressed="true"]{background:#D2C5FF;color:#252440;border-color:#D2C5FF}
+.sketchbar .note{margin-left:auto;color:#C4BFD8}
+
+.screen{display:none;height:calc(100vh - 44px);min-height:640px}
+.screen.is-active{display:flex}
+
+/* Skal */
+.side{width:272px;flex:none;background:var(--bg);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:16px 12px;gap:4px;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 12px;text-decoration:none;color:var(--text)}
+.brand svg{width:30px;height:30px}
+.brand b{font-size:20px;font-weight:700;letter-spacing:-.2px;line-height:1}
+.brand small{display:block;color:var(--muted);font-size:12px;line-height:1.2}
+.newchat{display:flex;align-items:center;gap:8px;margin:0 4px 12px;padding:9px 12px;border-radius:var(--r-ctl);border:1px solid var(--border);background:var(--surface);color:var(--text);font-weight:500;text-align:left}
+.newchat:hover{border-color:var(--brand)}
+.side h2{font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 12px 4px}
+.side a.item,.side button.item{display:flex;align-items:center;gap:10px;width:100%;padding:7px 12px;border-radius:var(--r-ctl);color:var(--text);text-decoration:none;font-size:15px;background:none;border:0;text-align:left}
+.side .item:hover{background:#E4E1F3}
+.side .item[aria-current="page"]{background:var(--surface);color:var(--link);font-weight:500;box-shadow:0 0 0 1px var(--border)}
+.side .item .ico{width:18px;height:18px;flex:none;color:var(--muted)}
+.side .item[aria-current="page"] .ico{color:var(--brand)}
+.side .hist{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.count{margin-left:auto;background:var(--brand);color:var(--on-brand);border-radius:999px;font-size:12px;font-weight:600;padding:0 8px;line-height:20px}
+.side .spacer{flex:1}
+.account{display:flex;align-items:center;gap:10px;padding:10px 8px 0;border-top:1px solid var(--border);margin-top:8px}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--soft);color:var(--link);display:grid;place-items:center;font-weight:700;font-size:14px}
+.account div{font-size:14px;line-height:1.25}
+.account small{color:var(--muted)}
+.env{margin-left:auto;font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px;background:var(--ok-b);color:var(--ok-t)}
+
+.main{flex:1;min-width:0;background:var(--surface);display:flex;flex-direction:column}
+.topline{display:flex;align-items:center;gap:12px;padding:12px 24px;border-bottom:1px solid var(--border);min-height:56px}
+.topline h1{font-size:16px;font-weight:600;margin:0}
+.topline .who{color:var(--muted);font-size:14px}
+.topline .right{margin-left:auto;display:flex;gap:8px}
+.btn{border-radius:var(--r-ctl);border:1px solid var(--border);background:var(--surface);color:var(--text);padding:7px 14px;font-weight:500;font-size:14px}
+.btn--primary{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.btn--ghost{border-color:transparent;color:var(--link)}
+
+/* Dialog */
+.conv{flex:1;overflow:auto;padding:32px 24px 8px}
+.col{max-width:780px;margin:0 auto}
+.hello{text-align:center;margin:12vh auto 28px}
+.hello svg{width:48px;height:48px}
+.hello h2{font-size:32px;font-weight:700;margin:12px 0 4px;letter-spacing:-.4px}
+.hello p{color:var(--muted);margin:0}
+.composer{border:1px solid var(--border);border-radius:16px;background:var(--surface);box-shadow:0 2px 10px rgba(37,36,64,.06);padding:12px 12px 10px 16px}
+.composer textarea{width:100%;border:0;resize:none;font:inherit;color:var(--text);min-height:52px;outline:none;background:transparent}
+.composer .row{display:flex;align-items:center;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:999px;padding:4px 12px;font-size:14px;background:var(--surface);color:var(--text)}
+.chip--ctx{background:var(--soft);border-color:#D9D1FF;color:var(--link)}
+.send{margin-left:auto;width:36px;height:36px;border-radius:50%;border:0;background:var(--brand);color:#fff;display:grid;place-items:center}
+.suggest{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:16px}
+.suggest button{text-align:left;border:1px solid var(--border);border-radius:var(--r-card);background:var(--surface);padding:12px 14px;color:var(--text)}
+.suggest button:hover{border-color:var(--brand);background:#FBFAFF}
+.suggest b{display:block;font-weight:600;font-size:14px}
+.suggest span{color:var(--muted);font-size:14px}
+.pending{margin-top:20px;border:1px solid var(--border);border-radius:var(--r-card);padding:12px 16px;display:flex;align-items:center;gap:12px;background:#FBFAFF}
+.pending p{margin:0;font-size:15px}
+.bottom{padding:12px 24px 18px}
+.disclaimer{text-align:center;color:var(--muted);font-size:12px;margin:8px 0 0}
+
+.msg{margin:0 0 28px}
+.msg--me{display:flex;justify-content:flex-end}
+.msg--me p{background:var(--bg);border-radius:16px 16px 4px 16px;padding:10px 16px;margin:0;max-width:85%}
+.msg--ai{display:flex;gap:14px}
+.msg--ai .mark{width:28px;height:28px;flex:none;margin-top:2px}
+.msg--ai .body{flex:1;min-width:0}
+.msg--ai p{margin:0 0 12px}
+.trace{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;font-size:13px;color:var(--muted)}
+.trace span{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border-radius:999px;padding:2px 10px}
+.trace i{width:7px;height:7px;border-radius:50%;background:var(--ok-t);display:inline-block}
+.card{border:1px solid var(--border);border-radius:var(--r-card);background:var(--surface);margin:0 0 14px;overflow:hidden}
+.card__head{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--border)}
+.card__head b{font-weight:600}
+.card__head small{color:var(--muted)}
+.card__body{padding:14px 16px}
+.card__foot{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px;border-top:1px solid var(--border);background:#FBFAFF}
+.figure svg{display:block;width:100%;height:auto}
+.caption{font-size:13px;color:var(--muted);margin:8px 0 0}
+.doc{display:flex;gap:14px;align-items:center}
+.doc .thumb{width:54px;height:70px;border-radius:6px;border:1px solid var(--border);background:linear-gradient(var(--brand) 0 10px,#fff 10px);flex:none;position:relative}
+.doc .thumb::after{content:"";position:absolute;left:8px;right:8px;top:20px;height:36px;background:repeating-linear-gradient(#DEDCED 0 2px,transparent 2px 7px)}
+.sources{font-size:14px;color:var(--muted);margin:4px 0 0;padding-left:18px}
+.decision{border-color:#CFC4FA}
+.decision .card__head{background:var(--soft)}
+.pill{font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px}
+.pill--wait{background:var(--warn-b);color:var(--warn-t)}
+.pill--ok{background:var(--ok-b);color:var(--ok-t)}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:4px 12px;font-size:15px;margin:0}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0}
+.gap{display:flex;gap:10px;align-items:flex-start;background:var(--warn-b);color:var(--warn-t);border-radius:var(--r-ctl);padding:10px 12px;font-size:14px;margin:0 0 12px}
+
+/* Vy med sidochatt */
+.workarea{flex:1;display:flex;min-height:0}
+.view{flex:1;overflow:auto;padding:24px 28px;min-width:0}
+.view h2{font-size:24px;margin:0 0 4px}
+.view .lead{color:var(--muted);margin:0 0 20px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.metric{border:1px solid var(--border);border-radius:var(--r-card);padding:12px 14px}
+.metric--hl{background:var(--soft);border-color:#D9D1FF}
+.metric small{color:var(--muted);font-size:13px}
+.metric b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.chartcard{border:1px solid var(--border);border-radius:var(--r-card);padding:14px 16px;position:relative}
+.chartcard.is-context{box-shadow:0 0 0 2px var(--brand)}
+.chartcard .tag{position:absolute;top:-11px;right:14px;background:var(--brand);color:#fff;font-size:12px;font-weight:600;border-radius:999px;padding:1px 10px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:16px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--border);text-align:left}
+th{font-size:13px;color:var(--muted);font-weight:500}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.sidechat{width:380px;flex:none;border-left:1px solid var(--border);display:flex;flex-direction:column;background:#FCFCFE}
+.sidechat header{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--border)}
+.sidechat header b{font-weight:600}
+.sidechat header button{margin-left:auto;border:0;background:none;color:var(--muted);font-size:20px;line-height:1}
+.sidechat .conv{padding:16px}
+.sidechat .msg--ai .mark{width:22px;height:22px}
+.sidechat .bottom{padding:10px 12px 14px}
+.sidechat .composer{border-radius:12px}
+
+/* Nekande sida */
+.deny{margin:14vh auto 0;max-width:520px;text-align:center}
+.deny .icon{width:56px;height:56px;border-radius:16px;background:var(--soft);display:grid;place-items:center;margin:0 auto 16px;color:var(--brand)}
+.deny h2{font-size:26px;margin:0 0 8px}
+.deny p{color:var(--muted)}
+
+.example{font-size:12px;color:var(--muted);border:1px dashed var(--border);border-radius:999px;padding:1px 8px;margin-left:8px}
+
+/* Med sidochatten öppen krymper menyn till en ikonlist på mindre skärmar */
+@media (max-width:1280px){
+  #ak-vy .side{width:68px;padding:16px 8px}
+  #ak-vy .side .lbl,#ak-vy .side .brand span{display:none}
+  #ak-vy .side .item,#ak-vy .newchat{justify-content:center;padding:9px 0}
+  #ak-vy .newchat{margin:0 0 12px}
+  #ak-vy .account{justify-content:center}
+  #ak-vy .side .env{display:none}
+}
+.metrics{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+td.num,th.num{white-space:nowrap}
+.sidechat{width:clamp(300px,32vw,380px)}
+@media (max-width:900px){
+  .side{display:none}
+  .sidechat{display:none}
+  .suggest{grid-template-columns:1fr}
+  .metrics{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="certa">
+      <path d="M23.5 11.5C20.2 7.7 14.3 7.6 10.1 11.1C5.4 15.0 4.6 22.3 8.4 27.1C11.8 31.4 17.8 32.3 22.4 29.3C24.8 27.7 26.8 25.1 28.5 22.2L35.4 10.2C36.0 9.1 37.5 9.2 37.9 10.4C38.1 11.1 38.0 11.9 37.6 12.6L28.6 26.6C24.6 32.9 17.1 36.1 10.3 33.7C3.2 31.2 -0.8 23.4 1.1 16.0C3.1 8.4 10.7 3.7 18.4 5.3C21.6 6.0 24.4 7.7 26.5 10.0C27.1 10.7 26.6 11.8 25.7 11.8C24.9 11.8 24.1 11.7 23.5 11.5Z" fill="#6951CF"/>
+      <path d="M16.2 29.8C19.6 29.6 22.7 27.6 24.9 24.4L31.4 14.5C31.9 13.7 31.1 12.8 30.3 13.3C27.2 15.3 24.8 18.5 22.6 21.8C20.4 25.1 18.2 27.8 14.5 29.2C15.0 29.6 15.6 29.8 16.2 29.8Z" fill="#B3A3F2"/>
+    </g>
+    <symbol id="i-chat" viewBox="0 0 20 20"><path d="M4 4h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 20 20"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/></g></symbol>
+    <symbol id="i-check" viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 20 20"><path d="M10 2l6 3v5c0 4-3 6.5-6 8-3-1.5-6-4-6-8V5z" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 20 20"><path d="M3 17h14M6 14V9M10 14V5M14 14v-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-people" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="7" r="3"/><path d="M2.5 17c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/><path d="M13 4.5a3 3 0 0 1 0 5.5M15 12.5c1.3.6 2.2 2 2.5 4"/></g></symbol>
+    <symbol id="i-doc" viewBox="0 0 20 20"><path d="M5 2h7l4 4v12H5zM12 2v4h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+    <symbol id="i-code" viewBox="0 0 20 20"><path d="M7 6l-4 4 4 4M13 6l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-coin" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.6"><ellipse cx="10" cy="6" rx="6" ry="2.5"/><path d="M4 6v8c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V6M4 10c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5"/></g></symbol>
+    <symbol id="i-search" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="9" cy="9" r="5.5"/><path d="M13 13l4 4" stroke-linecap="round"/></g></symbol>
+    <symbol id="i-send" viewBox="0 0 20 20"><path d="M10 16V4M5 9l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="9" width="12" height="8" rx="2"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></g></symbol>
+    <symbol id="i-panel" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M12.5 3.5v13"/></g></symbol>
+  </defs>
+</svg>
+
+<nav class="sketchbar" aria-label="Skisser">
+  <strong>Skisser · projekt 12</strong>
+  <button data-go="op-start" aria-pressed="true">1 Operatörens startsida</button>
+  <button data-go="op-svar">2 Svar med rapport och beslut</button>
+  <button data-go="hl-start">3 Handläggarens startsida</button>
+  <button data-go="ak-vy">4 Vy med sidochatt</button>
+  <button data-go="nekad">5 Nekad sida</button>
+  <span class="note">Exempeldata · inga riktiga körningar</span>
+</nav>
+
+<!-- ===================== 1. Operatörens startsida ===================== -->
+<section class="screen is-active" id="op-start" aria-label="Skiss 1: operatörens startsida">
+  <aside class="side" aria-label="Meny">
+    <a class="brand" href="#op-start"><svg viewBox="0 0 40 40"><use href="#certa"/></svg><span><b>Certa</b><small>Tjänstepension</small></span></a>
+    <button class="newchat" data-go="op-start"><svg class="ico" width="18" height="18"><use href="#i-plus"/></svg>Nytt samtal</button>
+    <a class="item" href="#op-svar" data-go="op-svar"><svg class="ico"><use href="#i-check"/></svg>Väntande beslut<span class="count">3</span></a>
+    <h2>Arbetsytor</h2>
+    <a class="item" href="#"><svg class="ico"><use href="#i-chart"/></svg>Bolagsläge</a>
+    <a class="item" href="#"><svg class="ico"><use href="#i-people"/></svg>Försäkring</a>
+    <a class="item" href="#ak-vy" data-go="ak-vy"><svg class="ico"><use href="#i-grid"/></svg>Aktuarie</a>
+    <a class="item" href="#"><svg class="ico"><use href="#i-coin"/></svg>Kapitalförvaltning</a>
+    <a class="item" href="#"><svg class="ico"><use href="#i-shield"/></svg>Compliance</a>
+    <a class="item" href="#"><svg class="ico"><use href="#i-code"/></svg>Utveckling</a>
+    <a class="item" href="#"><svg class="ico"><use href="#i-doc"/></svg>Rapporter och arkiv</a>
+    <h2>Senaste samtal</h2>
+    <a class="item" href="#op-svar" data-go="op-svar"><span class="hist">Från faktura till kapital</span></a>
+    <a class="item" href="#"><span class="hist">Hur gick novembers stängning?</span></a>
+    <a class="item" href="#"><span class="hist">Tolkning av K-SIM-PARAM-2027</span></a>
+    <a class="item" href="#"><span class="hist">Agentkostnader i november</span></a>
+    <a class="item" href="#"><span class="hist">Varför ökade de obetalda premierna?</span></a>
+    <div class="spacer"></div>
+    <div class="account"><span class="avatar">K</span><div>Karl<br><small>Operatör</small></div><span class="env">Demo</span></div>
+  </aside>
+  <div class="main">
+    <div class="conv"><div class="col">
+      <div class="hello">
+        <svg viewBox="0 0 40 40"><use href="#certa"/></svg>
+        <h2>God morgon, Karl</h2>
+        <p>Fråga bolaget om vad som helst. Teamen svarar via orkestratorn.</p>
+      </div>
+      <div class="composer">
+        <label class="visually-hidden" for="c1">Skriv till bolaget</label>
+        <textarea id="c1" placeholder="Fråga, beställ en rapport eller be om en bild …"></textarea>
+        <div class="row">
+          <span class="chip"><svg width="14" height="14"><use href="#i-plus"/></svg>Bifoga</span>
+          <span class="chip">Svar i text</span>
+          <button class="send" aria-label="Skicka" data-go="op-svar"><svg width="18" height="18"><use href="#i-send"/></svg></button>
+        </div>
+      </div>
+      <div class="suggest" aria-label="Förslag">
+        <button data-go="op-svar"><b>Hur saker fungerar</b><span>Hur fungerar premiesättningsflödet?</span></button>
+        <button data-go="op-svar"><b>Bolagets läge</b><span>Hur går det med premierna i december?</span></button>
+        <button data-go="op-svar"><b>Ekonomi och värdering</b><span>Hur ser kapitalbufferten ut efter november?</span></button>
+        <button data-go="op-svar"><b>Rapport eller bild</b><span>Visa hur fakturan spåras till den försäkrades kapital</span></button>
+      </div>
+      <div class="pending">
+        <span class="count" style="margin:0">3</span>
+        <p><b>Beslut väntar.</b> En regeltolkning, en bankfil och en premierapport. <a href="#op-svar" data-go="op-svar">Gå igenom i samtalet</a> eller <a href="#">öppna kön</a>.</p>
+      </div>
+    </div></div>
+    <div class="bottom"><p class="disclaimer">Svaren bygger på bolagets godkända underlag. Beslut loggas som i godkännandekön.</p></div>
+  </div>
+</section>
+
+<!-- ===================== 2. Svar med rapport och beslut ===================== -->
+<section class="screen" id="op-svar" aria-label="Skiss 2: svar med rapport, bild och beslut">
+  <aside class="side" aria-label="Meny">
+    <a class="brand" href="#op-start" data-go="op-start"><svg viewBox="0 0 40 40"><use href="#certa"/></svg><span><b>Certa</b><small>Tjänstepension</small></span></a>
+    <button class="newchat" data-go="op-start"><svg class="ico" width="18" height="18"><use href="#i-plus"/></svg>Nytt samtal</button>
+    <a class="item" href="#"><svg class="ico"><use href="#i-check"/></svg>Väntande beslut<span class="count">3</span></a>
+    <h2>Arbetsytor</h2>
+    <a class="item" href="#"><svg class="ico"><use href="#i-chart"/></svg>Bolagsläge</a>
+    <a class="item" href="#"><svg class="ico"><use href="#i-people"/></svg>Försäkring</a>
+    <a class="item" href="#ak-vy" data-go="ak-vy"><svg class="ico"><use href="#i-grid"/></svg>Aktuarie</a>
+    <a class="item" href="#"><svg class="ico"><use href="#i-coin"/></svg>Kapitalförvaltning</a>
+    <a class="item" href="#"><svg class="ico"><use href="#i-shield"/></svg>Compliance</a>
+    <a class="item" href="#"><svg class="ico"><use href="#i-code"/></svg>Utveckling</a>
+    <a class="item" href="#"><svg class="ico"><use href="#i-doc"/></svg>Rapporter och arkiv</a>
+    <h2>Senaste samtal</h2>
+    <a class="item" href="#" aria-current="page"><span class="hist">Från faktura till kapital</span></a>
+    <a class="item" href="#"><span class="hist">Hur gick novembers stängning?</span></a>
+    <a class="item" href="#"><span class="hist">Tolkning av K-SIM-PARAM-2027</span></a>
+    <a class="item" href="#"><span class="hist">Agentkostnader i november</span></a>
+    <div class="spacer"></div>
+    <div class="account"><span class="avatar">K</span><div>Karl<br><small>Operatör</small></div><span class="env">Demo</span></div>
+  </aside>
+  <div class="main">
+    <div class="topline"><h1>Från faktura till kapital</h1><span class="who">· Orkestratorn med Försäkring och Aktuarie</span>
+      <div class="right"><button class="btn btn--ghost">Visa körspår</button><button class="btn">Dela</button></div></div>
+    <div class="conv"><div class="col">
+
+      <div class="msg msg--me"><p>Skapa en bild som visar hur vi fakturerar företag och hur det spåras tillbaka till den försäkrades kapital, och ge mig en rapport på det.</p></div>
+
+      <div class="msg msg--ai">
+        <svg class="mark" viewBox="0 0 40 40"><use href="#certa"/></svg>
+        <div class="body">
+          <div class="trace" aria-label="Så togs svaret fram">
+            <span><i></i>Försäkring: premieflödet</span>
+            <span><i></i>Aktuarie: kapitaljournalen</span>
+            <span><i></i>Rapport i Digital klarhet</span>
+            <span>3 körningar · 0,41 USD</span>
+          </div>
+          <p>Kort svar: varje faktura bygger på arbetsgivarens löneunderlag. När betalningen matchas mot fakturan blir varje försäkrads premie en ny garantidel och en kapitalrörelse i kapitaljournalen. Därför kan varje krona i kapitalet följas tillbaka till en faktura och en rad i löneunderlaget.</p>
+
+          <div class="card figure">
+            <div class="card__head"><b>Från löneunderlag till kapital</b><small>Flödesbild · period 2026-10</small><span class="example">Exempeldata</span></div>
+            <div class="card__body">
+              <svg viewBox="0 0 720 190" role="img" aria-label="Flöde i sex steg: löneunderlag, premie per försäkrad, faktura till arbetsgivaren, betalning och matchning, garantidel, kapital per försäkrad">
+                <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#65627D"/></marker></defs>
+                <g font-family="DM Sans, system-ui, sans-serif" font-size="13" fill="#252440">
+                  <g><rect x="4" y="20" width="200" height="58" rx="10" fill="#EEEBFF" stroke="#D9D1FF"/><text x="18" y="44" font-weight="700">1 Löneunderlag</text><text x="18" y="63" fill="#65627D">Arbetsgivarens fil per månad</text></g>
+                  <g><rect x="260" y="20" width="200" height="58" rx="10" fill="#fff" stroke="#DEDCED"/><text x="274" y="44" font-weight="700">2 Premie per försäkrad</text><text x="274" y="63" fill="#65627D">Premiemotorn, PR-ITP1-018</text></g>
+                  <g><rect x="516" y="20" width="200" height="58" rx="10" fill="#fff" stroke="#DEDCED"/><text x="530" y="44" font-weight="700">3 Faktura</text><text x="530" y="63" fill="#65627D">En per arbetsgivare och månad</text></g>
+                  <g><rect x="516" y="118" width="200" height="58" rx="10" fill="#fff" stroke="#DEDCED"/><text x="530" y="142" font-weight="700">4 Betalning och matchning</text><text x="530" y="161" fill="#65627D">Bankfil mot fakturanummer</text></g>
+                  <g><rect x="260" y="118" width="200" height="58" rx="10" fill="#fff" stroke="#DEDCED"/><text x="274" y="142" font-weight="700">5 Garantidel</text><text x="274" y="161" fill="#65627D">Ny del per betald premie</text></g>
+                  <g><rect x="4" y="118" width="200" height="58" rx="10" fill="#6951CF"/><text x="18" y="142" font-weight="700" fill="#fff">6 Kapital per försäkrad</text><text x="18" y="161" fill="#EEEBFF">Kapitaljournalen</text></g>
+                </g>
+                <g stroke="#65627D" stroke-width="1.6" fill="none" marker-end="url(#arr)">
+                  <path d="M206 49H256"/><path d="M462 49H512"/><path d="M616 80V114"/><path d="M514 147H464"/><path d="M258 147H208"/>
+                </g>
+              </svg>
+              <p class="caption">Spårbarhet: kapitalrörelse → garantidel → matchad betalning → fakturarad → rad i löneunderlaget. Källa: premieflödets och kapitaljournalens tabeller.</p>
+            </div>
+            <div class="card__foot"><button class="btn">Öppna vyn Premier och betalningar</button><button class="btn btn--ghost">Ladda ned bild</button></div>
+          </div>
+
+          <div class="card">
+            <div class="card__body doc">
+              <span class="thumb" aria-hidden="true"></span>
+              <div><b>Rapport: Från faktura till kapital</b><br><small style="color:var(--muted)">6 sidor · Digital klarhet 1.0 · underlag period 2026-10 · ej granskad</small></div>
+              <div style="margin-left:auto;display:flex;gap:8px"><button class="btn btn--primary">Öppna</button><button class="btn">PDF</button></div>
+            </div>
+          </div>
+          <p style="margin-bottom:4px"><b>Källor</b></p>
+          <ul class="sources"><li>PR-ITP1-018 Premiemottagning</li><li>Premieflödet, period 2026-10 (fakturor INV-000001–000003)</li><li>Kapitaljournalen per 2026-10-31</li></ul>
+        </div>
+      </div>
+
+      <div class="msg msg--me"><p>Bra. Finns det något jag behöver besluta i dag?</p></div>
+
+      <div class="msg msg--ai">
+        <svg class="mark" viewBox="0 0 40 40"><use href="#certa"/></svg>
+        <div class="body">
+          <p>Tre saker väntar på dig. Den första är regeltolkningen från Compliance:</p>
+          <div class="card decision">
+            <div class="card__head"><svg width="18" height="18" style="color:var(--brand)"><use href="#i-shield"/></svg><b>Godkänn tolkningen av K-SIM-PARAM-2027?</b><span class="pill pill--wait" style="margin-left:auto">Väntar på dig</span></div>
+            <div class="card__body">
+              <dl class="kv">
+                <dt>Ändring</dt><dd>Övre åldersgräns för premie 66 → 67 år, från 2027-07-01</dd>
+                <dt>Regel</dt><dd>PR-ITP1-013, ny version 1.1</dd>
+                <dt>Effekt</dt><dd>14 försäkrade berörs, +38 200 kr premie per år (aktuariens beräkning)</dd>
+                <dt>Underlag</dt><dd><a href="#">Tolkning T-ITP1-011</a> · <a href="#">Premieeffekt</a> · <a href="#">Källa</a></dd>
+              </dl>
+            </div>
+            <div class="card__foot">
+              <button class="btn btn--primary">Godkänn tolkningen</button><button class="btn">Avslå …</button><button class="btn btn--ghost">Fråga om underlaget</button>
+              <span style="margin-left:auto;font-size:13px;color:var(--muted);align-self:center">Loggas som i godkännandekön</span>
+            </div>
+          </div>
+          <div class="gap" role="note"><svg width="18" height="18" style="flex:none"><use href="#i-lock"/></svg><span>Två beslut till – bankfilen för december och premierapporten – öppnas tidigast 2027-01-01. Jag påminner då.</span></div>
+        </div>
+      </div>
+
+      <div class="msg msg--me"><p>Hur ser konsolideringen ut?</p></div>
+      <div class="msg msg--ai">
+        <svg class="mark" viewBox="0 0 40 40"><use href="#certa"/></svg>
+        <div class="body">
+          <div class="gap" role="note"><span><b>Ej beräknat.</b> Bolaget har ännu ingen konsolideringsberäkning, så jag kan inte svara. Närmast finns kapitalbufferten: E_min per 2026-11-30 är granskad och bristen är 0 kr.</span></div>
+          <p><a href="#">Öppna kapitalbufferten i Aktuarie</a></p>
+        </div>
+      </div>
+
+    </div></div>
+    <div class="bottom"><div class="col">
+      <div class="composer"><label class="visually-hidden" for="c2">Skriv till bolaget</label><textarea id="c2" placeholder="Fortsätt samtalet …"></textarea>
+        <div class="row"><span class="chip"><svg width="14" height="14"><use href="#i-plus"/></svg>Bifoga</span><button class="send" aria-label="Skicka"><svg width="18" height="18"><use href="#i-send"/></svg></button></div></div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ===================== 3. Handläggarens startsida ===================== -->
+<section class="screen" id="hl-start" aria-label="Skiss 3: handläggarens startsida">
+  <aside class="side" aria-label="Meny">
+    <a class="brand" href="#"><svg viewBox="0 0 40 40"><use href="#certa"/></svg><span><b>Certa</b><small>Försäkring</small></span></a>
+    <button class="newchat"><svg class="ico" width="18" height="18"><use href="#i-plus"/></svg>Nytt samtal</button>
+    <h2>Försäkring</h2>
+    <a class="item" href="#"><svg class="ico"><use href="#i-search"/></svg>Sök</a>
+    <a class="item" href="#"><svg class="ico"><use href="#i-people"/></svg>Bestånd</a>
+    <a class="item" href="#"><svg class="ico"><use href="#i-doc"/></svg>Ärenden<span class="count">4</span></a>
+    <a class="item" href="#"><svg class="ico"><use href="#i-coin"/></svg>Premier och betalningar</a>
+    <a class="item" href="#"><svg class="ico"><use href="#i-chart"/></svg>Pensioner</a>
+    <a class="item" href="#"><svg class="ico"><use href="#i-check"/></svg>Godkännanden<span class="count">2</span></a>
+    <a class="item" href="#"><svg class="ico"><use href="#i-grid"/></svg>Arbetsgivare</a>
+    <h2>Senaste samtal</h2>
+    <a class="item" href="#"><span class="hist">Komplettering CASE-000031</span></a>
+    <a class="item" href="#"><span class="hist">Vilka fakturor förfaller i veckan?</span></a>
+    <div class="spacer"></div>
+    <div class="account"><span class="avatar">E</span><div>Elin<br><small>Handläggare</small></div><span class="env">Demo</span></div>
+  </aside>
+  <div class="main">
+    <div class="conv"><div class="col">
+      <div class="hello">
+        <svg viewBox="0 0 40 40"><use href="#certa"/></svg>
+        <h2>Hej Elin</h2>
+        <p>Du arbetar med handläggaragenten. Den ser samma bestånd och ärenden som du.</p>
+      </div>
+      <div class="composer"><label class="visually-hidden" for="c3">Skriv till handläggaragenten</label><textarea id="c3" placeholder="Fråga om ett ärende, en försäkrad eller en faktura …"></textarea>
+        <div class="row"><span class="chip">Handläggaragenten</span><button class="send" aria-label="Skicka"><svg width="18" height="18"><use href="#i-send"/></svg></button></div></div>
+      <div class="suggest">
+        <button><b>Mina ärenden</b><span>Vilka ärenden väntar på mig i dag?</span></button>
+        <button><b>Förfallna premier</b><span>Vilka fakturor har passerat förfallodagen?</span></button>
+        <button><b>En försäkrad</b><span>Sammanfatta försäkringen AL-000214</span></button>
+        <button><b>Hur gör jag?</b><span>Hur registrerar jag ett fribrev?</span></button>
+      </div>
+      <div class="pending"><span class="count" style="margin:0">4</span><p><b>Ärenden att ta.</b> Agenten har utrett två och väntar på din granskning. <a href="#">Öppna ärenden</a></p></div>
+    </div></div>
+    <div class="bottom"><p class="disclaimer">Menyn visar bara Försäkring. Andra team syns inte för den här rollen.</p></div>
+  </div>
+</section>
+
+<!-- ===================== 4. Vy med sidochatt ===================== -->
+<section class="screen" id="ak-vy" aria-label="Skiss 4: aktuariens vy med sidochatt">
+  <aside class="side" aria-label="Meny">
+    <a class="brand" href="#"><svg viewBox="0 0 40 40"><use href="#certa"/></svg><span><b>Certa</b><small>Aktuarie</small></span></a>
+    <button class="newchat"><svg class="ico" width="18" height="18"><use href="#i-plus"/></svg><span class="lbl">Nytt samtal</span></button>
+    <h2 class="lbl">Aktuarie</h2>
+    <a class="item" href="#"><svg class="ico"><use href="#i-chat"/></svg><span class="lbl">Samtal</span></a>
+    <a class="item" href="#" aria-current="page"><svg class="ico"><use href="#i-chart"/></svg><span class="lbl">Kapital och värdering</span></a>
+    <a class="item" href="#"><svg class="ico"><use href="#i-grid"/></svg><span class="lbl">Värderingar</span></a>
+    <a class="item" href="#"><svg class="ico"><use href="#i-doc"/></svg><span class="lbl">Antaganden</span></a>
+    <a class="item" href="#"><svg class="ico"><use href="#i-shield"/></svg><span class="lbl">Kapitalbuffert</span></a>
+    <div class="spacer"></div>
+    <div class="account"><span class="avatar">A</span><div class="lbl">Anna<br><small>Aktuarie</small></div><span class="env">Demo</span></div>
+  </aside>
+  <div class="main">
+    <div class="topline"><h1>Kapital och värdering</h1><span class="who">· per 2026-11-30</span>
+      <div class="right"><button class="btn"><svg width="16" height="16" style="vertical-align:-3px"><use href="#i-panel"/></svg> Dölj samtal</button></div></div>
+    <div class="workarea">
+      <div class="view">
+        <p class="lead">Försäkringskapital, garantivärde och buffert från kapitaljournalen och värderingskörningarna. <span class="example">Exempeldata</span></p>
+        <div class="metrics">
+          <div class="metric metric--hl"><small>Försäkringskapital C</small><b>74,13 Mkr</b><small>+0,17 Mkr mot oktober</small></div>
+          <div class="metric"><small>Garanti G</small><b>229 038 kr/mån</b><small>Garanterad pension</small></div>
+          <div class="metric"><small>Kapitalbuffert, brist</small><b>0 kr</b><small>E_min 3,07 Mkr · granskad</small></div>
+        </div>
+        <div class="chartcard is-context" id="kontextgraf">
+          <span class="tag">I samtalets kontext</span>
+          <b>Försäkringskapital per månad, Mkr</b>
+          <svg viewBox="0 0 640 220" role="img" aria-label="Stapeldiagram: försäkringskapital juli 73,1, augusti 73,4, september 73,7, oktober 73,97, november 74,13 miljoner kronor">
+            <g font-family="DM Sans, system-ui, sans-serif" font-size="12" fill="#65627D">
+              <line x1="40" y1="180" x2="630" y2="180" stroke="#DEDCED"/>
+              <line x1="40" y1="120" x2="630" y2="120" stroke="#EEEDF6"/><line x1="40" y1="60" x2="630" y2="60" stroke="#EEEDF6"/>
+              <text x="4" y="184">72,5</text><text x="4" y="124">73,5</text><text x="4" y="64">74,5</text>
+              <g fill="#6951CF">
+                <rect x="70" y="144" width="70" height="36" rx="4"/><rect x="186" y="126" width="70" height="54" rx="4"/>
+                <rect x="302" y="108" width="70" height="72" rx="4"/><rect x="418" y="92" width="70" height="88" rx="4"/>
+                <rect x="534" y="82" width="70" height="98" rx="4"/>
+              </g>
+              <g text-anchor="middle"><text x="105" y="200">jul</text><text x="221" y="200">aug</text><text x="337" y="200">sep</text><text x="453" y="200">okt</text><text x="569" y="200">nov</text>
+              <g fill="#252440" font-weight="600"><text x="105" y="138">73,1</text><text x="221" y="120">73,4</text><text x="337" y="102">73,7</text><text x="453" y="86">73,97</text><text x="569" y="76">74,13</text></g></g>
+            </g>
+          </svg>
+          <p class="caption">Källa: kapitaljournalen, utgående balans per månad. Axeln börjar på 72,5 Mkr.</p>
+        </div>
+        <table aria-label="Kapitalets förändring i november">
+          <thead><tr><th>November 2026</th><th class="num">Kr</th></tr></thead>
+          <tbody>
+            <tr><td>Ingående kapital</td><td class="num">73 967 223,57</td></tr>
+            <tr><td>Avkastning (AVK +0,20 %)</td><td class="num">147 934,45</td></tr>
+            <tr><td>Avgift</td><td class="num">−12 327,90</td></tr>
+            <tr><td>Avkastningsskatt</td><td class="num">−21 820,32</td></tr>
+            <tr><td>Premier</td><td class="num">51 623,90</td></tr>
+            <tr><th>Utgående kapital</th><th class="num">74 132 633,70</th></tr>
+          </tbody>
+        </table>
+      </div>
+      <aside class="sidechat" aria-label="Samtal med aktuarieagenten">
+        <header><svg width="22" height="22" viewBox="0 0 40 40"><use href="#certa"/></svg><b>Aktuarieagenten</b><button aria-label="Stäng samtalet">×</button></header>
+        <div class="conv">
+          <div class="msg msg--me"><p>Vad är det för graf?</p></div>
+          <div class="msg msg--ai"><svg class="mark" viewBox="0 0 40 40"><use href="#certa"/></svg><div class="body">
+            <p>Det är försäkringskapitalet per månad, juli–november 2026, ur kapitaljournalen. Ökningen i november, 0,17 Mkr, kommer mest från avkastningen (148 tkr) och premierna (52 tkr), minus avgift och skatt (34 tkr).</p>
+            <p style="font-size:14px;color:var(--muted)">Obs: axeln börjar på 72,5 Mkr, så ökningen ser större ut än den är (+0,2 %).</p>
+            <button class="btn">Gör en rapport av det här</button>
+          </div></div>
+        </div>
+        <div class="bottom">
+          <div class="composer">
+            <div class="row" style="margin-bottom:6px"><span class="chip chip--ctx"><svg width="14" height="14"><use href="#i-chart"/></svg>Försäkringskapital per månad</span><span class="chip chip--ctx">Tabell: november</span></div>
+            <label class="visually-hidden" for="c4">Fråga om vyn</label><textarea id="c4" placeholder="Fråga om det du ser …"></textarea>
+            <div class="row"><small style="color:var(--muted);font-size:12px">Agenten ser vyns innehåll, inte mer än din roll</small><button class="send" aria-label="Skicka"><svg width="18" height="18"><use href="#i-send"/></svg></button></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 5. Nekad sida ===================== -->
+<section class="screen" id="nekad" aria-label="Skiss 5: nekad sida">
+  <aside class="side" aria-label="Meny">
+    <a class="brand" href="#"><svg viewBox="0 0 40 40"><use href="#certa"/></svg><span><b>Certa</b><small>Försäkring</small></span></a>
+    <button class="newchat" data-go="hl-start"><svg class="ico" width="18" height="18"><use href="#i-plus"/></svg>Nytt samtal</button>
+    <h2>Försäkring</h2>
+    <a class="item" href="#"><svg class="ico"><use href="#i-search"/></svg>Sök</a>
+    <a class="item" href="#"><svg class="ico"><use href="#i-people"/></svg>Bestånd</a>
+    <a class="item" href="#"><svg class="ico"><use href="#i-doc"/></svg>Ärenden<span class="count">4</span></a>
+    <a class="item" href="#"><svg class="ico"><use href="#i-coin"/></svg>Premier och betalningar</a>
+    <a class="item" href="#"><svg class="ico"><use href="#i-chart"/></svg>Pensioner</a>
+    <a class="item" href="#"><svg class="ico"><use href="#i-check"/></svg>Godkännanden<span class="count">2</span></a>
+    <div class="spacer"></div>
+    <div class="account"><span class="avatar">E</span><div>Elin<br><small>Handläggare</small></div><span class="env">Demo</span></div>
+  </aside>
+  <div class="main">
+    <div class="deny">
+      <div class="icon"><svg width="26" height="26"><use href="#i-lock"/></svg></div>
+      <h2>Den här sidan hör till en annan roll</h2>
+      <p>Du är inloggad som handläggare. Sidan du försökte öppna (<code>/team/aktuarie</code>) används av aktuarieteamet.</p>
+      <p style="margin-top:20px"><button class="btn btn--primary" data-go="hl-start">Till din startsida</button> <button class="btn">Byt konto</button></p>
+    </div>
+  </div>
+</section>
+
+<script>
+  const show = id => {
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('is-active', s.id === id));
+    document.querySelectorAll('.sketchbar button').forEach(b => b.setAttribute('aria-pressed', b.dataset.go === id));
+    history.replaceState(null, '', '#' + id);
+    window.scrollTo(0, 0);
+  };
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-go]');
+    if (t) { e.preventDefault(); show(t.dataset.go); }
+    else if (e.target.closest('a[href="#"]')) e.preventDefault();
+  });
+  const start = location.hash.slice(1);
+  if (document.getElementById(start)) show(start);
+</script>
+</body>
+</html>

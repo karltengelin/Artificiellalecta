@@ -2,7 +2,7 @@
 
 > **Underlag till** skisserna (F3) och designstoppet (F4) i [projekt 12](PROJEKTPLAN.md), enligt B-061.
 > **Genomförd** i chatten 2026-12-06 i två rundor, efter [inventeringen](INVENTERING.md).
-> **Status:** sammanfattningen väntar på Karls bekräftelse. Inget här är beslutat förrän i designstoppet.
+> **Status:** sammanfattningen bekräftad av Karl i chatten 2026-12-06. Inget här är beslutat förrän i designstoppet.
 
 ## 1. Roller
 
