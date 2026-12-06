@@ -37,8 +37,11 @@ python scripts/simulation/run_capital_watch.py --demo-db tmp/bevakningsprov.db -
 ```
 
 Byt källbild och körningsnyckel i ordning till `outage`, `gap`, `catchup` och
-`empty` för avvikelseproven. Öppna **Kapitalförvaltning → Morgonbevakning**
-för samma Demo-arkiv och operatör. Där kan operatören läsa täckning per källa,
+`empty` för avvikelseproven. Läs resultatet i webben med en lokal Demo-kopia
+på samma sökväg som `--demo-db`. Starta den med
+`python scripts/web/start_ui.py --db demo --demo-fil tmp/bevakningsprov.db`
+och öppna **Kapitalförvaltning → Morgonbevakning** med samma operatör.
+Där kan operatören läsa täckning per källa,
 öppna bolagsakten, markera bevakningspunkter som uppföljda och pausa eller
 återuppta engångskörningarna. Centralen länkar till täckningen när den finns.
 
@@ -54,7 +57,7 @@ steg 7.
 
 | Designprov | Resultat |
 | --- | --- |
-| 12 och 23 · samma beräkning | Centralen och den direkta beställningen i kapitalytan visar samma beräkningsreferens, resultat- och kassaflödesförändring, P/E 30,33 respektive 36,40 samt identisk netto- och jämförelseavkastning på den låsta syntetiska versionen. Centralens länk öppnade det egna kapitaluppdraget. |
+| 12 och 23 · samma beräkning | Centralen och den direkta beställningen i kapitalytan visar samma beräkningsreferens, resultat- och kassaflödesförändring på 20 Mkr vardera, P/E 30,33 respektive 36,40, nettoavkastning 2,53 % och jämförelseavkastning 1,00 % på den låsta syntetiska versionen. Centralens länk öppnade det egna kapitaluppdraget. |
 | 13 och 25 · väntan, avbrott och källversion | Skriptat okänt utfall gav avstämningsstatus och spärrade omkörning. Kapitalets övertagande syntes i centralen. Samma beställningsnyckel gav en sparad beställning. Byte av källversion före körning stoppade agentstart och en precisering med ny nyckel låste den nya versionen. |
 | 14 · morgonbevakning | Fem manuella engångskörningar i ett isolerat lokalt arkiv gav en rapport från två källor, otillgänglig börskälla den 23 oktober, visad lucka den 24 oktober, en återhämtad händelse från det missade dygnet och full täckning utan nya händelser den 25 oktober. Webbprovet kontrollerade paus, återupptagning, varaktig uppföljning och återläsning av samma körningskvitto. |
 | 24 · specialist och källrätt | Centralen nekade direkt specialistbeställning. Specialistens journal bar portföljledaren som förälder och bolagsuppdragets rot. Samlad budgetförbrukning stämde mot kapitalets körjournal. Originalkällornas rapportnoteringar stannade i den mänskliga arbetsytan. |
@@ -68,3 +71,19 @@ Edge-provet kördes med 390 pixlars vybredd. Centralen, kapitaluppdraget och
 bevakningen höll sig inom vybredden. Oinloggad åtkomst ledde till inloggning
 och ett okänt kapitaluppdrag gav 404. Länken från centralen, övertagandet och
 markeringen av uppföljning gick att aktivera med Tab och Enter.
+
+## Testkörningar
+
+Ändringsurvalet jämförde med `origin/codex/paket-d-steg-4`. Eftersom
+testkatalogens ändringsregler uppdaterades valde verktyget hela den lokala
+sviten, inklusive kapital, agentsystem, orkestrering, webb och körverktyg.
+
+```powershell
+python scripts/testing/run_tests.py --changed --base origin/codex/paket-d-steg-4 --run
+```
+
+Hela det lokala urvalet gav **2 139 godkända prov**, **148 bortvalda
+Postgres-prov** och **0 fel eller överhoppade prov**. De sex nya
+regressionsproven passerade också i det riktade kapitalurvalet.
+Helprovet använde en temporärkatalog utanför repot för att provet av
+Postgres-konfiguration skulle pröva sin egen isolerade miljö.
