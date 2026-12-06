@@ -105,3 +105,10 @@ mot `origin/main` på `2d5799f` körde därefter hela den lokala sviten,
 eftersom testkatalogens regler kompletterades för återspelningsskriptet
 och det låsta underlaget. Helkörningen gav **2 160 godkända prov**,
 **148 bortvalda Postgres-prov** och **0 fel eller överhoppade prov**.
+
+## Integration till main
+
+Efter synk med `origin/main` på `388183e` kördes samma ändringsurval på
+det sammanslagna kodläget `70c249f`. Helkörningen gav **2 181 godkända
+prov**, **148 bortvalda Postgres-prov** och **0 fel eller överhoppade prov**.
+Det låsta novemberunderlaget återspelades med samma kontrollsumma och NAV.
