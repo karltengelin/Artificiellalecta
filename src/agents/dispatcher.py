@@ -159,6 +159,7 @@ class Dispatcher:
         *,
         run_id: str,
         case_id: str | None = None,
+        parent_run_id: str | None = None,
         scope: ExecutionScope | None = None,
         parameter_change: ParameterChangeMandate | None = None,
         gateways: Gateways | None = None,
@@ -191,6 +192,7 @@ class Dispatcher:
         self.actor = Actor.agent(profile.agent_id, team=profile.team)
         self.run_id = run_id
         self.case_id = case_id
+        self.parent_run_id = parent_run_id
         self._observe = observer or (lambda type, **fields: None)
 
     def dispatch(self, calls: Sequence[ToolCall]) -> DispatchOutcome:
@@ -309,7 +311,8 @@ class Dispatcher:
     def _execute_gateway(self, c: _Checked) -> CallOutcome:
         if self._gateways is None:
             self._gateways = Gateways()
-        ctx = self._gateways.context(self.profile.team, self.run_id)
+        ctx = self._gateways.context(self.profile.team, self.run_id, agent=self.profile.agent_id,
+                                     parent_run_id=self.parent_run_id)
         try:
             output = c.skill.execute(ctx, c.action)
         except GatewayError as exc:
@@ -324,7 +327,10 @@ class Dispatcher:
     def _execute_delegation(self, c: _Checked) -> CallOutcome:
         if self._delegator is None:
             return _denied(c.call, SkillDeniedError(NO_DELEGATION, skill=c.call.name, reasons=(NO_DELEGATION,)))
-        d = self._delegator.delegate(c.call.id, c.action.data)
+        d = (
+            self._delegator.delegate_specialist(c.call.id)
+            if c.skill.target == "delegate_to_specialist" else self._delegator.delegate(c.call.id, c.action.data)
+        )
         if d.call_status == "done":
             return _outcome(c.call, CallStatus.DONE, d.payload)
         if d.call_status == "stopped":

@@ -99,6 +99,8 @@ class DelegationRuntime:
     gateways: Gateways | None = None
     journal_dir: Path | None = None
     journal_factory: Callable[..., Journal] | None = None
+    specialist_request: RunRequest | None = None
+    root_limits: Limits = Limits()
 
     def service_for(self, team: str) -> ServiceLayer:
         return self.team_services.get(team, self.service)
@@ -146,6 +148,7 @@ class Delegator:
         parent_run_id: str,
         parent_team: str,
         targets: tuple[str, ...],
+        specialist_target: str | None = None,
         parent_usage: Callable[[], dict[str, float]],
         pause: Callable[[float], None],
         observe: Callable[..., Any],
@@ -158,6 +161,7 @@ class Delegator:
         self.parent_run_id = parent_run_id
         self.parent_team = parent_team
         self.targets = targets
+        self.specialist_target = specialist_target
         self.chain = (*chain, parent_team)  # aktiva team i kedjan – inget får förekomma två gånger
         self._parent_usage = parent_usage
         self._pause = pause
@@ -176,11 +180,20 @@ class Delegator:
         return self.ledger.exhausted(self._parent_usage())
 
     def delegate(self, call_id: str, data: DelegationInput) -> DelegationOutcome:
+        return self._delegate(call_id, data.target_team, data=data)
+
+    def delegate_specialist(self, call_id: str) -> DelegationOutcome:
+        return self._delegate(call_id, self.parent_team, specialist=self.specialist_target)
+
+    def _delegate(
+        self, call_id: str, target: str, *, data: DelegationInput | None = None, specialist: str | None = None,
+    ) -> DelegationOutcome:
         task_id = f"del-{self.parent_run_id}-{call_id}"
-        request_hash = digest(data.model_dump(mode="json"))
+        request_hash = digest(data.model_dump(mode="json") if data else {"specialist": specialist})
         self._observe(
-            "delegation_requested", tool_call_id=call_id, task_id=task_id, target_team=data.target_team,
-            request_hash=request_hash, goal=text_ref(data.goal), reference_count=len(data.references),
+            "delegation_requested", tool_call_id=call_id, task_id=task_id, target_team=target,
+            request_hash=request_hash, goal=text_ref(data.goal) if data else None,
+            reference_count=len(data.references) if data else 0,
         )
         previous = self.ledger.by_request.get(request_hash)
         if previous is not None:
@@ -189,11 +202,29 @@ class Delegator:
             return replace(previous, reused=True)
 
         try:
-            self._check(data)
-            limits = self._child_limits(data.target_team)
-            request = self._child_request(task_id, data, limits)
-            service = self.runtime.service_for(data.target_team)
-            profile = compile_profile(self.runtime.ecosystem, self.runtime.skills, service, request=request)
+            self._check_capacity()
+            team = self.runtime.ecosystem.teams[target] if data is None else None
+            if data is not None:
+                self._check(data)
+                limits = self._child_limits(self.runtime.ecosystem.teams[target].lead)
+                request = self._child_request(task_id, data, limits)
+            else:
+                child = self.runtime.specialist_request
+                if (
+                    specialist not in team.specialists or self.parent_request.depth != 0
+                    or child is None or child.agent != specialist or child.target_team != target
+                    or child.only_skills is None or child.delegation_targets or child.specialist_target
+                    or child.execution_scope_ref or child.parameter_change_ref
+                ):
+                    raise DelegationDenied("Specialistbeställningen saknar giltigt mandat", security=True, kind="target")
+                limits = self._child_limits(specialist).narrowed(child.limits)
+                request = child.model_copy(update={
+                    "task_id": task_id, "root_run_id": self.root_run_id, "parent_run_id": self.parent_run_id,
+                    "depth": self.parent_request.depth + 1, "limits": limits,
+                })
+            service = self.runtime.service_for(target)
+            profile = compile_profile(self.runtime.ecosystem, self.runtime.skills, service, request=request,
+                                      specialist_from=team.lead if team else None)
         except DelegationDenied as exc:
             return self._denied(task_id, exc)
         except (RunRequestError, EcosystemConfigError) as exc:
@@ -202,7 +233,7 @@ class Delegator:
         child_run_id = f"run-{uuid.uuid4().hex[:12]}"
         self.ledger.started += 1
         self._observe("delegation_started", task_id=task_id, child_run_id=child_run_id,
-                      target_team=data.target_team, agent=profile.agent_id, depth=request.depth,
+                      target_team=target, agent=profile.agent_id, depth=request.depth,
                       limits=limits.model_dump(exclude_none=True))
         started = self._clock()
         try:
@@ -223,17 +254,14 @@ class Delegator:
         self.ledger.charge(usage)
         self._observe("delegation_returned", task_id=task_id, child_run_id=child_run_id,
                       status=result.status.value, usage=usage, root_usage=self.root_usage(), reused=False)
-        delegated = _outcome(task_id, data.target_team, result)
+        delegated = _outcome(task_id, target, result)
         self.ledger.by_request[request_hash] = delegated
         return delegated
 
     # --- prövning ----------------------------------------------------------------
 
     def _check(self, data: DelegationInput) -> None:
-        eco = self.runtime.ecosystem
         target = data.target_team
-        if not eco.delegation.enabled:
-            raise DelegationDenied("Delegering är avstängd i körpolicyn", security=True, kind="disabled")
         if target not in self.targets:
             raise DelegationDenied(
                 f"'{target}' är inte ett tillåtet delegeringsmål i uppdraget "
@@ -241,8 +269,6 @@ class Delegator:
             )
         if target in self.chain:
             raise DelegationDenied(f"Teamet '{target}' finns redan i kedjan – cykel", security=True, kind="cycle")
-        if self.parent_request.depth + 1 > eco.delegation.max_depth:
-            raise DelegationDenied(f"Djupgränsen {eco.delegation.max_depth} nås", security=True, kind="depth")
         texts = [data.goal, data.background, *data.constraints, data.expected_output or "", *data.references]
         if any(PERSONAL_NUMBER.search(text) for text in texts):
             raise DelegationDenied("Uppdraget ser ut att innehålla ett personnummer", security=True, kind="pii")
@@ -260,15 +286,22 @@ class Delegator:
                 f"Okänt resultatschema '{data.result_schema}' (kända: {', '.join(RESULT_SCHEMAS)})",
                 security=False, kind="input",
             )
-        if self.ledger.started >= eco.delegation.max_children:
+
+    def _check_capacity(self) -> None:
+        policy = self.runtime.ecosystem.delegation
+        if not policy.enabled:
+            raise DelegationDenied("Delegering är avstängd i körpolicyn", security=True, kind="disabled")
+        if self.parent_request.depth + 1 > policy.max_depth:
+            raise DelegationDenied(f"Djupgränsen {policy.max_depth} nås", security=True, kind="depth")
+        if self.ledger.started >= policy.max_children:
             raise DelegationDenied(
-                f"Högst {eco.delegation.max_children} delegerade uppdrag per rot", security=False, kind="children"
+                f"Högst {policy.max_children} delegerade uppdrag per rot", security=False, kind="children"
             )
 
-    def _child_limits(self, target: str) -> Limits:
+    def _child_limits(self, agent_id: str) -> Limits:
         """Mottagarprofilens tak, avsmalnat av vad som återstår av rotbudgeten (B-039 val F)."""
         eco = self.runtime.ecosystem
-        agent_limits = eco.agent_limits(eco.teams[target].lead)
+        agent_limits = eco.agent_limits(agent_id)
         remaining = self.ledger.remaining(self._parent_usage())
         if any(left <= 0 or (limit != "max_cost_usd" and left < 1) for limit, left in remaining.items()):
             raise DelegationDenied("Rotbudgeten räcker inte till ett delegerat uppdrag", security=False, kind="budget")

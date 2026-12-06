@@ -15,7 +15,7 @@ from pydantic import Field
 from capital.analysis import AnalysisReference, Assumptions, analyze, reopen
 from capital.gateway import CapitalAccess, CapitalGateway, ReadRequest, market_day
 from capital.report_case import ATLAS_FIXTURE, ATLAS_REQUEST, ATLAS_SCOPE, ATLAS_SHARE, TEST_GUIDELINE, forecast_for
-from capital.sources import Record
+from capital.sources import Digest, Record
 from services.errors import AccessDeniedError, ConflictError, InvalidInputError, NotFoundError
 from utils.checksums import canonical_hash
 
@@ -44,7 +44,8 @@ class Review(Record):
 class WorkEvent(Record):
     checksum: str
     previous: str
-    kind: Literal["analysis", "proposal", "review"]
+    kind: Literal["analysis", "proposal", "review", "agent_started", "agent_processing",
+                  "agent_position", "agent_finished", "agent_takeover"]
     actor_id: str
     role: str
     recorded_at: datetime
@@ -73,10 +74,32 @@ class WorkItem(Record):
         return next((event for event in reversed(self.events) if event.kind == "proposal"
                      and analysis and event.basis == analysis.checksum), None)
 
+    @property
+    def business_event(self) -> WorkEvent | None:
+        return next((event for event in reversed(self.events) if event.kind in {"analysis", "proposal", "review"}), None)
+
+    @property
+    def agent_run(self) -> WorkEvent | None:
+        return next((event for event in reversed(self.events)
+                     if event.kind in {"agent_started", "agent_processing", "agent_finished", "agent_takeover"}), None)
+
+    @property
+    def agent_position(self) -> WorkEvent | None:
+        return next((event for event in reversed(self.events) if event.kind == "agent_position"), None)
+
+    @property
+    def agent_owns_work(self) -> bool:
+        run = self.agent_run
+        return bool(run and (run.kind in {"agent_started", "agent_processing"} or (
+            run.kind == "agent_finished" and run.details["state"] != "ready"
+        )))
+
     def status(self, source_head: str) -> str:
-        if not self.events:
+        if self.agent_owns_work:
+            return "agent_waiting" if self.agent_run.kind == "agent_finished" else "agent_running"
+        latest = self.business_event
+        if latest is None:
             return "preparing"
-        latest = self.events[-1]
         if latest.kind == "review":
             return latest.details["outcome"]
         if self.analysis.details["reference"]["request"]["version_id"] != source_head:
@@ -89,6 +112,7 @@ class CapitalWorkspace:
 
     def __init__(self, path: Path):
         path.parent.mkdir(parents=True, exist_ok=True)
+        self.journal_dir = path.parent / "logs" / path.with_suffix(".agent_runs").name
         self.gateway = CapitalGateway(path)
         with closing(self.gateway._connect()) as db, db:
             db.executescript("""
@@ -195,6 +219,112 @@ class CapitalWorkspace:
         if item.revision != expected:
             raise ConflictError("Uppdraget har ändrats. Ladda om och kontrollera den senaste versionen.")
 
+    @staticmethod
+    def _require_manual(item: WorkItem) -> None:
+        if item.agent_owns_work:
+            raise ConflictError("Ta över agentuppdraget för att fortsätta arbetet manuellt.")
+
+    def claim_agent(self, work_id: str, expected: str, access: CapitalAccess) -> WorkEvent:
+        self._authorize(access, "operator")
+        request = self.current_request(access)
+        with self._write() as db:
+            item = self._get(db, work_id, access.actor_id)
+            self._require_revision(item, expected)
+            if item.events:
+                raise ConflictError("Agentberedning startas på ett nytt kapitaluppdrag.")
+            head = self.gateway._latest(db, ATLAS_SCOPE)
+            if head["id"] != request.version_id:
+                raise ConflictError("Källversionen ändrades. Läs in uppdraget igen.")
+            return self._append(db, item, access, kind="agent_started", basis=request.version_id, details={
+                "run_id": f"run-{uuid4().hex}", "request": request.model_dump(mode="json"),
+            })
+
+    def takeover(self, work_id: str, expected: str, access: CapitalAccess) -> WorkEvent:
+        self._authorize(access, "operator")
+        with self._write() as db:
+            item = self._get(db, work_id, access.actor_id)
+            self._require_revision(item, expected)
+            run = item.agent_run
+            if not item.agent_owns_work:
+                raise ConflictError("Det finns ingen agentberedning att ta över.")
+            return self._append(db, item, access, kind="agent_takeover", basis=run.checksum,
+                                details={"run_id": run.details["run_id"]})
+
+    def start_agent_worker(self, work_id: str, access: CapitalAccess, run_id: str) -> WorkItem | None:
+        self._authorize(access, "operator")
+        with self._write() as db:
+            item = self._get(db, work_id, access.actor_id)
+            run = item.agent_run
+            if run is None or run.kind != "agent_started" or run.details["run_id"] != run_id:
+                return None
+            event = self._append(db, item, access, kind="agent_processing", basis=run.basis, details=run.details)
+            return item.model_copy(update={"events": (*item.events, event)})
+
+    def _active_agent(self, db, work_id: str, owner: str, run_id: str) -> WorkItem:
+        item = self._get(db, work_id, owner)
+        run = item.agent_run
+        if run is None or run.kind != "agent_processing" or run.details["run_id"] != run_id:
+            raise ConflictError("Agentberedningen ägs inte längre av den här körningen.")
+        return item
+
+    def agent_item(self, work_id: str, owner: str, run_id: str) -> WorkItem:
+        with closing(self.gateway._connect()) as db:
+            return self._active_agent(db, work_id, owner, run_id)
+
+    def finish_agent(self, work_id: str, access: CapitalAccess, run_id: str, *, state: str, message: str) -> None:
+        self._authorize(access, "operator")
+        with self._write() as db:
+            try:
+                item = self._active_agent(db, work_id, access.actor_id, run_id)
+            except ConflictError:
+                return  # Operatören har tagit över. Körjournalen visar hur körningen avslutades.
+            if state == "ready" and self.gateway._latest(db, ATLAS_SCOPE)["id"] != item.agent_run.basis:
+                state, message = "source_updated", "Källpaketet ändrades. Beräkna på den nya versionen."
+            self._append(db, item, access, kind="agent_finished", basis=item.agent_run.checksum,
+                         details={"run_id": run_id, "state": state, "message": message})
+
+    def save_agent_thesis(
+        self, work_id: str, owner: str, run_id: str, child_id: str, reference: AnalysisReference,
+        thesis: Thesis, access: CapitalAccess,
+    ) -> WorkEvent:
+        self.gateway._authorize(access, ATLAS_SCOPE, "read", "model")
+        if access.role != "analyst_pod" or reference.request.scope != ATLAS_SCOPE:
+            raise AccessDeniedError("Analysutkastet kräver specialistens mandat.", operation="save_agent_thesis",
+                                    actor_id=access.actor_id)
+        result = reopen(self.gateway, reference, access, use="model")
+        with self._write() as db:
+            item = self._active_agent(db, work_id, owner, run_id)
+            self._require_current_source(db, reference)
+            if reference.request != ReadRequest.model_validate(item.agent_run.details["request"]):
+                raise ConflictError("Analysen måste gälla den låsta beställningen.")
+            if item.analysis:
+                if item.analysis.details["thesis"] != thesis.model_dump(mode="json"):
+                    raise ConflictError("Specialisten har redan sparat ett utkast i uppdraget.")
+                return item.analysis
+            return self._record_analysis(db, item, access, reference, result, thesis, run_id=child_id)
+
+    def save_agent_position(
+        self, work_id: str, owner: str, run_id: str, analysis_id: Digest, position: Position, order: dict | None,
+        access: CapitalAccess,
+    ) -> WorkEvent:
+        self.gateway._authorize(access, ATLAS_SCOPE, "read", "model")
+        if access.role != "portfolio_pod":
+            raise AccessDeniedError("Portföljutkastet kräver teamledarens mandat.", operation="save_agent_position",
+                                    actor_id=access.actor_id)
+        with self._write() as db:
+            item = self._active_agent(db, work_id, owner, run_id)
+            if item.analysis is None or item.analysis.checksum != analysis_id:
+                raise ConflictError("Utkastet kräver den delegerade analysversionen.")
+            reference = AnalysisReference.model_validate(item.analysis.details["reference"])
+            self._require_current_source(db, reference)
+            self._check_follow_up(position, reference)
+            details = position.model_dump(mode="json") | {"order": order, "run_id": run_id}
+            if item.agent_position:
+                if item.agent_position.details != details:
+                    raise ConflictError("Teamledaren har redan sparat ett utkast i uppdraget.")
+                return item.agent_position
+            return self._append(db, item, access, kind="agent_position", basis=analysis_id, details=details)
+
     def _require_current_source(self, db: sqlite3.Connection, reference: AnalysisReference) -> None:
         head = self.gateway._latest(db, ATLAS_SCOPE)
         if head is None or head["id"] != reference.request.version_id:
@@ -235,10 +365,10 @@ class CapitalWorkspace:
         self._authorize(access, "analyst")
         self.open(work_id, access)
         reference, result = self.preview(request, assumptions, access)
-        prior = forecast_for(date.fromisoformat(result["report"]["period_end"]), reference.request)
         with self._write() as db:
             item = self._get(db, work_id, access.actor_id)
             self._require_revision(item, expected)
+            self._require_manual(item)
             self._require_current_source(db, reference)
             if item.analysis:
                 old = AnalysisReference.model_validate(item.analysis.details["reference"]).assumptions
@@ -247,10 +377,20 @@ class CapitalWorkspace:
                 )
                 if changed_eps and old.reason == assumptions.reason:
                     raise InvalidInputError("Motivera de ändrade vinstantagandena i den nya analysversionen.")
-            return self._append(db, item, access, kind="analysis", basis=reference.analysis_version,
-                                details={"reference": reference.model_dump(mode="json"),
-                                         "thesis": thesis.model_dump(mode="json"),
-                                         "prior_forecast": prior.model_dump(mode="json") if prior else None})
+            return self._record_analysis(db, item, access, reference, result, thesis)
+
+    def _record_analysis(self, db, item, access, reference, result, thesis, *, run_id=None) -> WorkEvent:
+        prior = forecast_for(date.fromisoformat(result["report"]["period_end"]), reference.request)
+        details = {"reference": reference.model_dump(mode="json"), "thesis": thesis.model_dump(mode="json"),
+                   "prior_forecast": prior.model_dump(mode="json") if prior else None}
+        if run_id is not None:
+            details["run_id"] = run_id
+        return self._append(db, item, access, kind="analysis", basis=reference.analysis_version, details=details)
+
+    @staticmethod
+    def _check_follow_up(position: Position, reference: AnalysisReference) -> None:
+        if position.follow_up_on <= market_day(reference.request.as_of):
+            raise InvalidInputError("Välj ett uppföljningsdatum efter analysens kunskapsdag.")
 
     def propose(self, work_id: str, expected: str, analysis_id: str, position: Position,
                 access: CapitalAccess) -> WorkEvent:
@@ -259,11 +399,11 @@ class CapitalWorkspace:
         if item.analysis is None or item.analysis.checksum != analysis_id:
             raise ConflictError("Välj uppdragets senaste analys innan du lämnar förslag.")
         reference, _ = self._reopen(item.analysis, access)
-        if position.follow_up_on <= market_day(reference.request.as_of):
-            raise InvalidInputError("Välj ett uppföljningsdatum efter analysens kunskapsdag.")
+        self._check_follow_up(position, reference)
         with self._write() as db:
             item = self._get(db, work_id, access.actor_id)
             self._require_revision(item, expected)
+            self._require_manual(item)
             self._require_current_source(db, reference)
             if item.proposal is not None:
                 raise ConflictError("Spara en ny analysversion innan du ersätter det befintliga förslaget.")
@@ -276,13 +416,14 @@ class CapitalWorkspace:
                access: CapitalAccess) -> WorkEvent:
         self._authorize(access, "operator")
         item = self.open(work_id, access)
-        if not item.events or item.events[-1].kind != "proposal" or item.revision != proposal_id:
+        if item.business_event is None or item.business_event.kind != "proposal" or item.business_event.checksum != proposal_id:
             raise ConflictError("Förslaget har ändrats eller är redan granskat.")
         reference, _ = self._reopen(item.analysis, access)
         with self._write() as db:
             item = self._get(db, work_id, access.actor_id)
             self._require_revision(item, expected)
-            if item.revision != proposal_id:
+            self._require_manual(item)
+            if item.business_event is None or item.business_event.checksum != proposal_id:
                 raise ConflictError("Skicka om granskningen från den öppna förslagsversionen.")
             self._require_current_source(db, reference)
             return self._append(db, item, access, kind="review", basis=proposal_id,

@@ -118,13 +118,13 @@ stannar i specialistvyer. Produktplan och beroenden: projekt 10.
 
 ### 3.3 Teamindelning
 
-De tio befintliga agenterna (`agentkarta.md`) fördelas på sju team:
+Verksamhetsagenterna (`agentkarta.md`) fördelas på sju team:
 
 | Team-id | Team | Ledande agent | Specialister | Funktionsområde (MC §4) | Delprojekt |
 |---------|------|---------------|--------------|-------------------------|------------|
 | `forsakring` | Försäkring & kund | Handläggaragent | – | Kundadministration, ärendehantering | 1, 3, 7 |
 | `kommunikation` | Kommunikation | Kommunikationsagent | – | Utgående kanaler (alla team) | 1, 7 |
-| `kapital` | Kapitalförvaltning | Portföljförvaltningsagent | – | Kapitalförvaltning | 5 |
+| `kapital` | Kapitalförvaltning | Portföljförvaltningsagent | Aktieanalytikeragent | Kapitalförvaltning | 5 |
 | `aktuarie` | Aktuarie & analys | Aktuarieagent | Data scientist-agent | Aktuariell verksamhet, analys/BI | 2, 6 |
 | `compliance` | Regelefterlevnad & rapportering | Compliance-agent | Rapporteringsagent | Regelefterlevnad, rapportering | 4, 6 |
 | `ekonomi` | Ekonomi & inköp | Ekonomiagent | Inköpsagent | Ekonomi, inköp | 6 |
@@ -241,13 +241,16 @@ Befintliga skillen `calculate_itp1_premium` är ren beräkning (`compute`, ingen
 | `kunddata` | `hämta-kunddata` m.fl. | Ja | `write` | forsakring | forsakring (kommunikation: bara mottagaruppgifter) |
 | `regelverk` | `tolka-itp1-fråga`, `complianceöversyn`, uppslag i källregister, tolkningar och produktregler (`04_regulatoriskt/`, `01_domän/produktregler/`) samt `05_styrdokument/` | Nej | `read` | compliance | Alla |
 | `bestand` | Aggregerade nyckeltal om beståndet (antal, premievolym, kapital per segment) – ingen individdata | Nej | `compute` | aktuarie | Alla |
-| `marknadsdata` | `marknadsdata` (Fas 2d) | Nej | `read` | kapital | kapital, aktuarie |
-| `portfolj` | Allokering, rebalanseringsförslag, order | Nej | `external` | kapital | kapital |
+| `marknadsdata` | Källtäckning i det låsta uppdraget | Nej | `read` | kapital | kapital |
+| `bolagsanalys` | Bolagsanalys, värdering och tesutkast | Nej | `write` (utkast) | kapital | kapitalets specialist |
+| `portfolj` | Portfölj, risk, kassapåverkan och förslagsutkast | Nej | `write` (utkast) | kapital | kapitalets ledare |
 | `kommunikation` | `skriv-kundmail` | Ja | `external` | kommunikation | kommunikation |
 | `dokument` | Läsa/skriva Markdown i bolagsmappen, avgränsat per team | Nej | `write` | utveckling | Alla (med mappavgränsning) |
 | `delegering` | `delegate_to_team` (§6.1) | Nej | `read` | utveckling | Ledande agenter |
 
-**Byggt i 3c-1 (B-039):** `delegering` med `delegate_to_team`, monterad på compliance. Barnet får inga egna delegeringsmål i första leveransen.
+**Byggt i 3c-1 (B-039):** `delegering` med `delegate_to_team`, monterad på compliance.
+Kapitalets ledare använder samma delegering med `delegate_to_specialist` i ett låst uppdrag.
+[Kapitalets verktyg](../03_skills/data/kapitalanalys.md)
 
 **Byggt i Fas 3c 3c-T (B-035):** `regelverk`, `dokument` och `bestand` finns i `src/agents/ecosystem.yaml`, monterade på teamen `compliance` och `aktuarie` (`bestand` bara på `aktuarie`). Avvikelser från tabellen: `bestand` har sidoeffekten `read`, eftersom `estimate_parameter_change_impact` är en läsoperation. `dokument` skriver bara utkast i körningens egen arbetsyta. `regelverk` har även `get_product_parameters`. Sedan OC-3a (2026-10-27) har `bestand` även `get_company_metrics` utan mandat ([designstoppet](fragekedja_beslutsforslag.md) val C).
 

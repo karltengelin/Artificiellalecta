@@ -165,6 +165,10 @@ DELEGATE_DESCRIPTION = (
 )
 
 
+class SpecialistInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
 @dataclass(frozen=True)
 class HarnessSkill:
     """En skill som harness själv kör: delegering till ett annat team (3c-1, B-039).
@@ -183,8 +187,8 @@ class HarnessSkill:
 
     @classmethod
     def wrap(cls, name: str, pod: str, tool: str) -> HarnessSkill:
-        return cls(name=name, pod=pod, tool=tool,
-                   action_model=_action_model(name, DelegationInput, OperationKind.READ))
+        data = SpecialistInput if tool == "delegate_to_specialist" else DelegationInput
+        return cls(name=name, pod=pod, tool=tool, action_model=_action_model(name, data, OperationKind.READ))
 
     @property
     def target(self) -> str:
@@ -195,7 +199,12 @@ class HarnessSkill:
         return OperationKind.READ
 
     def tool_spec(self, *, proposes: bool = False) -> ToolSpec:
-        return ToolSpec.from_model(self.name, DELEGATE_DESCRIPTION, self.action_model)
+        description = (
+            "Beställ den förberedda bolagsanalysen från teamets aktieanalytiker. Skicka ett tomt dataobjekt. "
+            "Specialisten använder sina egna verktyg och delar uppdragets rotbudget."
+            if self.tool == "delegate_to_specialist" else DELEGATE_DESCRIPTION
+        )
+        return ToolSpec.from_model(self.name, description, self.action_model)
 
     def parse(self, arguments: dict[str, Any]) -> BaseModel:
         return _parse(self.name, self.action_model, arguments)

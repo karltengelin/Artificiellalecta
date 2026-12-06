@@ -41,10 +41,15 @@ def _page(request: Request, actor_id: str, *, group_id=None, day=None, linked=No
     state = service.view(access, group_id, cutoff=known_at(day) if day else None)
     if linked:
         work = service.workspace.open(linked, access)
-        if not work.analysis or not work.events or work.events[-1].kind != "review" or (
-            work.events[-1].details.get("outcome") != "approved"
-        ):
+        review = work.business_event
+        if not work.analysis or not review or review.kind != "review" or review.details.get("outcome") != "approved":
             raise BlockedError("Länkat rapportuppdrag behöver en godkänd analys och granskning.")
+        if work.agent_position and work.agent_position.basis == work.analysis.checksum and not replacement:
+            draft = work.agent_position.details
+            order = draft.get("order")
+            if order and work.proposal and all(work.proposal.details.get(key) == draft[key]
+                                                for key in ("action", "reason", "follow_up", "follow_up_on")):
+                values = values or order["request"]
     if replacement and service.view(access, replacement)["group"].status != "corrected":
         raise BlockedError("En ombokning kräver en journalförd rättelse.")
     current = service.view(access)["cutoff"]

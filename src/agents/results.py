@@ -101,7 +101,14 @@ class CoordinationAnswer(_Strict):
     assignment_refs: list[str] = Field(max_length=10)
 
 
+class CapitalDraftAnswer(_Strict):
+    status: Literal["prepared", "needs_human"]
+    summary: str = Field(min_length=1, max_length=1500)
+    draft_ref: str | None = Field(description="Verktygets utkastkvittens, eller null vid väntan utan utkast")
+
+
 RESULT_SCHEMAS: dict[str, type[_Strict]] = {
+    "CapitalDraftAnswer": CapitalDraftAnswer,
     "CoordinationAnswer": CoordinationAnswer,
     "CompanyInterpretation": CompanyInterpretation,
     "ActuarialAnswer": ActuarialAnswer,
@@ -144,12 +151,15 @@ def verify(
     read_case = False
     analyses = {}
     assignments = {}
+    capital_drafts = set()
     for outcome in dispatches:
         for call in outcome.calls:
             if call.status != CallStatus.DONE:
                 continue
             output = json.loads(call.result.content).get("output") or {}
             operation = operation_of.get(call.skill)
+            if operation in {"save_equity_draft", "save_portfolio_draft"} and output.get("draft_ref"):
+                capital_drafts.add(output["draft_ref"])
             if operation == "coordinate_company_work":
                 for item in output.get("data", {}).get("assignments", []):
                     assignments[item["id"]] = item
@@ -182,6 +192,10 @@ def verify(
         problems.append("tolkningen anger ingen läst källa")
     if isinstance(result, CaseAnswer) and not read_case:
         problems.append("ärendet har inte lästs med get_case i körningen")
+    if isinstance(result, CapitalDraftAnswer):
+        if (result.status == "prepared" or result.draft_ref is not None) and result.draft_ref not in capital_drafts:
+            problems.append("beredningen saknar en utkastkvittens från den här körningen")
+        evidence["capital_draft"] = result.draft_ref
     if isinstance(result, CoordinationAnswer):
         refs = result.assignment_refs
         problems += [f"deluppdraget {ref} har inte lästs i körningen" for ref in refs if ref not in assignments]

@@ -49,6 +49,29 @@ pods:
     allowed_effects: [write]
     skills:
       actuarial_workbench: {gateway_tool: actuarial_workbench}
+  marknadsdata:
+    owner_team: kapital
+    mountable_by: [kapital]
+    pii: false
+    allowed_effects: [read]
+    skills:
+      read_capital_market: {gateway_tool: read_capital_market}
+  bolagsanalys:
+    owner_team: kapital
+    mountable_by: [kapital]
+    pii: false
+    allowed_effects: [compute, write]
+    skills:
+      calculate_equity_analysis: {gateway_tool: calculate_equity_analysis}
+      save_equity_draft: {gateway_tool: save_equity_draft}
+  portfolj:
+    owner_team: kapital
+    mountable_by: [kapital]
+    pii: false
+    allowed_effects: [read, write]
+    skills:
+      read_capital_portfolio: {gateway_tool: read_capital_portfolio}
+      save_portfolio_draft: {gateway_tool: save_portfolio_draft}
   # Kunddata via tjänstelagret. PII: kräver execution_scope i uppdraget (dispatchern prövar
   # varje anrop mot det) och en egen databasroll innan verktygen visas (harness.md §5.1).
   kunddata:
@@ -142,11 +165,12 @@ pods:
   # och gemensam rotbudget; verktyget visas bara när uppdraget anger delegation_targets.
   delegering:
     owner_team: utveckling
-    mountable_by: [compliance]
+    mountable_by: [compliance, kapital]
     pii: false
     allowed_effects: [read]
     skills:
       delegate_to_team: {harness_tool: delegate_to_team}
+      delegate_to_specialist: {harness_tool: delegate_to_specialist}
 
 teams:
   operator_central:
@@ -209,7 +233,39 @@ teams:
       max_context_bytes: 100000
       max_wall_seconds: 480
 
+  kapital:
+    lead: portfolio_manager_agent
+    specialists: [equity_analyst_agent]
+    mandate: Bered källbunden bolagsanalys, portföljpåverkan och förslag i diagnostisk paper trading.
+    pods: [marknadsdata, bolagsanalys, portfolj, delegering]
+    allowed_effects: [read, compute, write]
+    limits:
+      max_steps: 9
+      max_tool_calls: 10
+      max_cost_usd: 0.50
+      max_output_tokens: 3000
+      max_context_bytes: 42000
+      max_wall_seconds: 120
+
 agents:
+  portfolio_manager_agent:
+    name: Portföljförvaltningsagent
+    team: kapital
+    instruction: 02_system/agenter/portfoljforvaltningsagent.md
+    model_role: standard
+    pods: [marknadsdata, portfolj, delegering]
+    allowed_effects: [read, write]
+    deny_skills: [delegate_to_team]
+
+  equity_analyst_agent:
+    name: Aktieanalytikeragent
+    team: kapital
+    instruction: 02_system/agenter/aktieanalytikeragent.md
+    model_role: standard
+    pods: [marknadsdata, bolagsanalys]
+    allowed_effects: [read, compute, write]
+    limits:
+      max_cost_usd: 0.30
   company_orchestrator:
     name: Bolagsorkestratör
     team: operator_central

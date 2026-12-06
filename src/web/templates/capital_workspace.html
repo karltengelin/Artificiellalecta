@@ -29,6 +29,43 @@
   <nav class="tabs capital-tabs" aria-label="Uppdragets delar">
     <a href="#bolagsakt">Bolagsakt</a><a href="#analys">Analys</a><a href="#portfolj">Portfölj och beslut</a><a href="#historik">Historik</a>
   </nav>
+  {% if not item.events or agent_start %}
+  <section class="panel capital-panel" id="agentarbete" aria-labelledby="capital-agent-title">
+    <h2 id="capital-agent-title">Agentberedning</h2>
+    {% if not item.events %}
+    <p>Kapitalteamet använder källor som får lämnas till modellen. Använd analysformuläret för att bereda uppdraget själv.</p>
+    <form method="post" action="{{ root }}/uppdrag/{{ item.id }}/agent">
+      {{ hidden('csrf_token', operator_csrf) }}{{ hidden('revision', item.revision) }}
+      <button type="submit">Ge uppdraget till kapitalteamet</button>
+    </form>
+    {% else %}
+    {% set agent_run = item.agent_run %}
+    {% if agent_run.kind in ('agent_started', 'agent_processing') %}
+      <p role="status">Körningen är startad. Uppdatera sidan för aktuellt läge.</p>
+    {% elif agent_run.kind == 'agent_takeover' %}
+      <p role="status">{{ agent_run.actor_id }} har tagit över uppdraget. Fortsätt i analysen och portföljvyn.</p>
+    {% else %}
+      <p role="status">{{ agent_run.details.message }}</p>
+    {% endif %}
+    {% if item.agent_owns_work %}
+    <form method="post" action="{{ root }}/uppdrag/{{ item.id }}/ta-over">
+      {{ hidden('csrf_token', operator_csrf) }}{{ hidden('revision', item.revision) }}
+      <button type="submit">Ta över uppdraget</button>
+    </form>
+    {% endif %}
+    <details class="capital-details">
+      <summary>Körspår</summary>
+      <p>Beställningens källversion <code>{{ agent_start.basis }}</code> · körning <code>{{ agent_start.details.run_id }}</code></p>
+      {% if root_cost is not none %}<p>Samlad modellkostnad {{ root_cost }} USD</p>{% endif %}
+      {% for trace in traces %}
+      <h3>{{ 'Aktieanalytikeragent' if trace.agent == 'equity_analyst_agent' else 'Portföljförvaltningsagent' }}</h3>
+      <p><code>{{ trace.run_id }}</code> · {{ trace.models | join(', ') }} · {{ trace.status or 'Påbörjad' }}</p>
+      <ul>{% for tool in trace.tools %}<li>{{ tool.skill }} · {{ tool.status }}</li>{% endfor %}</ul>
+      {% else %}<p>Körjournalen är ännu otillgänglig.</p>{% endfor %}
+    </details>
+    {% endif %}
+  </section>
+  {% endif %}
   {% endif %}
 
   <section class="panel capital-panel" id="bolagsakt" aria-labelledby="capital-filing">
@@ -153,7 +190,7 @@
       <p>Kursdag {{ comparison.reference.request.price_day }} · Källversion <code>{{ comparison.reference.request.version_id }}</code></p>
     </div>
     {% endif %}
-    {% if item %}
+    {% if item and not item.agent_owns_work %}
     <section class="capital-editor" aria-labelledby="capital-draft-title">
       <h3 id="capital-draft-title">{{ 'Spara en ny analysversion' if item.analysis else 'Dokumentera analysen' }}</h3>
       {% if selected and selected.reference.request.version_id != latest.version_id %}
@@ -210,6 +247,22 @@
         {{ source_ref(row.source, report_view, source_links, row.locator) }}</p>
     {% else %}<p>Ingen daterad innehavsrad för Atlas Copco B var tillgänglig vid vald kunskapstid.</p>{% endfor %}
     <p class="muted">Behåll och bevaka lämnar portföljvärden och fri kassa som visat. Samlad fondgenomlysning och fullständig riskprövning saknas för den här bilden.</p>
+    {% if agent_position and selected and selected.event.checksum == agent_position.basis %}
+    <div class="capital-expanded">
+      <h3>Teamledarens utkast</h3>
+      <p>{{ 'Behåll exponeringen' if agent_position.details.action == 'hold' else 'Bevaka exponeringen' }} · {{ agent_position.details.reason }}</p>
+      <p>Uppföljning {{ agent_position.details.follow_up_on }} · {{ agent_position.details.follow_up }}</p>
+      {% if agent_position.details.order %}
+      {% set order = agent_position.details.order %}
+      <details class="capital-details"><summary>Orderutkast för den syntetiska provportföljen</summary>
+        <p>{{ order.request.day }} · {{ order.request.reason }}</p>
+        <p>Beräknad fri kassa {{ order.projection.before.free_cash_sek | sek }} före och
+          {{ order.projection.after.free_cash_sek | sek }} efter. Direkt kostnad {{ order.projection.direct_cost_sek | sek }}.</p>
+        <p>Öppna orderprovet efter att ställningstagandet granskats. Provet räknar om ordervillkor, kassa och risk.</p>
+      </details>
+      {% endif %}
+    </div>
+    {% endif %}
     {% if not selected %}
     <p>Spara en analys för att lämna ett ställningstagande.</p>
     {% elif selected.event.checksum != item.analysis.checksum %}
@@ -227,9 +280,10 @@
         <p>Förslag <code>{{ item.proposal.checksum }}</code><br>Analys <code>{{ item.proposal.basis }}</code><br>Källa <code>{{ selected.reference.request.version_id }}</code></p>
       </details>
     </div>
-    {% if item.events[-1].kind == 'review' %}
-    <p class="alert" role="status"><strong>{{ statuses[item.events[-1].details.outcome] }}</strong> · {{ item.events[-1].actor_id }} · {{ item.events[-1].recorded_at.date() }}<br>{{ item.events[-1].details.note }}</p>
-    {% if item.events[-1].details.outcome == 'approved' %}<a href="{{ root }}/order?uppdrag={{ item.id }}">Öppna det diagnostiska orderprovet med rapportreferensen</a>{% endif %}
+    {% if item.business_event.kind == 'review' %}
+    {% set review = item.business_event %}
+    <p class="alert" role="status"><strong>{{ statuses[review.details.outcome] }}</strong> · {{ review.actor_id }} · {{ review.recorded_at.date() }}<br>{{ review.details.note }}</p>
+    {% if review.details.outcome == 'approved' %}<a href="{{ root }}/order?uppdrag={{ item.id }}">Öppna det diagnostiska orderprovet med rapportreferensen</a>{% endif %}
     {% elif item.status(latest.version_id) == 'awaiting_review' %}
     <form method="post" action="{{ root }}/uppdrag/{{ item.id }}/granskning" class="capital-form capital-editor">
       <h3>Granska ställningstagandet</h3>
@@ -264,8 +318,8 @@
   <section class="panel capital-panel" id="historik" aria-labelledby="capital-history-title">
     <h2 id="capital-history-title">Historik</h2>
     {% if item.events %}
-    {% set roles = {'analyst': 'Analytiker', 'portfolio_manager': 'Förvaltare', 'operator': 'Operatör'} %}
-    {% set event_names = {'analysis': 'Sparad analys', 'proposal': 'Portföljförslag', 'review': 'Granskning'} %}
+    {% set roles = {'analyst': 'Analytiker', 'portfolio_manager': 'Förvaltare', 'operator': 'Operatör', 'analyst_pod': 'Aktieanalytikeragent', 'portfolio_pod': 'Portföljförvaltningsagent'} %}
+    {% set event_names = {'analysis': 'Sparad analys', 'proposal': 'Portföljförslag', 'review': 'Granskning', 'agent_started': 'Agentberedning beställd', 'agent_processing': 'Körning startad', 'agent_finished': 'Körning återlämnad', 'agent_position': 'Portföljutkast', 'agent_takeover': 'Övertaget av operatör'} %}
     <ol class="capital-history">
       {% for event in item.events | reverse %}
       <li><strong>{{ event_names[event.kind] }}</strong> · {{ roles[event.role] }} {{ event.actor_id }} · {{ event.recorded_at.isoformat(sep=' ', timespec='minutes') }}
@@ -278,8 +332,12 @@
         <div>{{ 'Behåll' if event.details.action == 'hold' else 'Bevaka' }} · {{ event.details.reason }}</div>
         <div>Bevaka {{ event.details.follow_up }} · {{ event.details.follow_up_on }}</div>
         <a href="{{ root }}/uppdrag/{{ item.id }}?analys={{ event.basis }}#analys">Öppna analysen bakom förslaget</a>
-        {% else %}
+        {% elif event.kind == 'review' %}
         <div>{{ statuses[event.details.outcome] }} · {{ event.details.note }}</div>
+        {% elif event.kind == 'agent_position' %}
+        <div>{{ event.details.reason }}</div>
+        {% elif event.kind == 'agent_finished' %}
+        <div>{{ event.details.message }}</div>
         {% endif %}
         <details><summary>Kontrollsumma</summary><code>{{ event.checksum }}</code><br>Underlag <code>{{ event.basis }}</code></details>
       </li>
