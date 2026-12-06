@@ -51,8 +51,12 @@ namn>.agent_runs/` bredvid arkivet. Fråga bolaget och bevakning följer i steg 
 | Portfölj och order | Orderutkastets villkor och före-/eftervärden matchar när operatören bereder motsvarande order i domänen. Orderjournalen förblir tom tills operatören lämnar förslaget. |
 | Mandat och delegering | Barnet ser sina egna tre verktyg. Resursbyte, direkt specialistbeställning, och full rapportläsning från teamledaren avvisas. En upprepad beställning återanvänder barnets kvittens och räknar barnets kostnad en gång. |
 | Väntan och övertagande | Paus efter sparad tes, specialistens budgetstopp och omstart efter avbrott bevarar historiken. Operatören kan ta över utan att ändra äldre händelser eller körjournal. Originalkällornas rapportnoteringar kommer aldrig in i det skriptade modellanropet. |
+| Webb | Certa-session och direktlänk prövades i webbprovet. Chrome visade vänteläget vid 390 pixlars bredd utan horisontell rullning. Övertagandeknappen nåddes med Tab och aktiverades med Enter. |
 
 Kapitalgruppen kördes med `scripts/testing/run_tests.py --suite capital --run`
-och gav 157 godkända prov. Agentproven använder skriptad modell i lokal
-SQLite-demo. Ett separat prov mot riktig modell på rapportkällorna kräver
-ett källpaket med verifierade modellrättigheter.
+och gav 157 godkända prov. Det riktade urvalet för delegering, gateway,
+skillkatalog och kapitaluppdrag gav 78 godkända prov, med 463 bortvalda
+i samma urval. Körverktygens grupp gav 149 godkända prov efter synken.
+Agentproven använder skriptad modell i lokal SQLite-demo. Ett separat prov
+mot riktig modell på rapportkällorna kräver ett källpaket med verifierade
+modellrättigheter.
