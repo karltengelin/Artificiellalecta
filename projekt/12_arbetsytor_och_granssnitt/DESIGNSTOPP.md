@@ -1,9 +1,9 @@
 # Projekt 12 – designstopp för roller, skal och dialogyta (F4)
 
-> **Status:** förslag 2026-12-06. Valen G1–G14 väntar på Karls godkännande. Inget är byggt.
+> **Status:** valen G1–G14 godkända av Karl 2026-12-06 och loggade som **B-062**. Inget är byggt.
 > **Underlag:** [B-061](../../BESLUTSLOGG.md), [inventeringen](INVENTERING.md), [intervjun](INTERVJU.md)
 > och de godkända [skisserna](SKISSER.md).
-> **Efter godkännandet** loggas valen som ett nytt beslut (förslag: B-062) och bygget börjar med steg 1 i byggordningen (§3).
+> Bygget börjar med steg 1 i byggordningen (§3).
 
 ## 1. Vad som ska avgöras
 
