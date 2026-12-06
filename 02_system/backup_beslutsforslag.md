@@ -1,7 +1,8 @@
 # Backupstrategi – beslutsförslag
 
-> **Status:** Förslag 2026-12-06. Verktygen är byggda och testade lokalt men inte körda mot Lakebase,
-> och inget schema är skapat. Inget är infört i `BESLUTSLOGG.md`.
+> **Status:** Förslag 2026-12-06, justerat samma dag efter operatörens besked: högst en backup i
+> månaden, och den nya ersätter den förra. Verktygen är byggda och testade lokalt men inte körda mot
+> Lakebase, och inget schema är skapat. Inget är infört i `BESLUTSLOGG.md`.
 > **Hör till:** ATT_GORA, *Att utreda / oklart*, "Backup-strategi för databas och dokument".
 > **Bygger på:** `src/utils/backup.py`, `scripts/maintenance/`, AGENTS.md §4.5.
 
@@ -38,9 +39,11 @@ försvunnit en gång (2026-10-11), och sedan dess har betydligt mer bokförts.
   Slutkod 0 (ok), 1 (backup tagen men trasig), 2 (ingen backup kunde tas), så att Schemaläggaren visar
   fel. Varje körning loggas i `logs/backup.log`. Felmeddelanden loggas bara som typ, eftersom de kan
   innehålla anslutningsuppgifter.
-- **Gallring som bara rör schemats egna backuper.** Backuper med `meta.scheduled` i manifestet gallras.
-  Manuella backuper och mappar utan manifest rörs aldrig. Standard behåller senaste backupen för
-  de 7 senaste dagarna, 4 senaste veckorna och 12 senaste månaderna, högst 23 backuper, cirka 1,4 GB.
+- **Den nya backupen ersätter den förra.** Schemat behåller bara den senaste schemalagda backupen
+  (`--keep 1`), så att datamängden inte växer. Den förra tas bort först när den nya och kopian är
+  kontrollerade. Bara backuper med `meta.scheduled` i manifestet kan gallras: manuella backuper
+  (till exempel före en migration) och mappar utan manifest rörs aldrig. Med kopia på annan plats
+  blir det en backup på vardera stället, cirka 61 MB var.
 
 Tester ligger i `tests/test_backup.py` (gruppen `data`, 205 godkända). Jag körde kontrollen på alla
 40 befintliga backuper (läsning från disk, ingen databas): alla är hela och läsbara. En
@@ -49,18 +52,18 @@ undantaget i avsnitt 4.
 
 ## 3. Val som behövs från dig
 
-1. **Frekvens.** Förslag: dagligen 07.10, direkt efter ärendearbetaren (07.05). Backupen är
-   skrivskyddad mot databasen. Den körs bara när du är inloggad, precis som ärendearbetaren.
+1. **Frekvens.** Beslutat av operatören: högst en gång i månaden, förslagsvis den 1:a kl. 07.10. Då
+   fångas bokningarna fram till månadsskiftet. Backupen är skrivskyddad mot databasen. Den körs bara när du
+   är inloggad, och en missad start körs så snart som möjligt. En månad är också den mest data du kan
+   förlora mellan två backuper. Inför större bokningar, till exempel en månadsstängning, kan du
+   köra skriptet för hand. Den backupen ersätter då den förra schemalagda, och det är oftast det du vill.
 2. **Kopia på en annan plats (`--mirror`).** Utan den är ett diskfel fortfarande en förlust. Du väljer
    plats: extern disk, nätverksmapp eller en mapp som synkas till moln. Datan är fiktiv, men
    backuperna är gitignorerade av princip. Jag väljer inte plats åt dig.
-3. **Gallring.** 7 dagar, 4 veckor, 12 månader är ett förslag. Mer eller färre går att ändra med
-   flaggorna `--daily`, `--weekly` och `--monthly`.
-4. **De 40 befintliga manuella backuperna.** De gallras inte av schemat. Du kan själv besluta vilka som
-   ska sparas (till exempel de som migrationer pekar på) och vilka som kan tas bort för att frigöra
-   1,1 GB. Jag har inte raderat något.
-5. **Första körningen mot Lakebase.** Den kräver ditt OK enligt AGENTS.md §4.5, och den bör följas, eftersom
-   ögonblicksbilden inte är provad mot Postgres.
+3. **De 40 befintliga manuella backuperna.** De gallras inte av schemat och tar de flesta av de
+   1,1 GB. Du kan själv besluta vilka som ska sparas (till exempel de som migrationer pekar på) och vilka som kan tas bort. Jag har inte raderat något.
+4. **Första körningen mot Lakebase.** Den kräver ditt OK enligt AGENTS.md §4.5, och den bör följas,
+   eftersom ögonblicksbilden inte är provad mot Postgres.
 
 ## 4. Luckor som backupen inte täcker
 
@@ -83,16 +86,18 @@ undantaget i avsnitt 4.
 
 ## 5. Så sätter du igång schemat
 
-Skripten finns på `main` först när den här committen är mergad. Kör sedan i PowerShell (utan
-`--mirror` om du inte har valt plats ännu; lägg annars till `--mirror <mapp>` i argumenten).
-Uppgiften körs som din användare när du är inloggad, och en missad start körs så snart som möjligt.
-Kommandot är inte provat här.
+Skripten finns på `main` först när den här committen är mergad. Kör sedan i PowerShell. Lägg till
+`--mirror <mapp>` i argumenten när du valt plats för kopian. Uppgiften körs som din användare när du
+är inloggad. PowerShells `New-ScheduledTaskTrigger` saknar månadsval, så uppgiften skapas med
+`schtasks`, och inställningen "kör så snart som möjligt efter missad start" läggs till efteråt.
+Kommandona är inte provade här.
 
 ```powershell
-$action = New-ScheduledTaskAction -Execute "cmd.exe" -Argument '/c cd /d C:\Claude\Artificiellalecta && .venv\Scripts\python.exe -X utf8 scripts\maintenance\scheduled_backup.py'
-$trigger = New-ScheduledTaskTrigger -Daily -At 07:10
-$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 1)
-Register-ScheduledTask -TaskName "Artificiellalecta-backup" -Action $action -Trigger $trigger -Settings $settings
+schtasks /Create /TN "Artificiellalecta-backup" /SC MONTHLY /D 1 /ST 07:10 /TR "cmd.exe /c cd /d C:\Claude\Artificiellalecta && .venv\Scripts\python.exe -X utf8 scripts\maintenance\scheduled_backup.py"
+$task = Get-ScheduledTask -TaskName "Artificiellalecta-backup"
+$task.Settings.StartWhenAvailable = $true
+$task.Settings.MultipleInstances = "IgnoreNew"
+Set-ScheduledTask -InputObject $task
 ```
 
 Kontrollera efter första körningen att `logs/backup.log` har en `OK`-rad och att en ny mapp finns i
@@ -100,7 +105,7 @@ Kontrollera efter första körningen att `logs/backup.log` har en `OK`-rad och a
 
 ## 6. Återstår efter ett godkännande
 
-1. Ditt val av frekvens, kopieringsplats och gallring (avsnitt 3).
+1. Ditt val av kopieringsplats (avsnitt 3).
 2. Första körningen mot Lakebase med ditt OK, och skapandet av schemat.
 3. Beslut om luckan för tabeller utan modell (avsnitt 4) och en kort återställningsrutin.
 4. En loggad beslutspost när du godkänt, och att posten i ATT_GORA bockas av.

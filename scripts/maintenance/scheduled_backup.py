@@ -2,9 +2,9 @@
 
 Tar en backup av databasen (DATABASE_URL), läser hela backupen igen och kontrollerar kontrollsummor
 och radantal, kopierar den till en valfri andra plats (--mirror) och gallrar därefter de backuper
-som det här skriptet själv har tagit: de senaste 7 dagarna, 4 veckorna och 12 månaderna behålls.
-Manuella backuper, till exempel de som tas före en migration, gallras aldrig. Gallring sker inte om
-backupen eller kopian inte klarar kontrollen.
+som det här skriptet själv har tagit, så att den nya backupen ersätter den förra (--keep 1). Manuella
+backuper, till exempel de som tas före en migration, gallras aldrig. Den förra ersätts inte om den nya
+backupen eller kopian inte klarar kontrollen. Tänkt att köras högst en gång i månaden.
 
 Varje körning lägger en rad i logs/backup.log. Slutkoden är 0 vid lyckad körning, 1 om en backup togs
 men inte klarade kontrollen, och 2 om ingen backup kunde tas (till exempel ingen databasanslutning).
@@ -40,18 +40,15 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--target", type=Path, default=REPO_ROOT / "backups", help="Rotmapp för backuper")
     parser.add_argument("--mirror", type=Path, default=None, help="Rotmapp på en annan plats för en kopia")
-    parser.add_argument("--daily", type=int, default=7, help="Antal dagar som behålls")
-    parser.add_argument("--weekly", type=int, default=4, help="Antal veckor som behålls")
-    parser.add_argument("--monthly", type=int, default=12, help="Antal månader som behålls")
+    parser.add_argument("--keep", type=int, default=1, help="Antal schemalagda backuper som behålls")
     parser.add_argument("--log", type=Path, default=REPO_ROOT / "logs" / "backup.log")
     args = parser.parse_args()
-    if min(args.daily, args.weekly, args.monthly) < 1:
-        parser.error("--daily, --weekly och --monthly ska vara minst 1")
+    if args.keep < 1:
+        parser.error("--keep ska vara minst 1")
 
     try:
         result = run_scheduled_backup(
-            make_engine(), args.target, mirror=args.mirror,
-            daily=args.daily, weekly=args.weekly, monthly=args.monthly,
+            make_engine(), args.target, mirror=args.mirror, keep=args.keep,
         )
     except Exception as exc:  # noqa: BLE001 - felmeddelandet kan innehålla anslutningsuppgifter, så bara typen loggas
         log_line(args.log, f"FEL ingen backup kunde tas ({type(exc).__name__})")

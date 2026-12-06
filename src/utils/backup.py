@@ -221,36 +221,16 @@ def _scheduled_backups(root: Path) -> list[tuple[datetime, Path]]:
     return sorted(found, reverse=True)  # nyast först
 
 
-def prune_scheduled_backups(
-    root: Path, *, daily: int = 7, weekly: int = 4, monthly: int = 12, dry_run: bool = False
-) -> list[Path]:
+def prune_scheduled_backups(root: Path, *, keep: int = 1, dry_run: bool = False) -> list[Path]:
     """Gallrar schemalagda backuper och returnerar de som togs bort (eller skulle tas bort).
 
-    Behåller den senaste backupen för var och en av de `daily` senaste dagarna, `weekly` senaste
-    ISO-veckorna och `monthly` senaste månaderna som har någon backup. Bara mappar med
+    Behåller de `keep` senaste, så att en ny backup ersätter den förra. Bara mappar med
     `meta.scheduled` i manifestet kan gallras: manuella backuper (t.ex. före en migration) och
     mappar utan manifest rörs aldrig.
     """
-    if min(daily, weekly, monthly) < 1:
-        raise ValueError("Varje gallringsnivå måste behålla minst en backup.")
-    found = _scheduled_backups(root)
-    keep: set[Path] = set()
-
-    def keep_newest(bucket, limit: int) -> None:
-        seen: list = []
-        for created, path in found:
-            key = bucket(created)
-            if key in seen:
-                continue
-            if len(seen) >= limit:
-                break
-            seen.append(key)
-            keep.add(path)
-
-    keep_newest(lambda created: created.date(), daily)
-    keep_newest(lambda created: created.isocalendar()[:2], weekly)
-    keep_newest(lambda created: (created.year, created.month), monthly)
-    removed = [path for _, path in found if path not in keep]
+    if keep < 1:
+        raise ValueError("Minst en backup måste behållas.")
+    removed = [path for _, path in _scheduled_backups(root)[keep:]]  # nyast först
     if not dry_run:
         for path in removed:
             shutil.rmtree(path)
@@ -271,13 +251,12 @@ class ScheduledResult:
 
 
 def run_scheduled_backup(
-    engine: Engine, root: Path, *, mirror: Path | None = None,
-    daily: int = 7, weekly: int = 4, monthly: int = 12,
+    engine: Engine, root: Path, *, mirror: Path | None = None, keep: int = 1,
 ) -> ScheduledResult:
     """Backup, kontroll, valfri kopia till en annan plats och gallring – i den ordningen.
 
-    Gallring sker bara när både backupen och kopian är kontrollerade. Då finns alltid en fungerande
-    backup kvar, även om något går fel.
+    Den nya backupen ersätter den förra, men först när både den och kopian är kontrollerade. Då finns
+    alltid en fungerande backup kvar, även om något går fel.
     """
     folder = backup_database(engine, root, meta={"scheduled": True})
     check = verify_backup(folder)
@@ -290,9 +269,9 @@ def run_scheduled_backup(
     result = ScheduledResult(folder, check, mirror_folder, mirror_check, ())
     if not result.ok:
         return result
-    pruned = prune_scheduled_backups(root, daily=daily, weekly=weekly, monthly=monthly)
+    pruned = prune_scheduled_backups(root, keep=keep)
     if mirror is not None:
-        pruned += prune_scheduled_backups(mirror, daily=daily, weekly=weekly, monthly=monthly)
+        pruned += prune_scheduled_backups(mirror, keep=keep)
     return ScheduledResult(folder, check, mirror_folder, mirror_check, tuple(pruned))
 
 

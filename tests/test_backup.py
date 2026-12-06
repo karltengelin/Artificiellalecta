@@ -177,27 +177,26 @@ def test_provåterställning_rapporterar_tabeller_som_saknas_i_modellerna(tmp_pa
     assert drill.skipped == ("bara_i_databasen",)
 
 
-def test_gallringen_behåller_senaste_per_dag_vecka_och_månad(tmp_path):
-    from datetime import UTC, datetime, timedelta
+def test_gallringen_behåller_bara_den_senaste_schemalagda_backupen(tmp_path):
+    from datetime import UTC, datetime
 
     from utils.backup import prune_scheduled_backups
 
-    now = datetime(2026, 12, 6, 12, 0, tzinfo=UTC)
-    folders = {}
-    for days in range(60):
-        when = (now - timedelta(days=days)).replace(hour=7, minute=10)
-        folders[when] = fake_scheduled(tmp_path, when)
-    extra = fake_scheduled(tmp_path, now)  # senare samma dag som den nyaste
-
+    folders = [fake_scheduled(tmp_path, datetime(2026, month, 1, 7, 10, tzinfo=UTC)) for month in (10, 11, 12)]
     removed = prune_scheduled_backups(tmp_path)
-    left = {p.name for p in tmp_path.iterdir()}
-    assert extra.name in left                                # senaste backupen finns alltid kvar
-    assert folders[now.replace(hour=7, minute=10)].name not in left  # äldre backup samma dag gallras
-    assert len(left) <= 7 + 4 + 12 and len(removed) == 61 - len(left)
-    assert all((tmp_path / name).is_dir() for name in left)
-    # de sju senaste dagarna finns kvar
-    for days in range(1, 7):
-        assert folders[(now - timedelta(days=days)).replace(hour=7, minute=10)].name in left
+    assert removed == [folders[1], folders[0]]  # nyast först; den senaste (december) finns kvar
+    assert [p.name for p in tmp_path.iterdir()] == [folders[2].name]
+
+
+def test_gallringen_kan_behålla_flera(tmp_path):
+    from datetime import UTC, datetime
+
+    from utils.backup import prune_scheduled_backups
+
+    for month in (10, 11, 12):
+        fake_scheduled(tmp_path, datetime(2026, month, 1, 7, 10, tzinfo=UTC))
+    prune_scheduled_backups(tmp_path, keep=2)
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["20261101T071000Z", "20261201T071000Z"]
 
 
 def test_gallringen_rör_aldrig_manuella_backuper_eller_mappar_utan_manifest(tmp_path):
@@ -212,9 +211,10 @@ def test_gallringen_rör_aldrig_manuella_backuper_eller_mappar_utan_manifest(tmp
     egen.mkdir()
     for day in (3, 4, 5):
         fake_scheduled(tmp_path, datetime(2026, 1, day, 8, 0, tzinfo=UTC))
-    prune_scheduled_backups(tmp_path, daily=1, weekly=1, monthly=1)
+    prune_scheduled_backups(tmp_path)
     assert manual.is_dir() and halv.is_dir() and egen.is_dir()
-    assert sorted(p.name for p in tmp_path.iterdir() if p.name.startswith("202601") and p not in (manual, halv)) == ["20260105T080000Z"]
+    assert (tmp_path / "20260105T080000Z").is_dir()
+    assert not (tmp_path / "20260103T080000Z").exists() and not (tmp_path / "20260104T080000Z").exists()
 
 
 def test_gallring_torrkörning_tar_inte_bort_något(tmp_path):
@@ -224,15 +224,15 @@ def test_gallring_torrkörning_tar_inte_bort_något(tmp_path):
 
     for day in (3, 4, 5):
         fake_scheduled(tmp_path, datetime(2026, 1, day, 8, 0, tzinfo=UTC))
-    removed = prune_scheduled_backups(tmp_path, daily=1, weekly=1, monthly=1, dry_run=True)
+    removed = prune_scheduled_backups(tmp_path, dry_run=True)
     assert len(removed) == 2 and len(list(tmp_path.iterdir())) == 3
 
 
-def test_gallringen_kräver_minst_en_backup_per_nivå(tmp_path):
+def test_gallringen_kräver_att_minst_en_backup_behålls(tmp_path):
     from utils.backup import prune_scheduled_backups
 
     with pytest.raises(ValueError):
-        prune_scheduled_backups(tmp_path, daily=0)
+        prune_scheduled_backups(tmp_path, keep=0)
 
 
 def test_schemalagd_körning_tar_kontrollerar_kopierar_och_märker_backupen(insurance_db, tmp_path):
@@ -254,7 +254,7 @@ def test_schemalagd_körning_gallrar_inte_när_kontrollen_misslyckas(insurance_d
     gammal = fake_scheduled(tmp_path, datetime(2026, 1, 1, 8, 0, tzinfo=UTC))
     monkeypatch.setattr(backup, "verify_backup",
                         lambda folder: BackupCheck(folder, False, ("trasig",), 0, 0, 0, True))
-    result = run_scheduled_backup(insurance_db.engine, tmp_path, daily=1, weekly=1, monthly=1)
+    result = run_scheduled_backup(insurance_db.engine, tmp_path)
     assert not result.ok and result.pruned == () and gammal.is_dir()
 
 
