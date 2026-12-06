@@ -56,7 +56,10 @@ namn>.agent_runs/` bredvid arkivet. Fråga bolaget och bevakning följer i steg 
 Kapitalgruppen kördes med `scripts/testing/run_tests.py --suite capital --run`
 och gav 157 godkända prov. Det riktade urvalet för delegering, gateway,
 skillkatalog och kapitaluppdrag gav 78 godkända prov, med 463 bortvalda
-i samma urval. Körverktygens grupp gav 149 godkända prov efter synken.
+i samma urval. Helprovet (`--all --run`) efter synk med `d455d53` gav
+2 131 godkända prov och 148 bortvalda Postgres-prov. Nästa synk, med
+`4444c0f`, tog in dokumentation och ett körskript för E_min.
+Körverktygens grupp gav 149 godkända prov efter den synken.
 Agentproven använder skriptad modell i lokal SQLite-demo. Ett separat prov
 mot riktig modell på rapportkällorna kräver ett källpaket med verifierade
 modellrättigheter.
