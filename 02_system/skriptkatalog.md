@@ -177,6 +177,7 @@ Period 2026-11 (novemberlönerna, Karls val P1–P5 2026-11-29) följer paket B:
 | [company_capital.py](../scripts/simulation/paket_b_steg9/company_capital.py) | Efter punkt 7: G1 för E_min per 2026-11-30 (`review`), påfyllningen av bolagskontot med 10 000 000 kr (`deposit`) en ny E_min efter insättningen (`rerun`) och stängningen av kapitalärendet (`close-case`) | Granskning som standard; `--apply` med backup, granskningssumma och Karls OK |
 | [adopt_avk_december.py](../scripts/simulation/paket_b_steg9/adopt_avk_december.py) | AVK-SIM-2026-03 för december med syntetisk sats (`--rate`, beslutad +0,002 enligt tillägget till B-057) | Som ovan; `--apply` tidigast 2027-01-01. Inte körd i Lakebase |
 | [verify.py](../scripts/simulation/paket_b_steg9/verify.py) | Q10:s kontroller efter varje punkt: beståndet, startläget, novembers stängning, planerna, insättningen och decembers månadsrätter med skattefacit | Bara läsning |
+| [review_cases.py](../scripts/simulation/paket_b_steg9/review_cases.py) | Genomgång av ärendena `payout_review` från novembers stängning: försäkring, 66-årsmånad, kapital C, plan i december, begäranden och skrivningar med ärendenumret | Bara läsning. Körd i Lakebase 2026-12-06 |
 
 ## Aktuariedialogens körverktyg, tillbyggnad 2026-11-02
 
