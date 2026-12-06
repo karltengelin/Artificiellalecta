@@ -22,6 +22,10 @@ ATLAS_ASSUMPTIONS = Assumptions(
 TEST_GUIDELINE = "SD-KAP-001 v0.1"
 
 
+def workspace_path(demo_path: Path) -> Path:
+    return demo_path.with_name(demo_path.stem + ".capital.db")
+
+
 class PriorForecast(Record):
     known_on: date
     from_day: date

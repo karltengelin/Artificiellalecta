@@ -224,9 +224,15 @@ class CapitalWorkspace:
         if item.agent_owns_work:
             raise ConflictError("Ta över agentuppdraget för att fortsätta arbetet manuellt.")
 
-    def claim_agent(self, work_id: str, expected: str, access: CapitalAccess) -> WorkEvent:
+    def claim_agent(
+        self, work_id: str, expected: str, access: CapitalAccess, *,
+        request: ReadRequest | None = None, run_id: str | None = None,
+    ) -> WorkEvent:
         self._authorize(access, "operator")
-        request = self.current_request(access)
+        current = self.current_request(access)
+        if request is not None and request != current:
+            raise ConflictError("Källversionen ändrades. Beställ ett nytt underlag.")
+        request = current
         with self._write() as db:
             item = self._get(db, work_id, access.actor_id)
             self._require_revision(item, expected)
@@ -236,7 +242,7 @@ class CapitalWorkspace:
             if head["id"] != request.version_id:
                 raise ConflictError("Källversionen ändrades. Läs in uppdraget igen.")
             return self._append(db, item, access, kind="agent_started", basis=request.version_id, details={
-                "run_id": f"run-{uuid4().hex}", "request": request.model_dump(mode="json"),
+                "run_id": run_id or f"run-{uuid4().hex}", "request": request.model_dump(mode="json"),
             })
 
     def takeover(self, work_id: str, expected: str, access: CapitalAccess) -> WorkEvent:

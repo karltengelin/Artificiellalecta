@@ -15,7 +15,7 @@ DEVELOPMENT_MANDATE = (
 )
 
 
-def team_catalog(ecosystem: Ecosystem) -> dict:
+def team_catalog(ecosystem: Ecosystem, *, capital=False) -> dict:
     entries = {}
     for team_id in ecosystem.team_ids:
         team = ecosystem.teams.get(team_id)
@@ -36,4 +36,10 @@ def team_catalog(ecosystem: Ecosystem) -> dict:
             "agents": profiles,
             "company_intake": PILOT_INTAKE.get(team_id),
         }
+    if capital:
+        entries["kapital"]["company_intake"] = (
+            "Portföljledaren bereder betydelsen av Atlas Copco B:s Q3-rapport 2026 för den diagnostiska portföljen. "
+            "Beställ med target_team kapital, source atlas-copco-q3-2026, goal och en stabil key. "
+            "Fråga operatören om emittent eller period är oklar. Kapitalytan visar beräkning, källor och granskning."
+        )
     return entries

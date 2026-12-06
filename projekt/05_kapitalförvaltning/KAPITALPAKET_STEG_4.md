@@ -38,7 +38,7 @@ poddar till uppdraget. Båda körningarna delar en rotbudget med tak på
 0,65 USD och 180 sekunder. Körspåret visar rot- och barnkörningarnas
 verktyg, status och samlade kostnad. Arbetsjournalen ligger i det befintliga
 lokala kapitalarkivet, och körjournalerna ligger i `logs/<kapitalarkivets
-namn>.agent_runs/` bredvid arkivet. Fråga bolaget och bevakning följer i steg 5.
+namn>.agent_runs/` bredvid arkivet. [Steg 5](KAPITALPAKET_STEG_5.md) beskriver Fråga bolaget och engångsbevakningen.
 
 [Skillkontrakt](../../03_skills/data/kapitalanalys.md) ·
 [Källpaketet](KAPITALPAKET_STEG_0_1.md) · [Orderprovet](KAPITALPAKET_STEG_3.md)

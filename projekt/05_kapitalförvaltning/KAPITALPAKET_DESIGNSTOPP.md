@@ -284,7 +284,8 @@ månadsstängningar hanteras fortsatt i paket B:s etablerade ordning.
 [Genomfört steg 0–1 och körväg för Atlas Copco-fallet](KAPITALPAKET_STEG_0_1.md) ·
 [Steg 2 och analytikerns manuella arbetsyta](KAPITALPAKET_STEG_2.md) ·
 [Steg 3 och orderprovet](KAPITALPAKET_STEG_3.md) ·
-[Steg 4 och kapitalteamets agentberedning](KAPITALPAKET_STEG_4.md).
+[Steg 4 och kapitalteamets agentberedning](KAPITALPAKET_STEG_4.md) ·
+[Steg 5 och engångsbevakningen](KAPITALPAKET_STEG_5.md).
 
 | Steg | Leverans | Beroende och godkänt när |
 | --- | --- | --- |

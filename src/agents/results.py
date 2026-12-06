@@ -205,8 +205,9 @@ def verify(
         # Premiebelopp visas ur det sparade aggregatet. Kvalitativa slutsatser och
         # tal från lästa dokument får stå i svaret.
         source_snippets = [snippet for h in handles for snippet in source_text.get(h, ())]
-        if any(assignments.get(ref, {}).get("capability") == "estimate_premium_effect" for ref in refs):
-            problems += [f"ange premieeffekten i ord och hänvisa till analysens tabell i stället för talet {n}"
+        if any(assignments.get(ref, {}).get("capability") in {"estimate_premium_effect", "analyze_capital_report"}
+               for ref in refs):
+            problems += [f"beskriv analysen i ord och hänvisa till den sparade beräkningen i stället för talet {n}"
                          for n in _unsupported([result.summary], set(), set())]
         elif result.status == "answered" and not refs:
             doc_numbers = {n for n in _unsupported([result.summary], set(), set())

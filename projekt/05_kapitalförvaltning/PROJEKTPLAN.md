@@ -47,7 +47,8 @@ analys och granska ett portföljställningstagande i den lokala demoarbetsytan.
 riskprövning, simulerade avslut och avveckling.
 [Steg 4](KAPITALPAKET_STEG_4.md) kopplar kapitalteamets ledare och
 aktieanalytiker till samma arbetsyta, med agentutkast, körspår och mänskligt
-övertagande. Steg 5 omfattar Fråga bolaget och bevakning.
+övertagande. [Steg 5](KAPITALPAKET_STEG_5.md) ansluter Fråga bolaget och
+provar manuell morgonbevakning med källtäckning och uppföljning.
 
 ## Kör den fristående portföljmånaden
 

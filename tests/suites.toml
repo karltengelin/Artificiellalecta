@@ -195,7 +195,7 @@ paths = ["src/services/**"]
 suites = ["services", "insurance", "premiums", "insights", "data"]
 
 [[rules]]
-paths = ["src/capital/**", "src/services/paper_portfolio.py", "src/simulation/paper_portfolio_*.py", "scripts/simulation/run_paper_portfolio_month.py", "scripts/simulation/run_capital_report_case.py", "data/examples/paper_nav_2025_10.json", "data/examples/capital_atlas_q3_2026.json", "data/examples/.gitattributes"]
+paths = ["src/capital/**", "src/services/paper_portfolio.py", "src/simulation/paper_portfolio_*.py", "scripts/simulation/run_paper_portfolio_month.py", "scripts/simulation/run_capital_report_case.py", "data/examples/paper_nav_2025_10.json", "data/examples/capital_atlas_q3_2026.json", "data/examples/capital_watch_demo.json", "scripts/simulation/run_capital_watch.py", "data/examples/.gitattributes"]
 suites = ["capital"]
 
 [[rules]]

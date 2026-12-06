@@ -306,3 +306,56 @@ def test_order_direct_links_are_operator_and_demo_only(operator, config):
     with TestClient(app(replace(config, database="lakebase")), base_url="https://testserver") as production:
         login(production)
         assert production.get(root).status_code == 403
+
+def test_morgonbevakning_visar_tackning_och_varaktig_uppfoljning(operator, config):
+    from uuid import uuid4
+
+    from capital.watch import CapitalWatch, WatchInput
+    from services.errors import ConflictError
+
+    feed = json.loads(ATLAS_FIXTURE.with_name("capital_watch_demo.json").read_bytes())
+    workspace = CapitalWorkspace(workspace_path(config.demo_path))
+    watch = CapitalWatch(workspace)
+    reader = atlas_access("karl", "operator")
+    path = ROOT + "/bevakning"
+
+    def run(snapshot, key=None):
+        inputs = WatchInput.model_validate({"plan": feed["plan"], **feed["snapshots"][snapshot]})
+        return watch.run(reader, key or uuid4().hex, inputs)
+
+    def act(action, **fields):
+        return operator.post(path + "/" + action, headers=ORIGIN, follow_redirects=False, data={
+            "csrf_token": operator.get(path).context["operator_csrf"], **fields,
+        })
+
+    key = uuid4().hex
+    first = run("first", key)
+    assert run("first", key) == first
+    with pytest.raises(ConflictError):
+        run("outage", key)
+    assert first["state"] == "complete"
+    event, = watch.overview(reader)["events"]
+    assert first["new_events"] == [event["id"]]
+    assert {ref["source"] for ref in event["references"]} == {"issuer", "exchange"}
+    assert act("folj-upp", plan=first["plan"], event_id=event["id"]).status_code == 303
+    assert "Uppföljd" in operator.get(path).text
+    assert act("pausa").status_code == 303
+    with pytest.raises(ConflictError, match="pausad"):
+        run("outage")
+    assert "Bevakningen är pausad" in operator.get(path).text
+    assert act("ateruppta").status_code == 303
+    outage = run("outage")
+    assert outage["new_events"] == [] and outage["state"] == "partial"
+    assert outage["coverage"]["exchange"]["through"] == "2026-10-22"
+    assert "Otillgänglig" in operator.get(path).text
+    gap = run("gap")
+    assert gap["coverage"]["exchange"]["state"] == "gap"
+    assert "Lucka i källan" in operator.get(path).text
+    recovered = run("catchup")
+    assert recovered["state"] == "complete" and len(recovered["new_events"]) == 1
+    assert len(watch.overview(reader)["events"]) == 2
+    assert watch.overview(reader)["events"][1]["handled_at"]
+    empty = run("empty")
+    assert empty["state"] == "complete" and empty["new_events"] == []
+    assert "Full täckning" in operator.get(path).text
+    assert watch.overview(atlas_access("other", "operator"))["events"] == []

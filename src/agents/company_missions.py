@@ -10,9 +10,11 @@ from agents.assignments import (
     request_for_interpretation,
     run_assignment,
 )
+from agents.capital_assignment import CAPITAL_RUN_LIMITS
 from agents.company_capabilities import (
     ACTIVATE,
     APPROVE_INTERPRETATION,
+    CAPITAL_REPORT,
     DEVELOP,
     IMPACT,
     INTERPRET,
@@ -25,6 +27,7 @@ from agents.company_capabilities import (
     matching_parameter,
 )
 from agents.company_coordination import Coordination
+from agents.company_capital import CompanyCapital
 from agents.company_decisions import activation_receipt, decide, submit_activation
 from agents.company_store import MissionStore, now
 from agents.company_team_catalog import team_catalog
@@ -66,7 +69,8 @@ def policy_ref(ecosystem, ai):
 
 
 class CompanyMissions:
-    def __init__(self, factory, trusted, requests, releases, *, dataset, ai=None, gateways=None, journal_dir=None):
+    def __init__(self, factory, trusted, requests, releases, *, dataset, ai=None, gateways=None, journal_dir=None,
+                 capital_path=None):
         self.store = MissionStore(factory, dataset=dataset)
         self.store.initialize()
         self.trusted, self.requests, self.releases = trusted, requests, releases
@@ -84,12 +88,13 @@ class CompanyMissions:
                                     if trusted.register.path else None),
                 "contract": CONTRACT,
             })
-            self.teams = team_catalog(self.eco)
+            self.teams = team_catalog(self.eco, capital=capital_path is not None)
         self.team_services = {team: ServiceLayer(session_factory=factory, validation_session_factory=factory,
                              registry=trusted.registry, register=trusted.register, rules=trusted.rules,
                              agent_role=f"agent_{team}") for team in ("aktuarie", "compliance")}
         # Ingen anslutning till specialistdata i orkestratörens profil.
         self.profile_service = ServiceLayer(registry=trusted.registry, register=trusted.register, rules=trusted.rules)
+        self.capital = CompanyCapital(capital_path, self.profile_service, lambda: self.ai) if capital_path else None
 
     def start(self, ident, actor, goal):
         self._active()
@@ -192,6 +197,8 @@ class CompanyMissions:
             item = next((i for i in current_items(state) if i["status"] == "queued"), None)
             claim = state["root_run"] if not state["runs"] and not task else f"run-{uuid4().hex}"
             limits = None if task else self._limits(state, item["team"] if item else TEAM)
+            if limits and item and item["capability"] == CAPITAL_REPORT:
+                limits = limits.narrowed(CAPITAL_RUN_LIMITS)
             if not task and limits is None:
                 state.update(status="budget_stopped", stop="Uppdragets körbudget eller segmenttak är förbrukat.")
                 return
@@ -204,12 +211,15 @@ class CompanyMissions:
         try:
             if task:
                 self._process_external(ident, actor, claim, state, task)
+            elif item and item["capability"] == CAPITAL_REPORT:
+                self._process_capital(ident, actor, state, claim, limits, item)
             else:
                 outcome = self._run(ident, actor, state, claim, limits, item)
                 self._save_run(ident, actor, claim, outcome, item)
         except (GatewayError, ServiceError) as exc:
             # Även vid nekad extern fortsättning kontrolleras kvitton före ett nytt försök.
-            self._stop_claim(ident, actor, claim, str(exc), external=task is not None)
+            capital_claim = item and item["capability"] == CAPITAL_REPORT
+            self._stop_claim(ident, actor, claim, str(exc), external=bool(task or capital_claim))
         except Exception:
             try:
                 self._stop_claim(ident, actor, claim, "Körningen avbröts. Kontrollera journal och domänkvitton.",
@@ -218,6 +228,25 @@ class CompanyMissions:
                 # Ett övertaget anspråk får inte kunna skriva tillbaka resultat eller status.
                 pass
             raise
+
+    def _process_capital(self, ident, actor, state, claim, limits, item):
+        if self.capital is None:
+            raise ConflictError("Kapitaluppdrag körs bara i Demo.")
+        result, usage = self.capital.process(actor, item, claim, state["root_run"], limits)
+        with self.store.edit(ident, actor, claim=claim) as saved:
+            entry = saved["runs"][-1]
+            if usage is None:
+                _reserve_interrupted(entry)
+            else:
+                entry.update(status=result["status"], usage=usage)
+            saved["assignments"][item["key"]].update(
+                status=result["status"], result=result, result_hash=canonical_hash(result),
+            )
+            status = {
+                "completed": "queued", "limit_reached": "budget_stopped",
+                "reconciliation_required": "reconciliation_required", "needs_information": "needs_information",
+            }.get(result["status"], "needs_human")
+            saved.update(status=status, claim=None, stop=None if status == "queued" else result["summary"])
 
     def _stop_claim(self, ident, actor, claim, note, *, external):
         with self.store.edit(ident, actor, claim=claim) as state:
@@ -260,6 +289,7 @@ class CompanyMissions:
             service = self.profile_service
             gateways = replace(gateways, coordination=Coordination(
                 self.store, gateways, ident, actor, claim, teams=self.teams,
+                capital=self.capital,
             ))
         else:
             service = self.team_services[item["team"]]
@@ -415,8 +445,12 @@ class CompanyMissions:
 
     def trace(self, ident, actor, run):
         state = self.store.get(ident, actor)["state"]
-        if not any(r["run"] == run for r in state["runs"]):
+        entry = next((r for r in state["runs"] if r["run"] == run), None)
+        if entry is None:
             raise NotFoundError("Körningen saknas")
+        if self.capital and any(item["id"] == entry["assignment"] and item["capability"] == CAPITAL_REPORT
+                                for item in state["assignments"].values()):
+            return read_run_trace(self.capital.workspace(actor).journal_dir, run)
         return read_run_trace(self.journal_dir, run)
 
 

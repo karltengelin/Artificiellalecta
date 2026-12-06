@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "partials/capital_metrics.html" import ratio, report_deltas, valuation %}
 {% block title %}Kapitalförvaltning{% endblock %}
 {% macro hidden(name, value) %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endmacro %}
 {% macro source_ref(key, view, links, location=none) -%}
@@ -6,8 +7,6 @@
   {% if links[key] %}<a href="{{ links[key] }}" rel="noreferrer">{{ source.title }}</a>{% else %}{{ source.title }}{% endif %}
   {% if location %}<span class="muted"> · {{ location }}</span>{% endif %}
 {%- endmacro %}
-{% macro valuation(value) %}{% if value is none %}Olämpligt vid låg eller negativ vinst{% else %}{{ value | number }}{% endif %}{% endmacro %}
-{% macro ratio(value) %}{{ ((value * 100) | round(2)) | number }} %{% endmacro %}
 {% macro thesis_field(name, label) %}
   <label for="capital-{{ name }}">{{ label }}</label>
   <textarea id="capital-{{ name }}" name="{{ name }}" rows="3" maxlength="1500" required>{{ editor.get(name, '') }}</textarea>
@@ -22,7 +21,10 @@
       {% if item %}<p>{{ item.question }}</p>{% else %}<p>Rapportanalys och granskade portföljställningstaganden.</p>{% endif %}
     </div>
     {% if item %}<span class="pill">{{ statuses[item.status(latest.version_id)] }}</span>
-    {% else %}<a class="button secondary" href="{{ root }}/order">Order och likvid</a>{% endif %}
+    {% else %}<div class="form__actions">
+      <a class="button secondary" href="{{ root }}/bevakning">Morgonbevakning</a>
+      <a class="button secondary" href="{{ root }}/order">Order och likvid</a>
+    </div>{% endif %}
   </header>
   {% if error_message %}<div class="alert alert--error" role="alert">{{ error_message }}</div>{% endif %}
   {% if item %}
@@ -161,6 +163,7 @@
       <div><dt>Totalavkastning i SEK</dt><dd>{{ ratio(metrics.net_return) }}</dd><span>Efter direkta kostnader</span></div>
       <div><dt>Jämförelsens totalavkastning</dt><dd>{{ ratio(metrics.comparison_return) }}</dd><span>{{ report_view.data.instruments[inputs.comparison].label }}</span></div>
     </dl>
+    {{ report_deltas(metrics) }}
     <p class="muted">P/E avser prognostiserad vinst per B-aktie de tolv månaderna efter kvartalsslutet{% if forecast %} ({{ forecast.from_day }}–{{ forecast.to_day }}){% endif %}. Samma jämförelseperiod i SEK: {{ inputs.start_day }}–{{ report_view.request.price_day }}.</p>
     {% if selected %}<p><strong>Prognosantagande</strong> {{ selected.reference.assumptions.reason }}</p>{% endif %}
     {% endif %}

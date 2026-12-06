@@ -17,6 +17,7 @@
 {% if task.status == "verified" and task.kind == "prepare_development" %}<p>Verifierat införande i projekt 11:s demo.</p>{% endif %}
 {% if task.status == "rejected" %}<p>Aktiveringsförslaget avslogs.</p>{% endif %}
 {% endmacro %}
+{% from "partials/capital_metrics.html" import ratio, report_deltas, valuation %}
 {% block content %}
 <div class="company-workspace">
 <p class="breadcrumb"><a href="{{ base }}">← Fråga bolaget</a></p>
@@ -103,9 +104,33 @@
   <h2>Deluppdrag</h2>
   {% for item in state.assignments.values() %}
     <article class="request" id="uppdrag-{{ item.id }}">
-      <h3>{{ teams[item.team] }} · {{ {'interpret_rule': "Regeltolkning", 'estimate_premium_effect': "Premieeffekt"}[item.capability] }}</h3>
+      <h3>{{ teams[item.team] }} · {{ {'interpret_rule': "Regeltolkning", 'estimate_premium_effect': "Premieeffekt", 'analyze_capital_report': "Rapport och portfölj"}[item.capability] }}</h3>
       <p>{{ statuses.get(item.status, item.status) }} · Beställning v{{ item.brief }}{% if item.inputs.goal %} · {{ item.inputs.goal }}{% endif %}</p>
       {% if item.run %}<a href="{{ base }}/{{ mission.id }}/spar/{{ item.run }}">Körspår</a>{% endif %}
+      {% set report = capital.get(item.id) %}
+      {% if report %}
+        <p><strong>{{ statuses.get(report.status, report.status) }}</strong> ·
+          <a href="/team/kapital/uppdrag/{{ report.work_id }}">Öppna kapitaluppdraget</a></p>
+        <p>Källversion <code>{{ report.request.version_id }}</code> · Kursdag {{ report.request.price_day }}</p>
+        {% if report.metrics %}
+          <dl>
+            <dt>P/E i basscenario</dt><dd>{{ valuation(report.metrics.forward_pe_base) }}</dd>
+            <dt>P/E i nedscenario</dt><dd>{{ valuation(report.metrics.forward_pe_downside) }}</dd>
+            <dt>Totalavkastning i SEK</dt><dd>{{ ratio(report.metrics.net_return) }}</dd>
+            <dt>Jämförelsens totalavkastning</dt><dd>{{ ratio(report.metrics.comparison_return) }}</dd>
+          </dl>
+          {{ report_deltas(report.metrics) }}
+          <p>Beräkning <code>{{ report.analysis }}</code> · {{ report.sources | join(' · ') }}</p>
+          {% if report.proposal %}
+            <p>Kapitalteamets utkast · {{ 'Behåll' if report.proposal.action == 'hold' else 'Bevaka' }}</p>
+            <p>{{ report.proposal.reason }}</p>
+            <p>Följ upp {{ report.proposal.follow_up_on }} · {{ report.proposal.follow_up }}</p>
+            <p>Utkastets kvittens <code>{{ report.receipt }}</code></p>
+          {% endif %}
+        {% elif report.limitation %}
+          <p role="status">{{ report.limitation }}</p>
+        {% endif %}
+      {% endif %}
       {% if item.result %}
         <p>{{ item.result.summary }}</p>
         {% if item.result.uncertainties %}<ul>{% for note in item.result.uncertainties %}<li>{{ note }}</li>{% endfor %}</ul>{% endif %}

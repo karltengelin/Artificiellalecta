@@ -211,7 +211,10 @@ class Delegator:
             else:
                 child = self.runtime.specialist_request
                 if (
-                    specialist not in team.specialists or self.parent_request.depth != 0
+                    specialist not in team.specialists
+                    or (self.parent_request.depth > 0 and (
+                        self.parent_request.depth != 1 or not self.parent_request.parent_run_id or self.targets
+                    ))
                     or child is None or child.agent != specialist or child.target_team != target
                     or child.only_skills is None or child.delegation_targets or child.specialist_target
                     or child.execution_scope_ref or child.parameter_change_ref

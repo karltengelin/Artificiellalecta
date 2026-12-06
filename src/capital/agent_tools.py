@@ -54,19 +54,21 @@ class CapitalToolResult(Record):
 
 
 class CapitalAgentTools:
-    def __init__(self, orders: CapitalOrders, work_id: str, owner: str, run_id: str, request: ReadRequest):
+    def __init__(self, orders: CapitalOrders, work_id: str, owner: str, run_id: str, request: ReadRequest,
+                 *, parent_run_id: str | None = None):
         self.orders = orders
         self.workspace = orders.workspace
         self.work_id = work_id
         self.owner = owner
         self.run_id = run_id
         self.request = request
+        self.parent_run_id = parent_run_id
         self._calculations: dict[str, AnalysisReference] = {}
         self._portfolio_read: str | None = None
 
     def invoke(self, team: str, agent: str | None, run_id: str, parent_id: str | None, skill: str,
                data: Record) -> CapitalToolResult:
-        is_lead = agent == LEAD and run_id == self.run_id and parent_id is None and skill in LEAD_TOOLS
+        is_lead = agent == LEAD and run_id == self.run_id and parent_id == self.parent_run_id and skill in LEAD_TOOLS
         is_child = agent == SPECIALIST and run_id != self.run_id and parent_id == self.run_id and skill in SPECIALIST_SKILLS
         if team != "kapital" or not (is_lead or is_child):
             raise AccessDeniedError("Verktyget kräver kapitaluppdragets egen köridentitet.",

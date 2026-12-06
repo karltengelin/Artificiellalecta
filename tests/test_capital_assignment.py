@@ -25,9 +25,9 @@ from ai.providers.fake import FakeProvider, text_result, tool_call_result
 from capital.agent_tools import ANALYZE, DELEGATE, LEAD, MARKET, PORTFOLIO, POSITION, SPECIALIST, THESIS, CapitalAgentTools
 from capital.gateway import ReadRequest
 from capital.orders import CapitalOrders, OrderDecision, OrderRequest
-from capital.report_case import ATLAS_ASSUMPTIONS, ATLAS_FIXTURE, ATLAS_QUESTION, atlas_access
+from capital.report_case import ATLAS_ASSUMPTIONS, ATLAS_FIXTURE, ATLAS_QUESTION, ATLAS_SCOPE, atlas_access
 from capital.workspace import Position, Review, Thesis
-from services import AccessDeniedError, ConflictError, ServiceLayer
+from services import Actor, AccessDeniedError, ConflictError, ServiceLayer
 from web.app import create_app
 from web.config import WebSettings
 from web.routes.capital import workspace_path
@@ -50,7 +50,7 @@ def scripted(*steps):
         "providers": {"alpha": {"type": "fake", "api_key_env": "ALPHA_KEY"}},
         "models": {"alpha:small": {"price": {"input": 10.0, "output": 20.0},
                                    "capabilities": {"tools": True, "structured_output": True}}},
-        "roles": {"standard": {"model": "alpha:small"}},
+        "roles": {"standard": {"model": "alpha:small"}, "deep": {"model": "alpha:small"}},
     })
     return fake, AIClient(config, sink=MemoryTraceSink(), provider_overrides={"alpha": fake}, environ={})
 
@@ -291,3 +291,209 @@ def test_webben_later_operatorn_ta_over_originalkallorna_utan_modelloverforing(t
         assert board.context["metrics"]["forward_pe_base"] == Decimal("30.33")
         for key in ("forward_pe_base", "forward_pe_downside", "net_return", "comparison_return"):
             assert Decimal(output(fake.requests[2], ANALYZE)["data"]["metrics"][key]) == board.context["metrics"][key]
+
+COMPANY_OPERATOR = Actor.human("karl")
+COMPANY_URL = "/central/fragor"
+
+
+def company_tool(action, **data):
+    return call("coordinate_company_work", {"action": action, **data}, "Samordna kapitaluppdraget")
+
+
+def company_answer():
+    return text_result(json.dumps({"status": "waiting", "summary": "Kapitalteamet bereder frågan.",
+                                   "source_handles": [], "assignment_refs": []}))
+
+
+@pytest.fixture
+def demo(tmp_path):
+    password_hash = PasswordHasher(time_cost=1, memory_cost=8192, parallelism=1).hash(PASSWORD)
+    settings = WebSettings(demo_path=tmp_path / "demo.db", allowed_hosts=("testserver",),
+                           operator_password_hash=password_hash)
+    _, ai = scripted()
+    app = create_app(settings=settings, company_ai=ai)
+    with TestClient(app, base_url="https://testserver", follow_redirects=False) as web:
+        login = web.get("/logga-in")
+        assert web.post("/logga-in", headers=ORIGIN, data={
+            "username": "karl", "password": PASSWORD, "csrf_token": login.context["session_csrf"],
+        }).status_code == 303
+        yield CompanyDemo(web, app.state.company_missions)
+
+
+class CompanyDemo:
+    def __init__(self, web, pilot):
+        self.web = web
+        self.pilot = pilot
+
+    @property
+    def session_csrf(self):
+        return self.web.get(COMPANY_URL).context["operator_csrf"]
+
+    @property
+    def row(self):
+        return self.pilot.store.get(self.url.rsplit("/", 1)[-1], COMPANY_OPERATOR)
+
+    @property
+    def state(self):
+        return self.row["state"]
+
+    def start(self, goal):
+        response = self.web.post(COMPANY_URL, headers=ORIGIN, data={
+            "goal": goal, "key": uuid4().hex, "csrf_token": self.session_csrf,
+        })
+        assert response.status_code == 303
+        self.url = response.headers["location"]
+
+    def action(self, action):
+        assert self.web.post(f"{self.url}/{action}", headers=ORIGIN, data={
+            "revision": self.row["revision"], "csrf_token": self.session_csrf,
+        }).status_code == 303
+
+    def process(self, *steps):
+        _, self.pilot.ai = scripted(*steps)
+        self.action("kor")
+
+
+def test_kapitaluppdrag_fran_centralen_matchar_direkt_bestallning(demo, monkeypatch):
+    demo.start(ATLAS_QUESTION)
+    capital = demo.pilot.capital.workspace(COMPANY_OPERATOR)
+    publish_synthetic(capital)
+    order_report = company_tool("order", target_team="kapital", key="rapport", source=ATLAS_SCOPE.case_id, goal=ATLAS_QUESTION)
+    demo.process(company_tool("catalog"), order_report,
+                 company_tool("order", target_team="kapital", key="rapport",
+                              source=ATLAS_SCOPE.case_id, goal=ATLAS_QUESTION), company_answer())
+    item = demo.state["assignments"]["rapport"]
+    assert item["status"] == "queued"
+    assert len(demo.state["assignments"]) == 1
+
+    def model():
+        return scripted(call(DELEGATE), call(ANALYZE), save_thesis, handoff("save_equity_draft"),
+                        call(PORTFOLIO), save_position, handoff("save_portfolio_draft"))
+
+    _, demo.pilot.ai = model()
+    demo.action("kor")
+    item = demo.state["assignments"]["rapport"]
+    assert item["status"] == "completed", item
+    receipt = item["result"]["receipt"]
+    link = f"/team/kapital/uppdrag/{item['id']}"
+    page = demo.web.get(demo.url)
+    assert f'href="{link}"' in page.text
+    assert receipt in page.text
+    assert demo.web.get(link).status_code == 200
+    start, *_ = read_journal(capital.journal_dir / f"{item['run']}.jsonl")[0]
+    assert start["root_run_id"] == demo.state["root_run"]
+    assert start["parent_run_id"] == item["ordered_by_run"]
+    runs = read_journal(capital.journal_dir / f"{item['run']}.jsonl")[0]
+    child_id = next(event["child_run_id"] for event in runs if event["type"] == "delegation_started")
+    child = read_journal(capital.journal_dir / f"{child_id}.jsonl")[0][0]
+    assert child["parent_run_id"] == item["run"] and child["depth"] == 2
+    assert demo.state["runs"][-1]["usage"] == runs[-1]["delegation"]["root_usage"]
+
+    _, ai = model()
+    monkeypatch.setattr("web.routes.capital.CapitalAssignment",
+                        lambda path, service: CapitalAssignment(path, service, ai_factory=lambda: ai))
+    response = demo.web.post("/team/kapital/uppdrag", headers=ORIGIN, data={
+        "csrf_token": demo.session_csrf, "question": ATLAS_QUESTION, "request_id": uuid4().hex,
+    })
+    direct = response.headers["location"]
+    assert demo.web.post(f"{direct}/agent", headers=ORIGIN,
+                         data={"csrf_token": demo.session_csrf, "revision": ""}).status_code == 303
+    reader = OPERATOR
+    left = capital.open(item["id"], reader)
+    right = capital.open(direct.rsplit("/", 1)[-1], reader)
+    assert left.analysis.details["reference"] == right.analysis.details["reference"]
+    assert capital.evidence(left.id, left.analysis.checksum, reader)[2] == (
+        capital.evidence(right.id, right.analysis.checksum, reader)[2]
+    )
+    for shown in ("30,33", "36,40"):
+        assert shown in page.text and shown in demo.web.get(direct).text
+
+
+def test_kapitalvantan_och_overtagande_syns_i_centralen(demo):
+    demo.start(ATLAS_QUESTION)
+    demo.process(company_tool("order", target_team="kapital", key="rapport", source=ATLAS_SCOPE.case_id,
+                      goal=ATLAS_QUESTION), company_answer())
+    fake, demo.pilot.ai = scripted(call(DELEGATE), call(ANALYZE), answer(prepared=False),
+                                   answer(prepared=False))
+    demo.action("kor")
+    item = demo.state["assignments"]["rapport"]
+    assert item["status"] == "needs_human", item
+    assert "Väntar på operatören" in demo.web.get(demo.url).text
+    capital = demo.pilot.capital.workspace(COMPANY_OPERATOR)
+    reader = OPERATOR
+    work = capital.open(item["id"], reader)
+    assert work.analysis is None
+    assert all("tone_evidence" not in repr(request.messages) for request in fake.requests)
+    response = demo.web.post(f"/team/kapital/uppdrag/{work.id}/ta-over", headers=ORIGIN,
+                             data={"csrf_token": demo.session_csrf, "revision": work.revision})
+    assert response.status_code == 303
+    assert "Övertaget" in demo.web.get(demo.url).text
+
+def test_kapitalbeslut_kraver_ny_bestallning_efter_kallbyte(demo):
+    demo.start(ATLAS_QUESTION)
+    order = {"target_team": "kapital", "key": "rapport", "source": ATLAS_SCOPE.case_id, "goal": ATLAS_QUESTION}
+    demo.process(company_tool("order", **order), company_answer())
+    original = demo.state["assignments"]["rapport"]
+    workspace = demo.pilot.capital.workspace(COMPANY_OPERATOR)
+    version = publish_synthetic(workspace)
+
+    fake, demo.pilot.ai = scripted()
+    demo.action("kor")
+    linked = demo.state["assignments"]["rapport"]
+    assert linked["id"] == original["id"] and linked["status"] == "needs_information"
+    assert not fake.requests
+    page = demo.web.get(demo.url)
+    assert "Ny källversion" in page.text and original["inputs"]["request"]["version_id"] in page.text
+    assert f"/team/kapital/uppdrag/{linked['id']}" in page.text
+
+    update = demo.web.post(f"{demo.url}/precisera", headers=ORIGIN, data={
+        "csrf_token": demo.session_csrf, "revision": demo.row["revision"], "key": uuid4().hex,
+        "goal": "Använd den korrigerade och låsta versionen av Atlas Copcos rapportunderlag.",
+    })
+    assert update.status_code == 303
+    demo.process(company_tool("order", **(order | {"key": "rapport-v2"})), company_answer())
+    new = demo.state["assignments"]["rapport-v2"]
+    assert new["id"] != original["id"] and new["inputs"]["request"]["version_id"] == version.version_id
+
+
+def test_centralen_nekar_direkt_specialist_och_kan_visa_oklart_utfall(demo, monkeypatch):
+    demo.start(ATLAS_QUESTION)
+    order = {"target_team": "kapital", "key": "rapport", "source": ATLAS_SCOPE.case_id, "goal": ATLAS_QUESTION}
+    fake, demo.pilot.ai = scripted(company_tool("order", **(order | {"target_team": SPECIALIST})), company_answer())
+    demo.action("kor")
+    assert not demo.state["assignments"] and len(fake.requests) == 2
+
+    demo.start(ATLAS_QUESTION)
+    demo.process(company_tool("order", **order), company_answer())
+    monkeypatch.setattr(CapitalAssignment, "process", lambda *args, **kwargs: None)
+    demo.action("kor")
+    item = demo.state["assignments"]["rapport"]
+    assert item["status"] == "reconciliation_required"
+    assert "Behöver avstämning" in demo.web.get(demo.url).text
+    response = demo.web.post(f"{demo.url}/kor", headers=ORIGIN, data={
+        "csrf_token": demo.session_csrf, "revision": demo.row["revision"],
+    })
+    assert response.status_code == 409
+    work = demo.pilot.capital.workspace(COMPANY_OPERATOR).open(item["id"], OPERATOR)
+    response = demo.web.post(f"/team/kapital/uppdrag/{work.id}/ta-over", headers=ORIGIN,
+                             data={"csrf_token": demo.session_csrf, "revision": work.revision})
+    assert response.status_code == 303
+    assert "Övertaget" in demo.web.get(demo.url).text
+
+def test_saknad_kapitalrapport_visas_utan_modellanrop(demo):
+    demo.start(ATLAS_QUESTION)
+    capital = demo.pilot.capital.workspace(COMPANY_OPERATOR)
+    missing = json.loads(ATLAS_FIXTURE.read_bytes())
+    missing.update(reports=[], effective_at="2026-10-22T12:02:00+02:00",
+                   supersedes=capital.source_head(OPERATOR).version_id,
+                   correction_reason="Prov för saknad rapport.")
+    capital.publish(json.dumps(missing).encode(), SOURCE_OWNER)
+    demo.process(company_tool("order", target_team="kapital", key="rapport",
+                              source=ATLAS_SCOPE.case_id, goal=ATLAS_QUESTION), company_answer())
+    fake, demo.pilot.ai = scripted()
+    demo.action("kor")
+    item = demo.state["assignments"]["rapport"]
+    assert item["status"] == "needs_information" and not fake.requests
+    page = demo.web.get(demo.url)
+    assert "Bolagsrapporten är ännu otillgänglig" in page.text
+    assert f"/team/kapital/uppdrag/{item['id']}" in page.text

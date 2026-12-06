@@ -1,7 +1,6 @@
 """Operatörens rapportanalys och portföljställningstagande i lokal demo."""
 
 from decimal import Decimal
-from pathlib import Path
 from sqlite3 import Error as SQLiteError
 from typing import Annotated
 from urllib.parse import urlsplit
@@ -20,9 +19,10 @@ from agents.trace import run_trace
 from capital.analysis import Assumptions
 from capital.gateway import ReadRequest
 from capital.report_case import (
-    ATLAS_ASSUMPTIONS, ATLAS_QUESTION, ATLAS_SCOPE, ATLAS_SHARE, TEST_GUIDELINE, PriorForecast, atlas_access, forecast_for,
+    ATLAS_ASSUMPTIONS, ATLAS_QUESTION, ATLAS_SCOPE, ATLAS_SHARE, TEST_GUIDELINE, PriorForecast, atlas_access, forecast_for, workspace_path,
 )
 from capital.sources import Record
+from capital.watch import CapitalWatch
 from capital.workspace import CapitalWorkspace, Position, Review, Thesis
 from services.errors import AccessDeniedError, BlockedError, ConflictError, InvalidInputError, NotFoundError, ServiceError
 from web.handler import render, service, settings
@@ -50,10 +50,6 @@ class ScenarioEPS(Record):
     downside_eps_next_12m_sek: EPS
 
 
-def workspace_path(demo_path: Path) -> Path:
-    return demo_path.with_name(demo_path.stem + ".capital.db")
-
-
 def _workspace(request: Request, actor_id: str) -> CapitalWorkspace:
     config = settings(request)
     if config.database != "demo":
@@ -75,7 +71,8 @@ def central_status(request: Request) -> dict | None:
         view = workspace.gateway.read(workspace.current_request(access), access)
         pending = sum(item.status(view.version.version_id) == "awaiting_review"
                       for item in workspace.listing(access))
-        return {"pending": pending, "coverage": not view.price_issues}
+        watch = CapitalWatch(workspace).overview(access)
+        return {"pending": pending, "coverage": not view.price_issues, "watch": watch["run"], "paused": watch["paused"]}
     except (OSError, ServiceError, SQLiteError):
         return {"pending": 0, "coverage": False}
 
@@ -206,6 +203,40 @@ def board(request: Request):
         return _page(request, actor.id)
     except ServiceError as exc:
         raise _error(exc) from None
+
+
+@router.get(ROOT + "/bevakning")
+def watch_page(request: Request):
+    actor = operator_actor(request)
+    watch = CapitalWatch(_workspace(request, actor.id))
+    response = render(request, "capital_watch.html", {
+        "operator_page": True, "root": ROOT, "overview": watch.overview(atlas_access(actor.id, "operator")),
+    }, check_database=False)
+    response.headers.update(HEADERS)
+    return response
+
+
+@router.post(ROOT + "/bevakning/{action}")
+async def watch_action(request: Request, action: str):
+    fields = {"pausa": set(), "ateruppta": set(), "folj-upp": {"plan", "event_id"}}
+    if action not in fields:
+        raise HTTPException(404, "Åtgärden finns inte.")
+    form = await auth_form(request, {"csrf_token", *fields[action]})
+    actor = operator_action(request, form)
+
+    def update():
+        watch = CapitalWatch(_workspace(request, actor.id))
+        access = atlas_access(actor.id, "operator")
+        try:
+            if action == "folj-upp":
+                watch.complete(access, form.get("plan", ""), form.get("event_id", ""))
+            else:
+                watch.pause(access, paused=action == "pausa")
+        except ServiceError as exc:
+            raise _error(exc) from None
+        return RedirectResponse(ROOT + "/bevakning", status_code=303, headers=HEADERS)
+
+    return await run_in_threadpool(update)
 
 
 @router.get(ROOT + "/uppdrag/{work_id}")
