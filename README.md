@@ -105,4 +105,4 @@ vad som är tillgängligt i den valda miljön, bland annat
 
 [Projekt 12](projekt/12_arbetsytor_och_granssnitt/PROJEKTPLAN.md), planerat 2026-12-06,
 ser över alla arbetsytor: rollmodell och navigering, en dialogyta som operatörens startsida
-och utformningen av teamens ytor. Projektet är ett beslutsförslag och inget är byggt.
+och utformningen av teamens ytor. Projektet inrättades genom B-061 och inget är byggt än.

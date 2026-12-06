@@ -1,8 +1,8 @@
 # Projekt 12 – Arbetsytor och gränssnitt
 
 > Planeringsuppdrag från Karl i chatten 2026-12-06. **Status:** 🔲 Planerat, inget byggt.
-> Att projektet inrättas och att OC-8 flyttas hit från projekt 10 är ett
-> [beslutsförslag](BESLUTSFORSLAG.md) som väntar på Karls godkännande.
+> Projektet är inrättat och OC-8 flyttat hit från projekt 10 genom **B-061** (2026-12-06),
+> efter [beslutsförslaget](BESLUTSFORSLAG.md). Nästa steg är inventeringen (F1).
 > **Bygger på:** B-017, B-034 (Digital klarhet), B-036 (en plattform med teamområden),
 > B-037 (inga demoknappar) och B-038 (operatörscentralen).
 
@@ -66,7 +66,7 @@ Projekt 12 äger hur bolaget ser ut och känns att arbeta i. Vad bolaget kan sva
 | Skalet: sidhuvud, meny, startsida per roll, sökning och nekande sidor | Digital klarhet som designspråk (B-034); projektet tillämpar det och föreslår tillägg |
 | Dialogytan som operatörens startsida | Bolagsorkestratörens förmågor och vad den kan svara på (projekt 10, OC-3/4/6, och harness) |
 | Utformningen av varje arbetsyta | Måtten och BI-underlaget (projekt 2, B-029) |
-| OC-8, plattform och teamområden (föreslås flyttas från projekt 10) | Domänlogik och motorer (projekt 1, 4, 5 och 6) |
+| OC-8, plattform och teamområden (flyttad från projekt 10 genom B-061) | Domänlogik och motorer (projekt 1, 4, 5 och 6) |
 
 Den gemensamma förmågan för rapporter, presentationer och bilder är ett beroende för
 dialogytan. Den byggs som gemensam skill i podden `dokument` enligt
@@ -80,7 +80,7 @@ drivs av Codex. De anpassas efter samordning med Codex enligt AGENTS.md (se back
 
 | Fas | Leverans | Klart när |
 |---|---|---|
-| F0 Ram och beslut | Denna plan och [beslutsförslaget](BESLUTSFORSLAG.md) | Karl har godkänt förslaget och det är loggat |
+| F0 Ram och beslut | Denna plan och [beslutsförslaget](BESLUTSFORSLAG.md) | Klart 2026-12-06: loggat som B-061 |
 | F1 Inventering | `INVENTERING.md`: varje sida med route, mall, syfte, roll som behöver den, åtgärder och var den länkas ifrån, med förslag om att behålla, slå ihop eller ta bort. Dessutom hur dagens rollskydd och menyer beter sig, och vad orkestratorn kan svara på i dag per område (källa finns eller saknas) | Alla sidor och områden är med |
 | F2 Intervju | Frågor i några rundor. Svaren sammanfattas i `INTERVJU.md` och Karl bekräftar sammanfattningen | Karl har bekräftat |
 | F3 Designkoncept | Klickbara skisser med syntetiska data i Digital klarhet och med Certas ikon. Först skalet och dialogytan, sedan handläggarens och aktuariens ytor | Karl har valt och justerat |
@@ -147,7 +147,7 @@ drivs av Codex. De anpassas efter samordning med Codex enligt AGENTS.md (se back
 
 ## Backlogg
 
-- [ ] **F0:** beslutsförslaget godkänt och loggat.
+- [x] **F0:** beslutsförslaget godkänt och loggat som B-061 (2026-12-06).
 - [ ] **F1:** inventeringen av sidor, roller och orkestratorns källor.
 - [ ] **F2:** intervjun och Karls bekräftade sammanfattning.
 - [ ] **F3:** skisser av skalet och dialogytan, därefter handläggarens och aktuariens ytor.

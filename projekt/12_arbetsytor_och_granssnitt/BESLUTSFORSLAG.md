@@ -1,6 +1,6 @@
 # Projekt 12 och flytten av OC-8 – beslutsförslag
 
-> **Status:** Förslag 2026-12-06, inte beslutat och inte loggat. Inget är byggt.
+> **Status:** Förslag 2026-12-06, beslutat och loggat som **B-061** samma dag. Inget är byggt.
 > **Hör till:** [Projekt 12](PROJEKTPLAN.md).
 > **Berör:** B-024 (delprojekten), B-036 (en plattform med teamområden), B-037 och B-038
 > (operatörscentralen, OC-8).
@@ -16,7 +16,7 @@ Projekt 10 äger i dag både operatörens förmågor och plattformen med teamomr
 står som ägare av ”VD-upplevelse, navigation”. En översyn av alla ytor och roller sträcker
 sig över alla team och passar därför inte inom operatörscentralen.
 
-## 2. Förslag (föreslaget B-061)
+## 2. Förslag (beslutat som B-061)
 
 1. **Projekt 12 – Arbetsytor och gränssnitt inrättas** med mappen
    `projekt/12_arbetsytor_och_granssnitt/`. Projektet äger rollmodellen i webben, skalet med

@@ -8,6 +8,50 @@
 
 ## Beslut
 
+### B-061 | 2026-12-06 | Projekt 12 – Arbetsytor och gränssnitt, med dialogytan som operatörens ingång
+
+**Beslut:** Operatören godkände i chatten 2026-12-06 att
+[förslaget](projekt/12_arbetsytor_och_granssnitt/BESLUTSFORSLAG.md) loggas (”Ja, logga B-061”).
+
+1. **Projekt 12 inrättas** med mappen `projekt/12_arbetsytor_och_granssnitt/`. Projektet äger
+   rollmodellen i webben, skalet med meny, startsidor och sökning, dialogytan som operatörens
+   startsida och utformningen av varje arbetsyta.
+2. **OC-8 flyttas från projekt 10 till projekt 12**, och med den navigeringen och skalet.
+   Projekt 10 behåller bolagsläget, agentekonomin, ledningsunderlaget, styrningen och
+   bolagsorkestratörens förmågor (OC-1–OC-7).
+3. **Principer för gränssnittet:**
+   - Operatörens startsida är en dialogyta mot bolagsorkestratören. *Fråga bolaget* med
+     beställningar, uppdrag och körspår ligger bakom samtalet som underlag som går att öppna.
+   - Dialogytan är bolagets ordinarie ingång för operatören och ingen demoknapp (B-037).
+   - Ber operatören om en rapport, bild eller presentation används bolagets gemensamma förmåga
+     i Digital klarhet automatiskt.
+   - Det en roll saknar behörighet till visas inte i meny, sökning, länkar eller knappar. Servern
+     nekar direktlänkar med en vänlig sida eller skickar användaren till startsidan.
+   - Operatören når alla arbetsytor, vyer och dashboards. Övriga roller ser bara sina ytor.
+4. **Detaljerna avgörs i projektets designstopp** efter inventering, intervju och skisser:
+   vilka roller som finns, hur skalet och dialogytan ser ut och i vilken ordning det byggs.
+
+**Motivering:** Gränssnitten upplevs som röriga, och en översyn av alla ytor och roller går över
+alla team. Den passar därför inte inom operatörscentralen. När gränssnittet hålls isär från
+förmågorna bakom kan skalet och dialogytan byggas medan källorna fylls på i sin egen takt.
+Principerna är operatörens uttalade riktning 2026-12-06.
+
+**Övervägda alternativ:** Bygga ut projekt 10 (projektet får då ansvar för specialistytorna,
+vilket går emot dess avgränsning). Hantera det som backlogg under designsystemet i ATT_GORA
+(saknar projektplan, ägare och acceptans för något som berör alla användare).
+
+**Konsekvenser:**
+- Projekt 12 börjar med en inventering av sidor, roller och orkestratorns källor, följd av
+  intervju, skisser och designstopp ([projektplanen](projekt/12_arbetsytor_och_granssnitt/PROJEKTPLAN.md)).
+- Inga befogenheter, roller eller tabeller ändras genom beslutet. Rollmodellen byggs först efter
+  designstoppet.
+- Kapitalförvaltningens ytor anpassas efter samordning med Codex, som driver projekt 5.
+
+**Preciserar:** B-024 (delprojekten), B-036 (plattformen med teamområden består, och i ett
+teamområde nås bara teamets egen agent) och B-038 (OC-8). **Bygger på** B-017, B-034 och B-037.
+
+---
+
 ### B-060 | 2026-12-06 | Utvecklingsspåret kör modeller via leverantörernas CLI:er, med val mellan licens och API-nycklar
 
 **Beslut:** Operatören bad i chatten 2026-12-06 att beslutet loggas efter att ha läst
