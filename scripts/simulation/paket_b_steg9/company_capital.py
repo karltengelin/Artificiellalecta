@@ -71,7 +71,12 @@ if args.step == "review":
         raise SystemExit("STOPP: underlaget har ändrats sedan kontrollen räknades – kör kontrollen igen")
     if not check.checks_passed:
         raise SystemExit("STOPP: kontrollerna är inte godkända")
-    body = {"check": view, "recomputed_checksum": recomputed, "note": REVIEW_NOTE}
+    t = view["totals"]
+    note = REVIEW_NOTE if check.version == 1 else (
+        f"Granskad av Karl {DECIDED_ON.isoformat()} (G1): E_min per 2026-11-30 enligt PR-ITP1-028 godkänd efter "
+        f"påfyllningen, version {check.version}: E_min {t['e_min_sek']} kr mot bolagskontot "
+        f"{t['company_balance_sek']} kr, brist {t['shortfall_sek']} kr.")
+    body = {"check": view, "recomputed_checksum": recomputed, "note": note}
 elif args.step == "rerun":
     if recomputed == check.checksum:
         raise SystemExit(f"STOPP: underlaget är oförändrat sedan kontrollen {check.id} – ingen ny kontroll behövs")
@@ -98,7 +103,7 @@ if args.reviewed_checksum != digest:
     raise SystemExit("Granskningssumman stämmer inte med underlaget – granska igen")
 svc, ctx = service(eng), context(REASON)
 if args.step == "review":
-    data = {"check_id": str(check.id), "reviewed_checksum": check.checksum, "note": REVIEW_NOTE}
+    data = {"check_id": str(check.id), "reviewed_checksum": check.checksum, "note": body["note"]}
     result = svc.execute("review_capital_buffer_check", ctx, data).output.payload
 elif args.step == "rerun":
     result = svc.execute("run_capital_buffer_check", ctx, {"period_end": NOV_END.isoformat()}).output.payload
