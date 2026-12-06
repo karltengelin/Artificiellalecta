@@ -31,6 +31,69 @@ Spara återanvändbara mönster utan kunduppgifter. Förslag från agenten kan g
 och markeras som verifierade innan de används som rekommenderat arbetssätt.
 Gällande regler, behörigheter och godkännanden styr alltid själva åtgärden.
 
+## AR-team för omvärldsbevakning av AI-tekniken
+
+Bolaget har få eller inga mänskliga medarbetare och därmed ingen HR-avdelning.
+Ett eget AR-team kan i stället bevaka hur AI-tekniken utvecklas och bedöma vad
+som är värt att pröva i bolagets AI-styrning. Det gäller nya modeller, nya sätt
+att organisera agenter, nya mönster för skills, minne och RAG, nya protokoll och
+annat som dyker upp. Tekniken går fort, och bolaget behöver ett ställe där någon
+har till uppgift att se det.
+
+Teamet behöver känna till hur [harnessen](harness.md) och
+[agentekosystemet](agentekosystem.md) är uppbyggda, så att en iakttagelse kan
+jämföras med hur bolaget gör i dag. Leveransen är korta rapporter: vad som hänt,
+vad det skulle betyda för bolaget, vad ett litet försök skulle kosta och vad som
+talar emot. Teamet ska inte jaga hype, så rapporten ska alltid redovisa
+invändningarna.
+
+### Teamet föreslår men ändrar inte
+
+AR bedömer och föreslår. Teamet ändrar inte agenternas instruktioner, skills,
+behörigheter eller harness. Ändringar går genom samma väg som övriga
+kodändringar: ett ärende i [utvecklingsteamets ändringskö](../projekt/11_utveckling_och_andringshantering/PROJEKTPLAN.md),
+som kan väckas av ett team och genomförs av utvecklaragenten med granskning och
+operatörens godkännande före införande. Skälen:
+
+- Den som hittar på en förändring ska inte också bedöma och genomföra den.
+- [Regelförändringsflödet](Agentsystem/regelförändringsflöde.md) täcker lagkrav
+  och föreskrifter, inte förändringar av hur agenterna arbetar. AR-förslagen
+  behöver en egen, lika spårbar ingång.
+- Skills och poddar ägs av ett team ([agentekosystemet §5](agentekosystem.md)).
+  Behörighetsenheten är podden, och en ändring av en pods behörighet är mer än
+  en textändring.
+- Ny pensionslogik och beräkningar kräver mänsklig granskning i dag, vilket inte
+  får kringgås via en agents egen anpassning.
+
+### Agenternas eget lärande
+
+Den inre vägen är [erfarenhetsminnet](#erfarenhetsminne-för-agenter-och-agentteam).
+Agenter får skriva anteckningar och lärdomar, men skriver inte om sina egna
+instruktioner eller skills. Minnet är underlag, och återkommande, verifierade
+lärdomar kan bli förslag.
+
+| Nivå | Innehåll | Beslut |
+|------|----------|--------|
+| Lärande | Anteckningar och lärdomar i erfarenhetsminnet | Agenten själv |
+| Förslag | ”Skill X bör ändras så här”, med belägg ur minnet och körjournalen | Agenten eller AR föreslår |
+| Omvärld | ”Det här har hänt och kan vara värt att pröva” | AR föreslår |
+| Ändring | Faktisk ändring av skill, instruktion, harness eller behörighet | Ärende via utvecklingsteamet, granskning och operatörens OK |
+
+Både omvärldsförslag och förslag inifrån går genom samma ärendeväg. Mindre
+risk kan på sikt få lättare granskning, till exempel ändrad formulering i en
+skills beskrivning som en granskningsagent godkänner. Ändringar av mandat,
+behörigheter och beräkningar kräver alltid operatörens beslut.
+
+### Öppna frågor
+
+- Hur ofta bevakningen körs och vilka källor som räknas.
+- Om AR är ett eget team med ledande agent eller först en återkommande körning
+  i utvecklingsteamet (jämför [teamindelningen](agentekosystem.md), där
+  internrevision av samma skäl anses behöva vara oberoende).
+- Hur försök provas i en avgränsad miljö innan något når det skarpa flödet.
+  [Utvecklingsytans sandlådepolicy](../projekt/11_utveckling_och_andringshantering/U6_SANDLADEPOLICY.md)
+  är en möjlig grund.
+
 ## Separata kodrepon och gemensamma utvecklingsregler
 
 I dag delar produktmotor, tjänstelager, intern webb och UX-material ett Git-repo.
