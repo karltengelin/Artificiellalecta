@@ -1,5 +1,9 @@
 # Operatörscentral – arkitektur och planerade kontrakt
 
+> **Aktuell arbetsväg.** Fråga bolaget använder [bolagsorkestratören](bolagsorkestrator_pilot.md)
+> för att välja team, samordna deluppdrag och följa upp beslut. Beskrivningar av
+> FlowConsole, QuestionConsole och den fasta motorn nedan hör till tidigare försök.
+
 > **Datum:** 2026-10-25, uppdaterat 2026-10-26. **Status:** beslutad design och
 > första lokala läsleverans OC-1/OC-2. Styrning och fullständig integration återstår;
 > inga styrinställningar eller databasändringar i Lakebase är aktiverade.
@@ -66,15 +70,9 @@ flowchart TD
     O --> S[Specialistgränssnitt via länkar]
 ```
 
-Pilarna beskriver målbilden. Frågeingång, sammanställningar och styrväg är ännu
-inte implementerade. Flödesmotorn 3c-2 finns på main `66d1add`; 3c-1-delegering,
-VD-routning, 3b-9-inställningsvy och BI-dashboardens drift återstod vid planstart.
-Delegeringen finns sedan 2026-10-27 (B-039) men används ännu inte av någon frågeingång.
-Det första flödet, `rule_change_parameter`, och dess UI `/floden` kom i 3c-3.
-*Rättat 2026-12-01:* flödesmotorn, flödena och `/floden` avvecklades 2026-11-14
-(`40c92ee`) och ersattes av bolagsorkestratören i Fråga bolaget
-([bolagsorkestrator_pilot.md](bolagsorkestrator_pilot.md)). `/parametrar` ligger
-kvar i handläggar-UI:t och flyttar hit i OC-7 (se nedan).
+Pilarna beskriver målbilden. Fråga bolaget finns som pilot och använder
+bolagsorkestratören för att välja specialistteam utifrån uppdraget.
+`/parametrar` ligger kvar i handläggar-UI:t (OC-7).
 
 - Återanvänd FastAPI/Jinja2/HTMX och Digital klarhet. Ingen ny frontendplattform
   krävs. Ett separat navigationsområde för ledning är ett designförslag;
@@ -86,7 +84,7 @@ kvar i handläggar-UI:t och flyttar hit i OC-7 (se nedan).
   De får en egen betrodd operatörsväg till rätt konfiguration/gateway.
 - Ingen generell SQL-, fil-, shell- eller nätverksåtkomst introduceras för
   chattens modeller. Befintliga scopes, PII-gränser och godkännanden gäller.
-- **Flöden och produktparametrar hör hemma här (OC-7).** En regeländring är ett
+- **Regeländringsuppdrag och produktparametrar (OC-7).** En regeländring är ett
   beslut på bolagsnivå och inte handläggning av enskilda försäkrade.
   - Arbetsytan byggs för ordinarie verksamhetsuppdrag med aktuella källor och
     underlag. B-035:s specifika scenario och skriptade modell är teststöd;
@@ -96,10 +94,8 @@ kvar i handläggar-UI:t och flyttar hit i OC-7 (se nedan).
   - *Rättat 2026-12-01:* adaptern `FlowConsole` och motorn i `src/agents/flows/`
     avvecklades 2026-11-14. Regeländringar beställs i Fråga bolaget, och
     bolagsuppdragets beslut binder underlaget; kvar att flytta hit är `/parametrar`.
-  - Flöden startas och drivs härifrån med samma operatörsidentitet och
-    formulärskydd som handläggar-UI:t (B-017). Kravet på autentisering i §7
-    gäller styrvägen för modellpolicy och budget, inte flödenas steg.
-    Flödenas egna skydd består: version, bunden hash och godkännandekön.
+  - Uppdragsvyn använder operatörens identitet och skyddar beslut med uppdragets
+    version och bundet underlag. Domänens godkännandekö används där tjänstelagret kräver det.
   - Grindarna ersätter inte godkännandekön (`harness.md` §4.2). Förslag som gäller
     bolagsbeslut, till exempel en ny parameterversion, visas här, men kön ägs
     fortfarande av tjänstelagret och förslagen avgörs genom `ServiceLayer.approve/reject`.

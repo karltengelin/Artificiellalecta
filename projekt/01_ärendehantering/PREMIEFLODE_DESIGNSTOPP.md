@@ -131,7 +131,7 @@ Paket A ger alla tre ett riktigt underlag.
 | `allocate_cents` | Största bråkrest för delbetalning och fördelning (PR-015/018) |
 | Tjänstelagret, godkännandekön och `operation_events` | Alla nya operationer läggs här med åtkomstrad, transaktion och händelselogg (B-028) |
 | Ärenden, ärendearbetaren och handläggaragenten | Avvikelser blir ärenden; F5-7 väljer dem enligt policyn (B-033, B-043) |
-| Flödesmotorn | Hashbundet godkännande av en fil med samma mönster som grindarna (3c-2) |
+| Tjänstelagrets domänoperationer | Hashbundet godkännande av en fil |
 
 ## 3. Omfattning
 
@@ -190,7 +190,7 @@ och hanteras som rättelser.
 
 Handläggaren ser filens sammanställning: antal rader per utfall, lönesumma,
 förhandsberäknad premiesumma och varje avvikelse med skäl. `approve_salary_file`
-binder den kontrollsumma handläggaren såg, på samma sätt som flödesmotorns grindar.
+binder den kontrollsumma handläggaren såg.
 Ändrat underlag mellan visning och godkännande stoppar åtgärden.
 
 Vid godkännandet, i en transaktion:

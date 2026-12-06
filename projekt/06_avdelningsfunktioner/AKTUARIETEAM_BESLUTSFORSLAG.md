@@ -1,5 +1,8 @@
 # A0 – beslutsförslag för aktuarieteamets harness och arbetsyta
 
+> **Historiskt beslutsunderlag.** Den fasta flödesmotorn avvecklades 2026-11-14.
+> För aktuell samordning, se [bolagsorkestratören](../../02_system/bolagsorkestrator_pilot.md).
+
 > **Datum:** 2026-10-31. **Version:** 0.1. **Status:** valen A–N godkända av operatören i
 > chatten 2026-10-31 (”Godkänn A–N”) och loggade som **B-042**.
 > **Omfattning:** endast Markdown. Ingen kod, databasändring, ny behörighet eller ändrad

@@ -1,5 +1,8 @@
 # Designstopp – avstämd månad från mottagen premie till förklarad FTA
 
+> **Historiskt beslutsunderlag.** Den fasta flödesmotorn avvecklades 2026-11-14.
+> För aktuell samordning, se [bolagsorkestratören](../../02_system/bolagsorkestrator_pilot.md).
+
 > **ID:** P6-MANAD-001 | **Version:** 0.1 | **Datum:** 2026-11-03
 > **Status:** D1–D6 godkända av Karl i chatten 2026-11-03: ”jag godkänner”.
 > Byggstart enligt §10 är godkänd. Karl granskade månadsrapporten och godkände merge

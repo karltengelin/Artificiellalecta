@@ -1,5 +1,8 @@
 # Öppna frågor till teamen och bolaget
 
+> **Historiskt beslutsunderlag.** Den fasta flödesmotorn avvecklades 2026-11-14.
+> För aktuell samordning, se [bolagsorkestratören](bolagsorkestrator_pilot.md).
+
 > **Datum:** 2026-10-31. **Status:** operatörens målbild är uttryckligen angiven
 > i chatten; lösningen och byggordningen nedan är ett förslag.
 > **Omfattning:** designunderlag för fortsatt OC-3/OC-8 och harness.

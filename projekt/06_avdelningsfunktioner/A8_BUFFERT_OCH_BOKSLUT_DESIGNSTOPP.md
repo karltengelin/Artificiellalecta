@@ -4,10 +4,9 @@
 > **Status:** valen A8-1–A8-10 godkända av Karl i chatten 2026-11-30: ”Godkänn alla”, loggade som **B-059** efter
 > ”Logga och bygg” samma dag. **Steg (a)** – garantin på beslutad plan i journalutdraget – byggt 2026-11-30
 > (`services/payout_valuation.py`, `tests/test_payout_valuation.py`). **Steg (b)** – månadskontrollen E_min – byggt
-> 2026-12-01 (`services/capital_buffer.py`, tabellen `actuarial_checks`, `tests/test_capital_buffer.py`); inte
-> infört i Lakebase. **Steg (c)** – kvartalsbokslutet med känsligheter, avsättningsunderlag och G2 – byggt
-> 2026-12-01 (`services/valuation_close.py`, tabellen `valuation_closings`, `tests/test_valuation_close.py`);
-> inte infört i Lakebase. Se §9. **Avvikelse, godkänd och loggad i B-059 2026-12-01:** flödesmotorn som A8-6 och A8-8 bygger på
+> 2026-12-01 (`services/capital_buffer.py`, tabellen `actuarial_checks`, `tests/test_capital_buffer.py`). **Steg (c)** – kvartalsbokslutet med känsligheter, avsättningsunderlag och G2 – byggt
+> 2026-12-01 (`services/valuation_close.py`, tabellen `valuation_closings`, `tests/test_valuation_close.py`).
+> Migrationen och novemberkontrollen kördes i Lakebase 2026-12-06. Se §10. **Avvikelse, godkänd och loggad i B-059 2026-12-01:** flödesmotorn som A8-6 och A8-8 bygger på
 > avvecklades 2026-11-14 (bolagsorkestratören); G1 för E_min är därför en egen människooperation
 > (`review_capital_buffer_check`), som `lock_valuation`. Se §8.
 > **Uppdrag:** Karl 2026-11-30 (”Ja, ta A8”), efter att startinsättningen 520 000 kr enligt B-057 Q6 bekräftats.
@@ -135,3 +134,25 @@ upphör när den första granskade E_min finns. Posten förs in först efter Kar
   (`migrate_actuarial_checks.py`), som ännu inte körts i Lakebase.
 - **Utanför:** förändringsanalysen för den första basen (A8-7), rapportunderlaget till compliance (A8-9),
   bokföring och en sida i teamytan för bokslutet.
+
+## 10. Införande i Lakebase 2026-12-06
+
+Migrationen skapade `actuarial_checks` och `valuation_closings` efter backup
+`backups/20261206T083530Z` och en skrivskyddad torrkörning. Befintliga tabellernas
+radantal var oförändrade. `agent_aktuarie` fick SELECT på båda tabellerna och
+läste sedan novemberutkastet med rollens egen anslutning.
+
+Novemberkontrollen sparades efter backup `backups/20261206T083806Z` och godkända
+underlagskontroller. Utkastet `03f9da88-950b-45d3-9e4a-78a79cb4977d` väntar på G1.
+Granskningssumma `ec226afde61166f89acc64358fb98b4800293a4fb2f36b5ca6c7239778fb772e`.
+
+| Per 2026-11-30 | Kr |
+|---|---:|
+| Stressgap | 2 811 102,10 |
+| Likviditet för tolv månader | 259 975,56 |
+| E_min | 3 071 077,66 |
+| Bokfört bolagskapital | 520 000,00 |
+| Brist | 2 551 077,66 |
+
+CASE-000029 är öppet. Kvartalsbasen kan köras efter decembers stängning, tidigast
+2027-01-01.

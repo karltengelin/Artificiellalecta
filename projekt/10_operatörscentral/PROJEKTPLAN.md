@@ -167,19 +167,10 @@ Premie-/betalningskedjan och FTA förbereds som kommande verksamhetsuppdrag i
 projekt 1/4/6 med projekt 5 och 2 vid respektive gränssnitt. Denna plan
 startar inte flera parallella implementationer.
 
-**Flöden har tillfälligt hem i handläggar-UI:t.** *Rättat 2026-12-01:* flödesmotorn, `/floden` och
-`FlowConsole` avvecklades 2026-11-14 (`40c92ee`); stycket är historik, och kvar att flytta är `/parametrar`.
-Regeländringsflödet byggdes i
-3c-3 som `/floden` i handläggar-UI:t, eftersom det var det enda gränssnittet med
-lokal server, formulärskydd och godkännandekön. En regeländring är ett beslut på
-bolagsnivå och inte handläggning av enskilda försäkrade, och flödet kör compliance
-och aktuarie, inte handläggaragenten. Därför flyttar flödena hit i OC-7, och
-produktparametrarna (`/parametrar`) med dem. Flytten är billig:
-motor och verksamhetsdefinition ligger i `src/agents/flows/`, och webben når
-dem bara genom adaptern `FlowConsole`. Den kan användas av vilket gränssnitt som
-helst, även ett kommandoradsverktyg eller Cowork (B-017). Den tidigare demomodellen
-är borttagen enligt B-037; inför integration krävs en verifierad, uttrycklig modell-
-och datakoppling. Att flytta UI-koden aktiverar inte den kopplingen.
+**Aktuell väg för regeländringsuppdrag (OC-7).** Fråga bolaget samordnar
+regeländringen genom bolagsorkestratören. Operatören fattar verksamhetsbeslut
+i berörd domän. `/parametrar` ligger kvar i handläggar-UI:t tills den ytan flyttas.
+[Historik om försöket med fasta flöden](../../02_system/flaggskeppsflöde.md).
 
 ## Fråga bolaget och bolagsorkestratören
 
