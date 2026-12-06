@@ -15,7 +15,8 @@ Claude-adapter. Demoskriptet `scripts/demo/run_development_case.py` kör dessuto
 skriptade kodaren.
 
 Operatören vill (a) ha en `ClaudeCli` bredvid `CodexCli`, (b) kunna välja mellan
-personlig licens och API-nyckel, främst för att demos inte ska kosta pengar, och
+personlig licens och egna API-nycklar för att demos inte ska behöva kosta pengar, med
+riktig modell i båda lägena, och
 (c) veta hur långt utvecklaragentens mandat bör sträcka sig.
 
 ## 2. Förslag: `ClaudeCli`
@@ -52,8 +53,14 @@ Två inställningar i `.env` (gitignorerad), dokumenterade utan värden i `.env.
 
 | Inställning | Värden | Standard |
 |---|---|---|
-| `DEVELOPMENT_CODER` | `scripted`, `codex`, `claude` | `scripted` (kostar inget) |
-| `DEVELOPMENT_CODER_AUTH` | `subscription`, `api_key` | `subscription` |
+| `DEVELOPMENT_CODER` | `claude`, `codex` | Ingen. Måste anges |
+| `DEVELOPMENT_CODER_AUTH` | `subscription` (personlig Claude Code- eller Codex-licens), `api_key` (egna nycklar hos Anthropic respektive OpenAI) | Ingen. Måste anges |
+
+Båda lägena kör den riktiga modellen. Det finns ingen skriptad kodare som val. Saknas någon
+inställning avbryts körningen med ett tydligt besked, så att ingen körning oavsiktligt går
+på fel betalväg. Den skriptade kodaren (`ScriptedCoder`) och processdubblarna finns kvar
+enbart som testdubblar i testsviten. Demoskriptet, som i dag alltid använder
+`ScriptedCoder`, ändras så att det kör den kodare du väljer.
 
 Demoskriptet får motsvarande flaggor (`--coder`, `--auth`) som åsidosätter `.env` för en körning.
 En liten fabrik (`src/agents/development_coder.py`) bygger rätt kodare och rätt `isolated_env`.
@@ -75,13 +82,15 @@ vilka nycklar de ser:
 - **Ingen tyst växling åt något håll.** Valt läge och leverantör skrivs i körjournalen och
   resultatet (aldrig nyckeln) och visas på ärendet, så att det syns om en körning gick på
   licens eller nyckel.
-- **Licensläget är bara för lokal demo.** Fabriken vägrar `subscription` när körningen
-  inte startats av den lokala operatören i demoläge. Skälet är leverantörernas villkor:
-  Anthropic tillåter abonnemangsinloggning för den som köpt abonnemanget, inte som
-  bolagsgemensam väg för flera användare, och deras anvisning för produkter som bygger på
-  Agent SDK är API-nyckel. OpenAI rekommenderar API-nyckel för automation och har ingen
-  tydlig villkorstext för skriptad användning med ChatGPT-inloggning. Se källorna i §7.
-  Villkoren ändras, så de bör läsas igen innan ett skarpt beslut.
+- **Licensläget gäller operatörens egen användning.** Operatören är bolagets enda användare,
+  så ingen annan går via licensen. Det är den användning som leverantörernas villkor
+  stöder: Anthropic tillåter abonnemangsinloggning för den som köpt abonnemanget, men inte
+  som väg för andra användare eller produkter, och OpenAI rekommenderar API-nyckel för
+  obevakad automation men har ingen tydlig villkorstext om skriptad användning med
+  ChatGPT-inloggning. Fabriken kräver därför att körningen startas av operatören själv
+  (inloggad lokalt) och inte av ett schemalagt eller obevakat jobb. Om bolaget senare får
+  fler användare, eller om körningar ska gå obevakat, gäller `api_key`. Se källorna i §7.
+  Villkoren ändras, så de bör läsas igen vid det tillfället.
 
 ## 4. Beslut som behövs (föreslås, loggas inte)
 
@@ -95,7 +104,8 @@ men saknar loggat beslut. Villkor i förslaget:
 3. Allt går via kodkontraktet och U5/U6:s betrodda kontroller. CLI:t föreslår, betrodd kod
    tillämpar, testar och verkställer.
 4. Läge (licens eller nyckel), leverantör, modell och användning journalförs per körning.
-5. `subscription` är bara tillåtet lokalt i demo. I live gäller `api_key`.
+5. `subscription` kräver att operatören själv startar körningen. Obevakade eller
+   schemalagda körningar, och användning av fler än operatören, kräver `api_key`.
 
 Kostnad och användning hamnar utanför `src/ai/`:s kostnadslogg. Adaptern bör därför föra
 över CLI:ts egen användningsuppgift till körjournalen så att utvecklingskostnaden syns.
@@ -132,7 +142,8 @@ det tekniskt möjligt att byta kodare.
    med syntetiskt underlag, med ditt godkännande).
 2. `development_claude.py` och testdubbel, samt fabriken `development_coder.py` med de två
    inställningarna och reglerna i §3.
-3. Koppla fabriken till demoskriptet (`--coder`, `--auth`) och till `.env.example`.
+3. Koppla fabriken till demoskriptet (`--coder`, `--auth`) så att det inte längre
+   använder `ScriptedCoder`, och till `.env.example`.
 4. Journalföring av läge, leverantör och användning, samt visning på ärendet.
 5. Beslutspost enligt §4 och, separat, beslut om nivåtrappan i §5.
 6. Uppdatera [utvecklaragenten](../../02_system/agenter/utvecklaragent.md) och U3-avsnittet
