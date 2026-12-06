@@ -73,9 +73,12 @@ postgres = ["tests/test_c.py::test_pg"]
 
 def test_repo_katalogen_klassificerar_alla_testfiler_och_markerar_malbilden():
     catalog = load_catalog()
-    for name in ("economy", "compliance", "communication"):
+    for name in ("economy", "communication"):
         assert catalog.suites[name].status == "planned"
         assert not catalog.suites[name].tests
+    # Complianceöversynen av dokumentspårbarheten finns sedan 2026-12-06; regeltolkning återstår
+    assert catalog.suites["compliance"].status == "partial"
+    assert "tests/test_compliance_review.py" in catalog.suites["compliance"].tests
     # Bankuppdrag och kvitton för utbetalningar finns sedan paket B steg 6 (B-054)
     assert catalog.suites["payments"].status == "partial"
     assert "tests/test_payout_orders.py" in catalog.suites["payments"].tests
