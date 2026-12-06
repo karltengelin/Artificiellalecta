@@ -165,6 +165,14 @@ compliance-agenten båda (B-011), och det är rimligt så länge det inte finns 
 B-008 (hellre fler skills än fler agenter) och B-011 (compliance äger regelverkskunskap och
 styrdokumentsstruktur) gäller tills vidare.
 
+## Dataklasser som får lämna bolaget
+
+Köpta verktyg och externa AI-tjänster (se [mönstret för externa tjänster](externa_tjanster_monster.md))
+behöver en tydlig struktur för vilka dataklasser som får skickas vart. Utforma klasserna (till exempel
+syntetiskt, publikt, bolagsintern, personuppgift, särskilda kategorier) och koppla varje klass till
+tillåten leverantörstyp, avtal (biträdesavtal enligt B-006) och region. Gatewayen ska kunna neka ett anrop
+vars indata saknar tillåten klass. Löses inte nu, utan när första verkliga leverantör blir aktuell.
+
 ## Certa som möjligt namn för bolaget och projektet
 
 Vilande namnförslag. Om operatören aktiverar namnbytet används **Certa** för
