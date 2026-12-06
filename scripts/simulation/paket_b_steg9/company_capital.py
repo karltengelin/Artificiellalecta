@@ -9,6 +9,7 @@ sedan boka 10 000 000 kr simulerat ägarkapital med hänvisning till den granska
 | `review` | `review_capital_buffer_check` (G1) för det senaste utkastet per 2026-11-30. Granskningen räknar om underlaget och visar E_min, bristen och kontrollerna |
 | `deposit` | `register_company_capital` med 10 000 000 kr och hänvisning till den granskade E_min-kontrollen |
 | `rerun` | `run_capital_buffer_check` per 2026-11-30 efter insättningen: ett nytt utkast som ska visa bristen 0 kr och granskas med `review` |
+| `close-case` | `close_case` för kapitalärendet från den första kontrollen, med utfallet `no_action`, när den gällande granskade E_min har brist 0 kr |
 
 Standard är granskning i en `READ ONLY`-transaktion; ingenting skrivs. Den skarpa körningen kräver backup, den
 granskade summan och Karls separata OK.
@@ -30,12 +31,15 @@ from pathlib import Path
 from common import NOV_END, context, engine, read_only, require_backup, service, write
 
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-parser.add_argument("--step", required=True, choices=("review", "deposit", "rerun"))
+parser.add_argument("--step", required=True, choices=("review", "deposit", "rerun", "close-case"))
 parser.add_argument("--apply", action="store_true", help="Kör steget (annars bara granskning)")
 parser.add_argument("--backup", type=Path, help="Backupmapp (manifest.json) tagen före steget")
 parser.add_argument("--reviewed-checksum", help="review_checksum ur granskningen")
 args = parser.parse_args()
 
+from sqlalchemy import select  # noqa: E402
+
+from models import Case  # noqa: E402
 from services import capital_buffer as buffer  # noqa: E402
 from services import valuation_bases as vb  # noqa: E402
 
@@ -63,6 +67,12 @@ with read_only(eng) as s:
         raise SystemExit("STOPP: ingen E_min-kontroll per 2026-11-30 – kör run_capital_buffer_check först")
     view = summary(check)
     fresh = buffer.compute(s, NOV_END)
+    first = s.scalar(select(buffer.ActuarialCheck).where(buffer.ActuarialCheck.kind == buffer.KIND,
+                                                         buffer.ActuarialCheck.period_end == NOV_END,
+                                                         buffer.ActuarialCheck.version == 1))
+    case = s.get(Case, first.case_id) if first is not None and first.case_id else None
+    case_view = ({"case_number": case.case_number, "case_type": case.case_type, "status": case.status}
+                 if case is not None else None)
     recomputed = fresh.checksum
 if args.step == "review":
     if check.status != "draft":
@@ -77,6 +87,16 @@ if args.step == "review":
         f"påfyllningen, version {check.version}: E_min {t['e_min_sek']} kr mot bolagskontot "
         f"{t['company_balance_sek']} kr, brist {t['shortfall_sek']} kr.")
     body = {"check": view, "recomputed_checksum": recomputed, "note": note}
+elif args.step == "close-case":
+    if case_view is None or case_view["status"] == "closed":
+        raise SystemExit(f"STOPP: inget öppet kapitalärende att stänga ({case_view})")
+    if check.status != "reviewed" or Decimal(view["totals"]["shortfall_sek"]) != 0:
+        raise SystemExit("STOPP: den gällande E_min är inte granskad med brist 0 kr")
+    note = (f"Bristen ur E_min-kontrollen {first.id} (2 551 077,66 kr) är täckt: bolagskontot fylldes på med "
+            f"10 000 000 kr 2026-12-06, och den granskade kontrollen {check.id} (version {check.version}) ger "
+            f"brist 0 kr. Insättningen registrerades utan ärendenumret, därför no_action (B-059, tillägg 2026-12-06).")
+    body = {"check": view, "case": case_view, "close": {"case_number": case_view["case_number"],
+                                                        "outcome": "no_action", "closing_note": note}}
 elif args.step == "rerun":
     if recomputed == check.checksum:
         raise SystemExit(f"STOPP: underlaget är oförändrat sedan kontrollen {check.id} – ingen ny kontroll behövs")
@@ -105,6 +125,8 @@ svc, ctx = service(eng), context(REASON)
 if args.step == "review":
     data = {"check_id": str(check.id), "reviewed_checksum": check.checksum, "note": body["note"]}
     result = svc.execute("review_capital_buffer_check", ctx, data).output.payload
+elif args.step == "close-case":
+    result = svc.execute("close_case", ctx, body["close"]).output.payload
 elif args.step == "rerun":
     result = svc.execute("run_capital_buffer_check", ctx, {"period_end": NOV_END.isoformat()}).output.payload
     if result["review_checksum"] != recomputed:
