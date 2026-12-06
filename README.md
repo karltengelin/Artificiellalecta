@@ -102,3 +102,7 @@ Försäkring och operatören till Centralen. Den bygger på OC-3a:s befintliga
 Argon2id-lösenfraser och serverlagrade sessioner. Arbetsytorna i Centralen visar
 vad som är tillgängligt i den valda miljön, bland annat
 [Fråga bolaget i Demo](02_system/bolagsorkestrator_pilot.md) och uppdragsarkivet.
+
+[Projekt 12](projekt/12_arbetsytor_och_granssnitt/PROJEKTPLAN.md), planerat 2026-12-06,
+ser över alla arbetsytor: rollmodell och navigering, en dialogyta som operatörens startsida
+och utformningen av teamens ytor. Projektet är ett beslutsförslag och inget är byggt.

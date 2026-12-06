@@ -1,0 +1,159 @@
+# Projekt 12 – Arbetsytor och gränssnitt
+
+> Planeringsuppdrag från Karl i chatten 2026-12-06. **Status:** 🔲 Planerat, inget byggt.
+> Att projektet inrättas och att OC-8 flyttas hit från projekt 10 är ett
+> [beslutsförslag](BESLUTSFORSLAG.md) som väntar på Karls godkännande.
+> **Bygger på:** B-017, B-034 (Digital klarhet), B-036 (en plattform med teamområden),
+> B-037 (inga demoknappar) och B-038 (operatörscentralen).
+
+## Syfte
+
+Ge bolagets webb ett sammanhållet, rent och snyggt gränssnitt där varje roll ser just det
+den arbetar med. Operatören möter en dialogyta och pratar direkt med bolaget, på samma sätt
+som i ChatGPT, Claude eller Legora men i Digital klarhet och med Certas ikon. Människor och
+agenter arbetar sida vid sida i teamens arbetsytor.
+
+Projekt 12 äger hur bolaget ser ut och känns att arbeta i. Vad bolaget kan svara på och göra
+ägs av projekt 10, harness och respektive domänprojekt.
+
+## Utgångsläge 2026-12-06
+
+- **En webbapp:** FastAPI, Jinja2 och HTMX i `src/web/`, med cirka 55 sidmallar. Digital
+  klarhet har använts sedan 2026-10-24 och Certa-inloggningen på `/`
+  ([inloggningen](../../02_system/operator_inloggning.md)).
+- **Två roller:** operatör och handläggare (`src/web/portal.py`). Handläggaren når sök,
+  försäkrade, försäkringar, arbetsgivare, ärenden, premier, pensioner, godkännanden,
+  beräkning och miljö. Allt annat ger en ren textsida med 403. Om menyer och länkar döljer
+  det rollen inte får öppna är inte genomgånget. Det finns inga roller för aktuarie,
+  kapitalförvaltning eller compliance.
+- **Centralen** (`/central`) visar bolagsläge, team, kostnader och en lista över arbetsytor.
+  *Fråga bolaget* (`/central/fragor`) och uppdragsarkivet är byggda som beställningar,
+  uppdragslistor och körspår ([piloten](../../02_system/bolagsorkestrator_pilot.md)).
+- **Rapporter och presentationer:** mallarna finns i `src/reporting/`. De gemensamma
+  förmågorna `create_documentation` och `create_presentation` är bara planerade
+  ([ATT_GORA, designsystemet](../../ATT_GORA.md#-grafisk-identitet-och-designsystem--hög-prioritet)).
+  Det saknas en förmåga att rita flödesbilder.
+
+## Riktning från Karl (2026-12-06)
+
+1. **Dialogen först.** Operatörens startsida är en ren dialogyta. Operatören pratar med
+   bolagsorkestratören. Den skickar frågor vidare till teamen och kommer tillbaka med svaret.
+2. **Fråga bolaget bakom kulisserna.** Beställningar, uppdrag, körspår och granskningar finns
+   kvar som underlag som går att öppna från ett svar. De är inte det operatören möter först.
+3. **Ordinarie ingång, inte en demoknapp.** Chatten är så operatören ska följa och styra bolaget
+   även efter en visning (B-037). Frågan ”hur går det med X?” ska gå att besvara för bolagets
+   områden.
+4. **Svaren i bolagets form.** Ber operatören om en rapport, en bild eller en presentation
+   används bolagets gemensamma förmåga med den grafiska profilen automatiskt, utan att
+   operatören väljer verktyg. Exempel:
+   - *Hur fungerar premiesättningsflödet?*
+   - *Skapa en bild som visar hur vi fakturerar företag och hur det spåras tillbaka till den
+     försäkrades kapital, och ge mig en rapport på det.*
+5. **Man ser bara det man får använda.** Det rollen saknar behörighet till syns inte i meny,
+   sökning, länkar eller knappar. Servern nekar fortfarande direktlänkar, men användaren får en
+   vänlig sida eller skickas till sin startsida, aldrig en ren felkod.
+6. **Huvudanvändaren ser allt.** Operatören når alla arbetsytor, vyer och dashboards även
+   utanför chatten. Handläggaren ser bara handläggningen, och fler roller får sina egna ytor.
+7. **Människor och agenter sida vid sida.** Handläggare, aktuarier och andra arbetar i sitt teams
+   yta tillsammans med teamets agent, inom B-036:s gräns att bara teamets egen agent nås där.
+8. **Mindre rörigt och snyggare.** Alla ytor ses över, inte bara centralen.
+
+## Avgränsning
+
+| Projekt 12 äger | Ägs någon annanstans |
+|---|---|
+| Rollmodellen i webben: vilka roller som finns och vad varje roll ser och får göra | Domänoperationernas behörighet och godkännanden (tjänstelagret, B-028) |
+| Skalet: sidhuvud, meny, startsida per roll, sökning och nekande sidor | Digital klarhet som designspråk (B-034); projektet tillämpar det och föreslår tillägg |
+| Dialogytan som operatörens startsida | Bolagsorkestratörens förmågor och vad den kan svara på (projekt 10, OC-3/4/6, och harness) |
+| Utformningen av varje arbetsyta | Måtten och BI-underlaget (projekt 2, B-029) |
+| OC-8, plattform och teamområden (föreslås flyttas från projekt 10) | Domänlogik och motorer (projekt 1, 4, 5 och 6) |
+
+Den gemensamma förmågan för rapporter, presentationer och bilder är ett beroende för
+dialogytan. Den byggs som gemensam skill i podden `dokument` enligt
+[agentekosystemet §5.5](../../02_system/agentekosystem.md). Projekt 12 driver bygget eftersom
+dialogytan kräver den, men den ägs centralt och kan användas av alla team.
+
+Kapitalförvaltningens ytor (`/team/kapital` med bevakning och order) hör till projekt 5, som
+drivs av Codex. De anpassas efter samordning med Codex enligt AGENTS.md (se backloggen).
+
+## Arbetsgång
+
+| Fas | Leverans | Klart när |
+|---|---|---|
+| F0 Ram och beslut | Denna plan och [beslutsförslaget](BESLUTSFORSLAG.md) | Karl har godkänt förslaget och det är loggat |
+| F1 Inventering | `INVENTERING.md`: varje sida med route, mall, syfte, roll som behöver den, åtgärder och var den länkas ifrån, med förslag om att behålla, slå ihop eller ta bort. Dessutom hur dagens rollskydd och menyer beter sig, och vad orkestratorn kan svara på i dag per område (källa finns eller saknas) | Alla sidor och områden är med |
+| F2 Intervju | Frågor i några rundor. Svaren sammanfattas i `INTERVJU.md` och Karl bekräftar sammanfattningen | Karl har bekräftat |
+| F3 Designkoncept | Klickbara skisser med syntetiska data i Digital klarhet och med Certas ikon. Först skalet och dialogytan, sedan handläggarens och aktuariens ytor | Karl har valt och justerat |
+| F4 Designstopp | Numrerade val (G1–Gn) för rollmodell, skal, dialogyta och byggordning, enligt samma mönster som tidigare designstopp | Valen är godkända och loggade |
+| F5 Bygge | Stegen nedan, ett i taget, på egen branch med merge efter Karls OK | Varje steg har verifierats i webbläsaren |
+
+**Intervjuns teman (F2):**
+
+- Roller och personer: vilka som ska logga in, vad var och en ska se först och vad den får göra.
+- Operatörens dialog: vilka frågor och uppdrag som är vanligast, hur svar, underlag, beslut och
+  godkännanden ska visas i samtalet och vad som ska finnas runt chatten (historik, sidomeny,
+  genvägar till vyer).
+- ”Hur går det med X”: vilka områden operatören vill kunna fråga om och vad ett bra svar
+  innehåller.
+- Sida vid sida: hur handläggaren och aktuarien arbetar med sitt teams agent, vem som tar vad
+  och hur övertagande och granskning syns.
+- Vyer och dashboards: vad operatören vill nå utanför chatten och hur det ska nås.
+- Visning: vad som ska fungera och se bra ut före en visning.
+
+**Byggsteg (F5), preliminär ordning:**
+
+1. **Rollmodell och skal.** Roller som konfiguration och inte som kod per sida. Navigeringen
+   byggs från rollens behörigheter, och en vänlig nekande sida ersätter textsidan med 403.
+   Prov ska vakta att menyn bara visar tillåtna sidor och att servern nekar direktlänkar.
+2. **Dialogytan ovanpå bolagsorkestratorn.** Samtal och historik, svar med källor och länkar
+   till underlaget (uppdrag, körspår, rapport). Beslut som kräver människa visas i samtalet
+   eller i godkännandekön.
+3. **Förmågorna bakom.** Rapporter och presentationer i bolagets profil, bilder och flödesbilder
+   och läsverktyg för statusfrågor per område. Samordnas med projekt 10, projekt 2 och
+   domänprojekten.
+4. **Arbetsytorna en i taget:** handläggning, aktuarie, utveckling, compliance när den finns
+   och kapitalförvaltning efter samordning med Codex.
+5. **Visuell kontroll:** smal skärm, tangentbord och att färger, enheter och status betyder
+   samma sak i alla ytor.
+
+## Acceptans ur Karls perspektiv
+
+1. Operatören loggar in och möter dialogytan. *Hur fungerar premiesättningsflödet?* ger ett svar
+   i samtalet med källhänvisning.
+2. Bild- och rapportfrågan i riktningen ovan ger en rapport i Digital klarhet med en flödesbild,
+   utan att operatören väljer verktyg. Underlag och körspår går att öppna från svaret.
+3. *Hur går det med X?* ger svar för områden som har underlag. För områden utan underlag säger
+   svaret tydligt att det saknas, och ingenting gissas.
+4. Handläggaren loggar in och ser bara handläggningen. Inga länkar leder till centralen eller
+   andra teams ytor, och en direktlänk ger en vänlig sida.
+5. Operatören når alla arbetsytor, vyer och dashboards från skalet.
+6. I en teamyta kan människa och teamets agent arbeta i samma ärende, och det syns vem som gör vad.
+7. Ingen demoknapp. Ytorna fungerar likadant i Demo och mot Lakebase.
+8. Alla sidor fungerar med tangentbord och på smal skärm.
+
+## Beroenden och risker
+
+- **Chatten är bara så bra som källorna.** Områden utan läsbart underlag, till exempel
+  konsolidering och compliance-läge, visas som luckor tills respektive projekt fyller dem.
+- **Bolagsorkestratören** är verifierad för parameterfallet i SQLite-demo. Bredare verifiering
+  av modellval, lagringskontrakt och miljö återstår i projekt 10.
+- **Kostnad per samtal.** Varje fråga kör modeller. Kostnaden ska synas i agentekonomin (OC-2).
+- **Konton och sessioner.** Sessionerna ligger i serverns minne och kontona i `.env`. Fler
+  roller kan kräva varaktig kontolagring, vilket avgörs i designstoppet.
+- **Personuppgifter.** Dialogytan och rapporterna följer harnessens regler för PII
+  ([harness §5.2](../../02_system/harness.md)).
+- **Parallellt arbete.** Webbens mallar berörs av flera projekt och verktyg. Samordna enligt
+  AGENTS.md §4.
+
+## Backlogg
+
+- [ ] **F0:** beslutsförslaget godkänt och loggat.
+- [ ] **F1:** inventeringen av sidor, roller och orkestratorns källor.
+- [ ] **F2:** intervjun och Karls bekräftade sammanfattning.
+- [ ] **F3:** skisser av skalet och dialogytan, därefter handläggarens och aktuariens ytor.
+- [ ] **F4:** designstoppet med valen G1–Gn.
+- [ ] **F5 steg 1–5** enligt byggordningen ovan.
+- [ ] **Kapitalförvaltningens ytor** (`/team/kapital`, bevakningen och orderna). Projekt 5 drivs
+  av Codex. Ytorna anpassas till det nya skalet och rollmodellen efter samordning med Codex
+  enligt AGENTS.md. Claude ändrar inte de mallarna på egen hand.
+- [ ] **Företagsöversikten** (projekt 8) tar med projekt 12 vid nästa ögonblicksbild.
