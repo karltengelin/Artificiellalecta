@@ -8,6 +8,7 @@ sedan boka 10 000 000 kr simulerat ägarkapital med hänvisning till den granska
 |---|---|
 | `review` | `review_capital_buffer_check` (G1) för det senaste utkastet per 2026-11-30. Granskningen räknar om underlaget och visar E_min, bristen och kontrollerna |
 | `deposit` | `register_company_capital` med 10 000 000 kr och hänvisning till den granskade E_min-kontrollen |
+| `rerun` | `run_capital_buffer_check` per 2026-11-30 efter insättningen: ett nytt utkast som ska visa bristen 0 kr och granskas med `review` |
 
 Standard är granskning i en `READ ONLY`-transaktion; ingenting skrivs. Den skarpa körningen kräver backup, den
 granskade summan och Karls separata OK.
@@ -29,7 +30,7 @@ from pathlib import Path
 from common import NOV_END, context, engine, read_only, require_backup, service, write
 
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-parser.add_argument("--step", required=True, choices=("review", "deposit"))
+parser.add_argument("--step", required=True, choices=("review", "deposit", "rerun"))
 parser.add_argument("--apply", action="store_true", help="Kör steget (annars bara granskning)")
 parser.add_argument("--backup", type=Path, help="Backupmapp (manifest.json) tagen före steget")
 parser.add_argument("--reviewed-checksum", help="review_checksum ur granskningen")
@@ -61,7 +62,8 @@ with read_only(eng) as s:
     if check is None:
         raise SystemExit("STOPP: ingen E_min-kontroll per 2026-11-30 – kör run_capital_buffer_check först")
     view = summary(check)
-    recomputed = buffer.compute(s, NOV_END).checksum
+    fresh = buffer.compute(s, NOV_END)
+    recomputed = fresh.checksum
 if args.step == "review":
     if check.status != "draft":
         raise SystemExit(f"STOPP: kontrollen {check.id} är {check.status}; bara ett utkast kan granskas")
@@ -70,6 +72,14 @@ if args.step == "review":
     if not check.checks_passed:
         raise SystemExit("STOPP: kontrollerna är inte godkända")
     body = {"check": view, "recomputed_checksum": recomputed, "note": REVIEW_NOTE}
+elif args.step == "rerun":
+    if recomputed == check.checksum:
+        raise SystemExit(f"STOPP: underlaget är oförändrat sedan kontrollen {check.id} – ingen ny kontroll behövs")
+    body = {"previous": view, "new": {"checksum": recomputed, "checks_passed": fresh.checks_passed,
+                                      "e_min_sek": str(fresh.e_min), "stress_gap_sek": str(fresh.stress_gap),
+                                      "liquidity_sek": str(fresh.liquidity),
+                                      "company_balance_sek": str(fresh.company_balance),
+                                      "shortfall_sek": str(fresh.shortfall)}}
 else:
     if check.status != "reviewed":
         raise SystemExit(f"STOPP: kontrollen {check.id} är {check.status}; granska E_min (--step review) först")
@@ -90,6 +100,10 @@ svc, ctx = service(eng), context(REASON)
 if args.step == "review":
     data = {"check_id": str(check.id), "reviewed_checksum": check.checksum, "note": REVIEW_NOTE}
     result = svc.execute("review_capital_buffer_check", ctx, data).output.payload
+elif args.step == "rerun":
+    result = svc.execute("run_capital_buffer_check", ctx, {"period_end": NOV_END.isoformat()}).output.payload
+    if result["review_checksum"] != recomputed:
+        raise SystemExit("STOPP: den sparade kontrollen har en annan summa än granskningen – läs den igen")
 else:
     result = svc.execute("register_company_capital", ctx, body["capital"]).output.payload
 write(f"company_capital_{args.step}", eng, {"review_checksum": digest, "result": result})
