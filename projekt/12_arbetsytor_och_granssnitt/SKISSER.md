@@ -1,7 +1,7 @@
 # Projekt 12 – skisser av skalet, dialogytan och sidochatten (F3)
 
 > **Underlag till** designstoppet (F4) i [projekt 12](PROJEKTPLAN.md), enligt B-061 och
-> [intervjun](INTERVJU.md). **Status:** första versionen 2026-12-06, väntar på Karls synpunkter.
+> [intervjun](INTERVJU.md). **Status:** första versionen 2026-12-06, godkänd av Karl samma dag ("ser väldigt bra ut").
 > **Öppna** [`skisser/index.html`](skisser/index.html) direkt i webbläsaren. Skissväljaren högst upp
 > byter mellan de fem vyerna, och flera knappar och länkar i skisserna leder vidare.
 
@@ -32,3 +32,12 @@ Följande ska prövas i designstoppet och är inte beslutade:
   Vyn skickar en beskrivning (mått, period, källa), inte en skärmbild.
 - **Beslut som kort i samtalet,** loggade som i godkännandekön.
 - **Kostnad och körspår syns i svaret** i kort form, med körspåret ett klick bort.
+
+## Exempelrapport
+
+[`skisser/exempelrapport_fran_faktura_till_kapital.pdf`](skisser/exempelrapport_fran_faktura_till_kapital.pdf)
+visar hur rapporten i skiss 2 kan se ut, gjord med bolagets rapportmall i Digital klarhet (sex sidor
+med omslag, flödesbild, fakturor, kapitalbrygga och underlag). Siffrorna kommer från simuleringens
+period 2026-10 och novembers stängning och stäms av i skriptet
+[`build_invoice_to_capital_example.py`](../../scripts/documentation/build_invoice_to_capital_example.py).
+Räkneexemplet för en försäkrad är illustrativt. Rapporten är gjord för hand som skiss, inte av agenterna.
