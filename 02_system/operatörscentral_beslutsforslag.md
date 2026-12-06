@@ -1,5 +1,9 @@
 # OC-0 – beslutsförslag för operatörscentralens kontrakt
 
+> **Historiskt underlag.** Den fasta flödesmotorn och dess uppdragskedjor avvecklades
+> 2026-11-14. För aktuell samordning och granskning, se
+> [Bolagsorkestratören i Fråga bolaget](bolagsorkestrator_pilot.md).
+
 > **Datum:** 2026-10-26. **Version:** 0.1. **Status:** rekommendationerna A–X
 > godkända av Karl i chatten 2026-10-26, utan avvikelser, loggat som **B-038**.
 > Designen är beslutad; funktionerna är inte implementerade genom dokumentet.

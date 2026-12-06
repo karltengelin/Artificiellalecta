@@ -1,5 +1,9 @@
 # OC-3a – beslutsförslag för första fråge- och rapportkedjan
 
+> **Historiskt underlag.** Den fasta flödesmotorn och dess uppdragskedjor avvecklades
+> 2026-11-14. För aktuell samordning och granskning, se
+> [Bolagsorkestratören i Fråga bolaget](bolagsorkestrator_pilot.md).
+
 > **Historisk beskrivning.** De fasta bolagsuppdragen har avvecklats. Se
 > [Fråga bolaget och uppdragsarkivet](bolagsorkestrator_pilot.md) för aktuella ingångar.
 

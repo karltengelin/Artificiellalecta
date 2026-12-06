@@ -23,6 +23,13 @@ Analysuppdrag ska kunna ge källbundna rapporter eller presentationer i bolagets
 grafiska profil. Exempel är beståndsanalys, förklaring av FTA och effekter av
 strategiska vägval; exemplen begränsar inte teamens övriga verksamhetsansvar.
 
+**Samordning mellan team:** Bolagsorkestratören i Fråga bolaget bedömer uppdraget,
+väljer vilka team som behöver bidra och följer upp deras leveranser och beslut.
+Tjänstelagret utför domänoperationerna och människan fattar de beslut som kräver
+granskning. Försöket med en separat motor för fördefinierade flöden avvecklades
+2026-11-14. Sparade körningar är uppdragshistorik.
+[Bolagsorkestratörens arbetsväg](02_system/bolagsorkestrator_pilot.md).
+
 **Byggstatus och prioritering:** En beskriven roll, en körbar agentprofil och en
 verifierad verksamhetsförmåga är tre olika saker. Prioritering ska ange vilket
 sammanhängande arbets- eller verksamhetsförlopp som förbättras, dess beroenden,

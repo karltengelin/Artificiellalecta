@@ -90,7 +90,7 @@ ger nytta i Lakebase direkt.
 | `product_parameters` och `services.parameters` | Avgift, skattebelastning och nya skatteparametrar som versionerad data |
 | Bankdagskalendern, OCR-/kontrollsummemönstret och motpartssimulatorn | Bankdag för utbetalning, idempotent filintag och simulerad bank |
 | Tjänstelagret, `cases`, godkännandekön och `operation_events` | Alla nya operationer, ärenden och spår (B-028, B-033) |
-| Flödesmotorn | Hashbunden granskning av månadsstängning och bankfil, med samma mönster som paket A:s filgodkännande |
+| Tjänstelagrets domänoperationer | Hashbunden granskning av månadsstängningen och bankfilen |
 
 ## 3. Omfattning
 
@@ -119,7 +119,7 @@ ger nytta i Lakebase direkt.
 | Prognos och besked till kund (PR-029), kundbrev (V-09) | Kommunikationsflödet; paket B ger beräkningsunderlaget |
 | Kundportalen och kundautentisering | Projekt 3; använder paket B:s operationer (PB12) |
 | Simuleringsklocka och full månadssimulator (S-01–06) | Paket C |
-| `monthly_actuarial_check` med buffertberäkning E_min | Projekt 6 (A8); paket B lämnar underlaget |
+| `run_capital_buffer_check` med buffertberäkning E_min | Projekt 6 (A8); paket B lämnar underlaget |
 
 ## 4. Uttagsdel och tre förlopp (PB2)
 

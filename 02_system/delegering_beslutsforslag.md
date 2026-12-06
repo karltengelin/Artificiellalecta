@@ -1,5 +1,8 @@
 # 3c-1 – beslutsförslag för delegering mellan team
 
+> **Historiskt beslutsunderlag.** Den fasta flödesmotorn avvecklades 2026-11-14.
+> För aktuell samordning, se [bolagsorkestratören](bolagsorkestrator_pilot.md).
+
 > **Datum:** 2026-10-27. **Version:** 0.1. **Status:** rekommendationerna A0 och A–K
 > godkända av operatören i chatten 2026-10-27, utan avvikelser, loggat som **B-039**.
 > **Omfattning:** endast Markdown. Ingen kod, databasändring, ny behörighet eller

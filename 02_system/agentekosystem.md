@@ -1,7 +1,11 @@
 # Agentekosystem
 
 > **Typ:** Tvärgående arkitekturramverk (MASTER_CONTEXT §4b, B-024) – inte ett delprojekt utan det sätt alla delprojekt bygger agenter på
-> **Status:** 🟡 Ramverket beslutat (**B-026**), byggs stegvis. AI-lagret som ekosystemet vilar på är byggt (`src/ai/`, se `ai_abstraktion.md`). Harness byggs i Fas 3b: körpolicyn `src/agents/ecosystem.yaml`, skill-registret, dispatchern med resursmandat och agentloopen finns sedan 2026-10-24 (3b-1–3b-6, inklusive körjournalen i `logs/agent_runs/` och fortsättning efter godkännande); skillkatalogen har pod-kolumn (3b-7); röktestet mot riktig modell (3b-8) gick igenom hos båda leverantörerna 2026-10-24. I Fas 3c finns sedan 2026-10-25 teamen compliance och aktuarie, flödesmotorn (`src/agents/flows/`, 3c-2) och parameterändringsflödet `rule_change_parameter` med återanvändbar UI-kod (3c-3). *Rättat 2026-12-01:* flödesmotorn och de fasta flödena avvecklades 2026-11-14 (`40c92ee`) och ersattes av bolagsorkestratören i Fråga bolaget ([bolagsorkestrator_pilot.md](bolagsorkestrator_pilot.md), B-049); sparade flöden läses i uppdragsarkivet. Den tidigare skriptade demomodellen och automatisk webbkoppling har tagits bort enligt B-037; adaptern kräver uttrycklig AI-klient. Delegering mellan team (3c-1) finns sedan 2026-10-27 med första paret compliance → aktuarie (B-039, §6.1). Kvar är körningen mot Lakebase (3c-V) – se byggordningen i §12 och `flaggskeppsflöde.md`.
+> **Status:** Harness använder körpolicyn `src/agents/ecosystem.yaml`, skillregistret,
+> dispatchern och agentloopen. Bolagsorkestratören samordnar uppdrag i Fråga bolaget
+> och delegerar utifrån uppdragets behov. Den fasta flödesmotorn var ett försök som
+> avvecklades 2026-11-14. Tidigare körningar finns i uppdragsarkivet.
+> [Bolagsorkestratörens arbetsväg](bolagsorkestrator_pilot.md).
 > **Vidareutvecklar:** B-006, B-007, B-008, B-009, B-011, B-016, B-017
 
 ---
@@ -310,31 +314,19 @@ Harness startar en barnkörning hos mottagarteamets ledande agent med `parent_ru
 
 **Byggt i 3c-1 (2026-10-27, B-039):** `src/agents/delegation.py` med podden `delegering` i körpolicyn. Första aktiva paret är compliance → aktuarie, utan personuppgifter och utan mandatöverföring. Verktyget visas bara när det betrodda uppdraget anger `delegation_targets`. Barnet kör med egen profil, eget tjänstelager och egen modellroll; förbrukningen bokförs i rotens budgetbok (`delegation.root_limits`). Samma beställning ger samma svar, och ett barn som väntar, behöver människa eller kräver avstämning stoppar föräldern med samma status. Regler och val: [`delegering_beslutsforslag.md`](delegering_beslutsforslag.md) och `harness.md` §10.2.
 
-### 6.2 Orkestrerade flöden (B-016)
+### 6.2 Samordning av tvärgående uppdrag
 
-> **Rättat 2026-12-01:** den fasta flödesmotorn (`src/agents/flows/`, 3c-2) avvecklades 2026-11-14 (`40c92ee`). Tvärgående uppdrag
-> beställs i fritext i Fråga bolaget och körs av bolagsorkestratören ([bolagsorkestrator_pilot.md](bolagsorkestrator_pilot.md), B-049).
-> Människans grindar ligger i bolagsuppdragets beslut och i domänernas egna granskningsoperationer, till
-> exempel `lock_valuation`, `approve_premium_month` och `review_capital_buffer_check` (B-059, tillägg
-> 2026-12-01). Texten nedan beskriver den ursprungliga designen enligt B-016.
+Operatören beskriver målet i Fråga bolaget. Bolagsorkestratören väljer team,
+avgör när ett deluppdrag behövs och följer upp leveranser, domänkvitton och
+återstående beslut. Antalet steg och ordningen beror på uppdraget. En regeländring
+kan exempelvis kräva tolkning från compliance, beräkning från aktuarien och ett
+ändringsärende till utveckling.
 
-Flöden är **deterministisk kod**, inte en LLM som bestämmer ordningen. Ett flöde består av steg: vilket team, vilken indata (mappad från tidigare steg), förväntat utdataschema, och om steget kräver godkännande. Flödets tillstånd **persisteras**, eftersom ett godkännande kan dröja dagar.
-
-Modellen är agent-factorys `Orchestrator`/`WorkflowStep` (steg, villkor, obligatoriska steg) – utökad med persisterat tillstånd, godkännandegrindar och strukturerade svar per steg i stället för fritext.
-
-**Regeländring som exempel på verksamhetsflöde över teamen** (MC §1). Stegen anpassas
-efter vad ändringen faktiskt berör. Tabellen beskriver målbilden; den byggda,
-avgränsade parameterändringen enligt B-035 är inte hela förmågan:
-
-| Steg | Team (roll) | Uppgift | Pod(ar) | Godkännande |
-|------|-------------|---------|---------|-------------|
-| 1 | compliance (`deep`) | Tolka regelverksändringen och gör konsekvensanalys – ny/ändrad tolkning `T-ITP1-…` i `04_regulatoriskt/tolkningar/` | regelverk, dokument | Ja |
-| 2 | compliance (`deep`) | Föreslå ändrade produktregler `PR-ITP1-…` i `01_domän/produktregler/` och ev. villkor | regelverk, dokument | Ja |
-| 3 | utveckling (`standard`) | Ändra kod/konfiguration (t.ex. premiemotorns åldersfönster), tester | dokument | Ja – operatören granskar ändringen innan produktionssättning |
-| 4 | aktuarie (`deep`) | Beståndsinsikt: hur många berörs, effekt på premier och kapital | bestand, berakning | Nej (rapport) |
-| 5 | kommunikation (`standard`) | Utkast till kundinformation, om relevant | kommunikation | Ja – externt utskick (§3.5) |
-
-Det befintliga `02_system/Agentsystem/regelförändringsflöde.md` täcker steg 1, 3 och 5; steg 2 och 4 kompletterar målbilden för verksamhetens regeländringshantering. Dokumentkedjan källa → tolkning → produktregel följer arbetssättet i `projekt/04_produktregelverk/ARBETSSATT.md`.
+Operatören granskar underlag i bolagsuppdraget eller fattar beslut i domänens egna
+operationer, exempelvis `lock_valuation`, `approve_premium_month` eller
+`review_capital_buffer_check`. Beräkningar och behörighetskontroller utförs i
+tjänstelagret. B-035:s fasta flödesmotor och `rule_change_parameter` avvecklades
+i `40c92ee`. [Försöket och dess historik](flaggskeppsflöde.md).
 
 ---
 
@@ -426,7 +418,7 @@ Periodbudget öppnas först med en gemensam verifierad reservationsbok.
 | **3** ✅ | AI-lagret (`src/ai/`) med roller, team-nycklar, verktygsgränssnitt, anropslogg, fejkleverantör | Allt nedan |
 | **1f** | Tjänstelagret (`tjänstelager.md`): operationskontrakt, agentåtkomst inkl. *endast handläggare*, godkännandekö, händelselogg, första läs- och skrivoperationerna | Fas 4 och alla agentverktyg |
 | **3b** | Harness v1 (efter Fas 4): `ecosystem.yaml`, skill-register ovanpå tjänstelagret, behörighetsfilter, agentloop, körjournal (JSONL), första poddarna | Fas 5 – handläggaragenten |
-| **3c** | Delegering mellan team, flödesmotor med persisterat tillstånd (Lakebase-tabeller) och regeländringshantering. B-035:s första avgränsade implementation beskrivs i `flaggskeppsflöde.md`; fortsatt bygge följer verksamhetsbehov enligt MASTER_CONTEXT §1. Flödesmotorn avvecklades 2026-11-14 och ersattes av bolagsorkestratören (§6.2) | Återanvändbar samverkan och spårbara verksamhetsflöden |
+| **3c** | Delegering mellan team, bolagsorkestratörens tvärgående uppdrag och spårbar regeländringshantering (§6.2) | Återanvändbar samverkan och spårbara verksamhetsflöden |
 | Senare | MCP-exponering av poddar, databas-sink för anropsloggen, kostnadsindikatorer | B-017/B-024 fullt ut, BI |
 
 Egen Lakebase-roll för PII-poddar är flyttad från *Senare* till före aktiveringen av första PII-podden (`harness.md` §5.1, `ATT_GORA.md` under 3b-3).
