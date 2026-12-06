@@ -57,6 +57,17 @@ plan §4.4.
   `monthly_actuarial_check` och `valuation_close` i flödesmotorn byggs inte. I övrigt gäller valen
   A8-1–A8-10 oförändrade.
 
+**Tillägg 2026-12-06 (bolagskontot efter den första E_min):** Karl godkände tillägget i chatten (”Ok:a B-059”).
+
+- **Påfyllning.** Bolagskontot fylldes 2026-12-06 på med 10 000 000 kr simulerat ägarkapital
+  (`register_company_capital`, verifikation `25303dba…` i december), efter den granskade E_min per 2026-11-30:
+  3 071 077,66 kr mot 520 000 kr, en brist på 2 551 077,66 kr. Insättningen hänvisar till kontrollen
+  `03f9da88…`.
+- **Avsteget upphör.** B-057 Q6:s provisoriska 520 000 kr är inte längre grunden för bolagskontot. Den nya
+  E_min per 2026-11-30 (`94e34306…`, version 2, granskad i G1) ger bolagskontot 10 520 000 kr och brist 0 kr.
+- **Framåt.** Bolagskontot prövas mot varje månads granskade E_min. Om kohorten född 1961–1962 kräver en ny
+  insättning prövas mot E_min före dess standardstart (A8 §5).
+
 ---
 
 ### B-058 | 2026-11-30 | Testurval inför integration: berörda grupper i stället för hela sviten
