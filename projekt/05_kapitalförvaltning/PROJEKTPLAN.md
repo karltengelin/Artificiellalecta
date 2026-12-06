@@ -31,7 +31,11 @@ analytiker, agentmandat och verifieringsfall.
 [Paket D steg 6](KAPITALPAKET_STEG_6.md) stämde av kapitalportföljen mot
 premie- och pensionskällorna för syntetisk november 2026 i isolerad demo.
 Avkastningsunderlaget går att spela upp och provades genom aktuariens
-befintliga AVK- och stängningsprocess. Lakebase-införandet hör till steg 7.
+befintliga AVK- och stängningsprocess.
+
+[Paket D steg 7](KAPITALPAKET_STEG_7.md) förbereder första manuella
+läsperioden med isolerad schema- och backupövning, rollmatris och driftplan.
+Periodval, läsprov i målmiljön och separata Lakebase-godkännanden återstår.
 
 **Fas 2c, steg 1 och 2 klara 2026-10-24:** [Modellval A–F](DATAMODELL_BESLUTSFORSLAG.md)
 har tillämpats inom operatörens mandat att välja modell och fortsätta efter
