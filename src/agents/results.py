@@ -7,6 +7,8 @@ faktiskt gjorde innan resultatet godtas:
 - Varje angiven källa ska ha lästs i körningen med `read_regulatory_document`. Källans
   version och kontrollsumma tas ur gatewayens svar, inte ur modellens text.
 - Varje angivet utkast ska ha skrivits i körningen med `write_draft`; referensen tas ur kvittot.
+- Orkestratorns svar får stödja sig på bolagets aggregat (`READINGS`) som lästs i körningen.
+  Varje tal i svaret ska då finnas i en läst källa eller i en läsning.
 - Beståndsinsikten bär beräkningen från `estimate_parameter_change_impact` oförändrad.
   Modellen skriver insikten i ord; tal kommer bara från betrodd kod (harness.md §9.2).
 
@@ -16,6 +18,7 @@ Strukturerat underlag är fortfarande ingen beslutstoken: grindarna i flödet (3
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from collections.abc import Iterable
@@ -32,6 +35,26 @@ from services.operations.product_parameters import ParameterKey
 READ_DOCUMENT = "read_regulatory_document"
 WRITE_DRAFT = "write_draft"
 ESTIMATE = "estimate_parameter_change_impact"
+#: Bolagets aggregat som orkestratorn läser själv (B-062 G13b). Läsningen blir underlag i svaret.
+READINGS = {
+    "get_company_metrics": "Bolagets mått",
+    "get_portfolio_snapshot": "Beståndet",
+    "get_premium_flows": "Premieflöden",
+    "get_capital_buffer_check": "Kapitalbuffertens kontroll",
+    "get_case_overview": "Ärendeläget",
+    "get_receivables_overview": "Premiefordringarna",
+    "get_pension_overview": "Uttagsflödet",
+    # Aktuariens läsningar när centralen ställer en öppen fråga (B-062 G13c)
+    "list_valuation_runs": "Värderingskörningarna",
+    "get_valuation_run": "Värderingskörningen",
+    "get_valuation_close": "Kvartalsbokslutets underlag",
+    "list_valuation_bases": "Antagandebiblioteket",
+    "get_valuation_basis": "Värderingsgrunden",
+}
+#: Rapporter, presentationer och flödesbilder (B-062 G14); talen i dem kontrolleras som i svaret
+DOCUMENTS = {"create_documentation", "create_presentation", "create_flow_diagram"}
+#: Centralens öppna fråga till aktuarien; orkestratorns tal ska finnas i aktuariens svar
+QUESTION = "answer_actuarial_question"
 
 
 class _Strict(BaseModel):
@@ -152,6 +175,9 @@ def verify(
     analyses = {}
     assignments = {}
     capital_drafts = set()
+    readings: list[dict] = []
+    documents: list[dict] = []
+    outputs: list[dict] = []  # allt som lästes eller räknades, för teamens dokument
     for outcome in dispatches:
         for call in outcome.calls:
             if call.status != CallStatus.DONE:
@@ -168,6 +194,12 @@ def verify(
                 if "id" in delivery and "content" in delivery:
                     analyses[delivery["id"]] = delivery
             read_case |= operation == "get_case"
+            if operation in DOCUMENTS:
+                documents.append(output)
+            elif operation != WRITE_DRAFT:
+                outputs.append(output)
+            if operation in READINGS and isinstance(result, (CoordinationAnswer, ActuarialAnswer)):
+                readings.append({"operation": operation, "title": READINGS[operation], "output": output})
             if operation == READ_DOCUMENT:
                 doc = output["document"]
                 sources[doc["handle"]] = {
@@ -199,26 +231,47 @@ def verify(
     if isinstance(result, CoordinationAnswer):
         refs = result.assignment_refs
         problems += [f"deluppdraget {ref} har inte lästs i körningen" for ref in refs if ref not in assignments]
-        if result.status == "answered" and not (handles or any(
+        if result.status == "answered" and not (handles or readings or any(
                 assignments.get(ref, {}).get("status") == "completed" for ref in refs)):
-            problems.append("svaret kräver en läst bolagskälla eller ett läst specialistresultat")
+            problems.append("svaret kräver en läst bolagskälla, en läsning av bolagets aggregat "
+                            "eller ett läst specialistresultat")
         # Premiebelopp visas ur det sparade aggregatet. Kvalitativa slutsatser och
         # tal från lästa dokument får stå i svaret.
         source_snippets = [snippet for h in handles for snippet in source_text.get(h, ())]
+        # Tal i ett svar som bygger på aktuariens svar ska stå i det svaret (B-062 G13c)
+        source_snippets += [text for ref in refs if assignments.get(ref, {}).get("capability") == QUESTION
+                            for text in _answer_texts(assignments[ref])]
+        values, dates = _values_and_dates([r["output"] for r in readings])
+
+        def supported(number: str) -> bool:
+            return any(re.search(rf"(?<!\d){re.escape(number)}(?!\d)", snippet) for snippet in source_snippets)
+
         if any(assignments.get(ref, {}).get("capability") in {"estimate_premium_effect", "analyze_capital_report"}
                for ref in refs):
             problems += [f"beskriv analysen i ord och hänvisa till den sparade beräkningen i stället för talet {n}"
                          for n in _unsupported([result.summary], set(), set())]
-        elif result.status == "answered" and not refs:
-            doc_numbers = {n for n in _unsupported([result.summary], set(), set())
-                           if not any(re.search(rf"(?<!\d){re.escape(n)}(?!\d)", snippet)
-                                      for snippet in source_snippets)}
-            problems += [f"talet {n} saknar stöd i det lästa källutdraget" for n in sorted(doc_numbers)]
+        elif result.status == "answered" and (not refs or all(
+                assignments.get(ref, {}).get("capability") == QUESTION for ref in refs)):
+            doc_numbers = {n for n in _unsupported([result.summary], values, dates) if not supported(n)}
+            places = ["det lästa källutdraget", *(["bolagets aggregat"] if readings else []),
+                      *(["aktuariens svar"] if refs else [])]
+            where = "i " + (" eller i ".join(places) if len(places) < 3 else
+                            f"{places[0]}, i {places[1]} eller i {places[2]}")
+            problems += [f"talet {n} saknar stöd {where}" for n in sorted(doc_numbers)]
+        for document in documents:
+            problems += [f"talet {n} i {document['name']} saknar stöd i det som lästes i körningen"
+                         for n in _unsupported(document["figures"], values, dates) if not supported(n)]
+        evidence["documents"] = [{k: v for k, v in d.items() if k != "figures"} for d in documents]
         evidence["assignments"] = [assignments[ref] for ref in refs if ref in assignments]
+        evidence["readings"] = [{"operation": r["operation"], "title": r["title"], "sha256": _sha(r["output"])}
+                                for r in readings]
     if isinstance(result, ActuarialAnswer):
         problems += [f"analysen {ref} har inte lästs eller skapats i körningen"
                      for ref in result.analysis_refs if ref not in analyses]
         cited = [analyses[ref]["content"] for ref in result.analysis_refs if ref in analyses]
+        cited += [r["output"] for r in readings]
+        evidence["readings"] = [{"operation": r["operation"], "title": r["title"], "sha256": _sha(r["output"])}
+                                for r in readings]
         if cited:
             values, dates = _values_and_dates(cited)
             values |= {Decimal(n) for n in (0, 1, 2, 10, 95, 100)}
@@ -229,6 +282,12 @@ def verify(
                          for n in _unsupported([result.summary], {Decimal(0), Decimal(1)}, set())]
         evidence["analyses"] = [{k: v for k, v in analyses[ref].items() if k != "content"}
                                 for ref in result.analysis_refs if ref in analyses]
+    if documents and not isinstance(result, CoordinationAnswer):
+        # Teamens rapporter och bilder: talen ska finnas i det som lästes eller räknades i körningen (G14)
+        values, dates = _values_and_dates(outputs)
+        problems += [f"talet {n} i {document['name']} saknar stöd i det som lästes i körningen"
+                     for document in documents for n in _unsupported(document["figures"], values, dates)]
+        evidence["documents"] = [{k: v for k, v in d.items() if k != "figures"} for d in documents]
     if isinstance(result, PortfolioImpactResult):
         if estimate is None:
             problems.append("ingen beräkning med estimate_parameter_change_impact i körningen")
@@ -250,6 +309,17 @@ _NUMBER = re.compile(rf"(?<![\w§.,-])\d{{1,3}}(?:{_SPACES}\d{{3}})+(?:[.,]\d+)?
                      r"|(?<![\w§.,-])\d+(?:[.,]\d+)?(?![\w-])")
 
 
+
+
+def _answer_texts(view: dict) -> list[str]:
+    """Texten i ett läst specialistsvar som orkestratorn får återge."""
+    answer = view.get("result") or {}
+    return [answer.get("summary") or "", *answer.get("limitations", ()), *answer.get("questions", ())]
+
+
+def _sha(value: Any) -> str:
+    """Kontrollsumma för en läsning, så att svaret går att knyta till exakt det som lästes."""
+    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False, default=str).encode()).hexdigest()
 
 
 def _values_and_dates(outputs: Iterable[dict[str, Any]]) -> tuple[set[Decimal], set[date]]:

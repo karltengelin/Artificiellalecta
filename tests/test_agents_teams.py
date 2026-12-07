@@ -39,6 +39,7 @@ from agents import (
 )
 from agents.ecosystem import DEFAULT_ECOSYSTEM_PATH, Limits
 from agents.gateways import DraftGateway, GatewayError, RegulatoryGateway
+from agents.gateways.documents import DocumentGateway
 from ai import AIClient, AIConfig, ToolCall
 from ai.providers.fake import FakeProvider, text_result, tool_call_result
 from ai.tracing import MemoryTraceSink
@@ -82,7 +83,8 @@ def service():
 
 @pytest.fixture
 def gateways(tmp_path):
-    return Gateways(regulatory=RegulatoryGateway(), drafts=DraftGateway(tmp_path / "utkast"))
+    return Gateways(regulatory=RegulatoryGateway(), drafts=DraftGateway(tmp_path / "utkast"),
+                    documents=DocumentGateway(tmp_path / "dokument"))
 
 
 def ai_client(fake) -> AIClient:
@@ -107,6 +109,10 @@ def request(team: str, **overrides) -> RunRequest:
     return RunRequest(**{"task_id": "task-1", "target_team": team, "goal": "Test", **overrides})
 
 
+#: De gemensamma rapport-, presentations- och bildverktygen (B-062 G14)
+DOCUMENT_TOOLS = {"create_documentation", "create_presentation", "create_flow_diagram"}
+
+
 def journal(team: str, agent: str) -> MemoryJournal:
     return MemoryJournal(run_id="run-1", team=team, agent=agent)
 
@@ -125,7 +131,7 @@ class TestKorpolicyn:
             for agent in ("compliance_agent", "actuary_agent")
         }
         common_tools = {"list_regulatory_documents", "read_regulatory_document", "get_product_parameters",
-                        "write_draft", "calculate_premium_preview"}
+                        "write_draft", "calculate_premium_preview", *DOCUMENT_TOOLS}
         assert visible == {"compliance_agent": common_tools, "actuary_agent": common_tools | {
             "get_company_metrics", "get_portfolio_snapshot", "get_premium_flows", "list_valuation_bases",
             "get_valuation_basis", "list_valuation_runs", "get_valuation_run",
@@ -354,8 +360,26 @@ class TestTolkning:
         assert fake.requests[0].output_schema is not None
         assert {t.name for t in fake.requests[0].tools} == {
             "list_regulatory_documents", "read_regulatory_document", "get_product_parameters", "write_draft",
-            "calculate_premium_preview"}
+            "calculate_premium_preview", *DOCUMENT_TOOLS}
         assert "InterpretationProposal" in fake.requests[0].messages[0].text
+
+    @pytest.mark.parametrize("year, ok", [("67", True), ("71", False)])
+    def test_teamets_rapport_far_bara_tal_ur_korningen(self, eco, skills, service, gateways, year, ok):
+        """Teamens rapporter talkontrolleras som orkestratorns (B-062 G14)."""
+        report = tool_call_result("create_documentation", action(
+            {"name": "tolkning", "title": "Tolkningen", "content": f"## Läget\n\nPremieåldern höjs till {year} år.\n"},
+            "Rapport till operatören"), call_id="call_4")
+        answer = text_result(interpretation())
+        fake = FakeProvider([*COMPLIANCE_SCRIPT, report, answer, answer])
+        outcome = run_assignment(ai_client(fake), eco, skills, service, request_for_interpretation(SOURCE),
+                                 gateways=gateways, run_id="run-1", journal=journal("compliance", "compliance_agent"))
+        if ok:
+            assert outcome.result.status == RunStatus.COMPLETED, outcome.result.uncertainties
+            (document,) = outcome.result.output["evidence"]["documents"]
+            assert document["reference"] == "dokument:compliance/run-1/tolkning" and "figures" not in document
+        else:
+            assert outcome.result.status == RunStatus.NEEDS_HUMAN
+            assert any("talet 71 i tolkning saknar stöd" in u for u in outcome.result.uncertainties)
 
     @pytest.mark.parametrize("overrides, problem", [
         ({"source_handles": ["PR-ITP1-013"]}, "källan PR-ITP1-013 är inte läst"),

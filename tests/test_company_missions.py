@@ -12,6 +12,7 @@ import pytest
 from argon2 import PasswordHasher
 from fastapi.testclient import TestClient
 
+from agents import compile_profile
 from agents.company_capabilities import (
     ACTIVATE,
     APPROVE_INTERPRETATION,
@@ -23,6 +24,8 @@ from agents.company_team_catalog import team_catalog
 from agents.company_tools import SKILL, TEAM, CoordinationInput
 from agents.deliveries import DeliveryStore, sha256
 from agents.gateways import GatewayError, RegulatoryGateway
+from agents.gateways.documents import DocumentGateway
+from agents.loop import MAX_RESULT_CORRECTIONS
 from ai import AIClient, AIConfig
 from ai.providers.fake import FakeProvider, text_result
 from ai.tracing import MemoryTraceSink
@@ -442,6 +445,137 @@ def test_direktsvar_precisering_och_tillgang(demo):
     assert len(demo.state["briefs"]) == 2 and demo.state["briefs"][0]["goal"].startswith("Vad anger")
     demo.process(answer("needs_information", summary="Vilken del av garantin avses?"))
     assert demo.state["status"] == "needs_information"
+
+
+def test_orkestratorn_laser_bolagets_aggregat_och_talen_kontrolleras(demo):
+    """B-062 G13b: aggregat utan personuppgifter läses direkt; varje tal i svaret ska finnas i läsningen."""
+    profile = compile_profile(demo.pilot.eco, demo.pilot.skills, demo.pilot.reading_service,
+                              agent_id="company_orchestrator")
+    reads = {d.skill for d in profile.visible() if d.kind.value == "read" and d.pod in {"bestand", "aktuariell"}}
+    assert reads == {"get_company_metrics", "get_portfolio_snapshot", "get_premium_flows", "get_capital_buffer_check"}
+    assert not any(d.pii for d in profile.visible())
+    metrics = demo.pilot.reading_service.execute(
+        "get_company_metrics", OperationContext(actor=Actor.agent("company_orchestrator")), {"month": "2026-10-01"},
+    ).output.model_dump(mode="json")
+    assert metrics["insured_count"] and metrics["paid_sek"], "demodatan har bestånd och premier i oktober"
+    count, paid = metrics["insured_count"], int(float(metrics["paid_sek"]))
+    reading = call("get_company_metrics", {"month": "2026-10-01"}, 1)
+
+    demo.start("Hur många försäkrade har bolaget och vad betalades in i oktober?")
+    demo.process(reading, answer("answered", summary=f"I oktober 2026 var {count} försäkrade registrerade och "
+                                                     f"{paid:,} kr betalades in.".replace(",", " ")))
+    assert demo.state["status"] == "answered", demo.state.get("stop")
+    evidence = demo.state["messages"][-1]["answer"]["output"]["evidence"]
+    assert [r["operation"] for r in evidence["readings"]] == ["get_company_metrics"] and not evidence["sources"]
+    assert len(evidence["readings"][0]["sha256"]) == 64
+    assert "Läst ur bolaget: Bolagets mått" in demo.web.get(demo.url).text
+    assert "Bolagets mått · läst ur bolagets data" in demo.web.get(f"/samtal/{demo.ident}").text
+
+    demo.start("Vad betalades in i oktober?")
+    wrong = answer("answered", summary=f"I oktober betalades {paid + 1000} kr in.")
+    demo.process(reading, *[wrong] * (MAX_RESULT_CORRECTIONS + 1))
+    stopped = demo.state["messages"][-1]["answer"]
+    assert demo.state["status"] == "needs_human" and stopped["status"] == "needs_human" and not stopped["output"]
+    assert any("saknar stöd i det lästa källutdraget eller i bolagets aggregat" in note
+               for note in stopped["uncertainties"]), stopped
+
+
+def actuarial_answer(summary, status="answered"):
+    return text_result(json.dumps({"status": status, "summary": summary, "questions": [], "limitations": [],
+                                   "analysis_refs": []}, ensure_ascii=False))
+
+
+def ask_actuary(demo, goal, summary):
+    demo.start(goal)
+    demo.process(tool("order", target_team="aktuarie", key="fraga", goal=goal), answer())
+    demo.process(call("get_company_metrics", {"month": "2026-10-01"}, 1), actuarial_answer(summary))
+    item = demo.state["assignments"]["fraga"]
+    assert item["status"] == "completed", item["result"]
+    return item
+
+
+def test_oppen_fraga_till_aktuarien_och_talen_foljer_svaret(demo):
+    """B-062 G13c: centralen beställer en öppen fråga; aktuarien svarar ur sina läsverktyg."""
+    count = demo.pilot.reading_service.execute(
+        "get_company_metrics", OperationContext(actor=Actor.agent("actuary_agent")), {"month": "2026-10-01"},
+    ).output.insured_count
+    goal = "Hur stort var beståndet i oktober 2026 och vad betyder det för värderingen?"
+    summary = (f"I oktober 2026 var {count} försäkrade registrerade. Värderingen bygger på det låsta beståndet "
+               "och påverkas inte av en enskild månad.")
+    item = ask_actuary(demo, goal, summary)
+    assert (item["capability"], item["schema"], item["inputs"]) == (
+        "answer_actuarial_question", "ActuarialAnswer", {"goal": goal})
+    assert [r["operation"] for r in item["result"]["output"]["evidence"]["readings"]] == ["get_company_metrics"]
+
+    demo.process(tool("status"), answer("answered", assignments=[item["id"]],
+                                        summary=f"Aktuarien bekräftar {count} försäkrade i oktober 2026."))
+    assert demo.state["status"] == "answered", demo.state["messages"][-1]["answer"]
+    page = demo.web.get(f"/samtal/{demo.ident}").text
+    assert "Aktuarie: Aktuariell fråga" in page and "Underlag: Bolagets mått" in page
+
+    item = ask_actuary(demo, goal, summary)
+    wrong = answer("answered", assignments=[item["id"]], summary=f"Aktuarien räknar med {count + 3} försäkrade.")
+    demo.process(tool("status"), *[wrong] * (MAX_RESULT_CORRECTIONS + 1))
+    stopped = demo.state["messages"][-1]["answer"]
+    assert stopped["status"] == "needs_human"
+    assert any("aktuariens svar" in note for note in stopped["uncertainties"]), stopped["uncertainties"]
+
+
+def test_oppen_fraga_kraver_mal_utan_kalla(demo):
+    demo.start()
+    with demo.pilot.store.edit(demo.ident, OPERATOR) as state:
+        state["claim"] = "test-fraga"
+    coord = Coordination(demo.pilot.store, demo.pilot.gateways, demo.ident, OPERATOR, "test-fraga",
+                         teams=demo.pilot.teams)
+    for bad in ({}, {"goal": "Vad gäller?", "source": SOURCE}):
+        with pytest.raises(GatewayError, match="Ange frågan till aktuarien"):
+            coord.invoke(TEAM, "test-fraga", CoordinationInput(action="order", target_team="aktuarie", key="f", **bad))
+    assert not demo.state["assignments"]
+    assert "öppen aktuariell fråga" in demo.pilot.teams["aktuarie"]["company_intake"]
+
+
+def test_rapport_och_flodesbild_i_samtalet_med_kontrollerade_tal(demo, tmp_path):
+    """B-062 G14: orkestratorn skapar en flödesbild och en rapport; talen kontrolleras som i svaret."""
+    demo.pilot.gateways = replace(demo.pilot.gateways, documents=DocumentGateway(tmp_path / "documents"))
+    count = demo.pilot.reading_service.execute(
+        "get_company_metrics", OperationContext(actor=Actor.agent("company_orchestrator")), {"month": "2026-10-01"},
+    ).output.insured_count
+    flow = {"name": "flode", "title": "Från lön till kapital",
+            "nodes": [{"id": "lon", "label": "Lön"}, {"id": "premie", "label": "Premie"},
+                      {"id": "kapital", "label": "Kapital"}],
+            "edges": [{"source": "lon", "target": "premie"}, {"source": "premie", "target": "kapital"}]}
+
+    def report(number):
+        return call("create_documentation", {"name": "lage", "title": "Bolagets läge", "content": (
+            f"## Beståndet\n\nI oktober 2026 var {number} försäkrade registrerade.\n\n![Flödet](chart:flode)\n")},
+            3, "Rapport till operatören")
+
+    demo.start("Gör en kort rapport om beståndet med en bild av flödet.")
+    demo.process(call("get_company_metrics", {"month": "2026-10-01"}, 1), call("create_flow_diagram", flow, 2, "Flödesbild"),
+                 report(count), answer("answered", summary="Rapporten och flödesbilden finns i samtalet."))
+    assert demo.state["status"] == "answered", demo.state["messages"][-1]["answer"]
+    documents = demo.state["messages"][-1]["answer"]["output"]["evidence"]["documents"]
+    assert [(d["kind"], d["name"]) for d in documents] == [("diagram", "flode"), ("report", "lage")]
+    assert all("figures" not in d for d in documents)
+    run = documents[0]["run_id"]
+    page = demo.web.get(f"/samtal/{demo.ident}").text
+    assert f'src="/samtal/{demo.ident}/dokument/{run}/flode"' in page and "Rapport · PDF" in page
+    svg = demo.web.get(f"/samtal/{demo.ident}/dokument/{run}/flode")
+    assert svg.status_code == 200 and svg.headers["content-type"].startswith("image/svg+xml")
+    pdf = demo.web.get(f"/samtal/{demo.ident}/dokument/{run}/lage")
+    assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF") and "attachment" in pdf.headers[
+        "content-disposition"]
+    assert demo.web.get(f"/samtal/{demo.ident}/dokument/{run}/okand").status_code == 404
+    guest = TestClient(demo.app, base_url="https://testserver", follow_redirects=False)
+    assert guest.get(f"/samtal/{demo.ident}/dokument/{run}/lage").status_code == 401
+
+    demo.start("Gör samma rapport igen.")
+    wrong = answer("answered", summary="Rapporten finns i samtalet.")
+    demo.process(call("get_company_metrics", {"month": "2026-10-01"}, 1), call("create_flow_diagram", flow, 2, "Flödesbild"),
+                 report(count + 7), *[wrong] * (MAX_RESULT_CORRECTIONS + 1))
+    stopped = demo.state["messages"][-1]["answer"]
+    assert stopped["status"] == "needs_human"
+    assert any(f"talet {count + 7} i lage saknar stöd" in note for note in stopped["uncertainties"])
 
 
 def test_kalla_andras_eller_saknas_avslag_och_overtagande(demo):

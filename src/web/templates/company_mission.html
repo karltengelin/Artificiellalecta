@@ -91,6 +91,9 @@
         {% for source in message.answer.output.evidence.sources %}
           <p class="small">{{ source.handle }} · {{ source.title }} · {{ source.sha256 }}</p>
         {% endfor %}
+        {% for reading in message.answer.output.evidence.readings or [] %}
+          <p class="small">Läst ur bolaget: {{ reading.title }} · {{ reading.sha256 }}</p>
+        {% endfor %}
         {% for ref in message.answer.output.result.assignment_refs %}<a href="#uppdrag-{{ ref }}">Deluppdrag {{ ref[:8] }}</a> {% endfor %}
       {% endif %}
       <p class="small">Beställning v{{ message.brief }} · <a href="{{ base }}/{{ mission.id }}/spar/{{ message.run }}">Körspår</a></p>
@@ -104,7 +107,7 @@
   <h2>Deluppdrag</h2>
   {% for item in state.assignments.values() %}
     <article class="request" id="uppdrag-{{ item.id }}">
-      <h3>{{ teams[item.team] }} · {{ {'interpret_rule': "Regeltolkning", 'estimate_premium_effect': "Premieeffekt", 'analyze_capital_report': "Rapport och portfölj"}[item.capability] }}</h3>
+      <h3>{{ teams[item.team] }} · {{ {'interpret_rule': "Regeltolkning", 'estimate_premium_effect': "Premieeffekt", 'analyze_capital_report': "Rapport och portfölj", 'answer_actuarial_question': "Aktuariell fråga"}[item.capability] }}</h3>
       <p>{{ statuses.get(item.status, item.status) }} · Beställning v{{ item.brief }}{% if item.inputs.goal %} · {{ item.inputs.goal }}{% endif %}</p>
       {% if item.run %}<a href="{{ base }}/{{ mission.id }}/spar/{{ item.run }}">Körspår</a>{% endif %}
       {% set report = capital.get(item.id) %}

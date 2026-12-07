@@ -18,6 +18,7 @@ from agents.company_capabilities import (
     DEVELOP,
     IMPACT,
     INTERPRET,
+    QUESTION,
     activation_evidence,
     check_drafts,
     current_items,
@@ -56,6 +57,15 @@ MAX_RUNS = 18
 # Ordningen följer sparade anspråk och resultat. Varje klick kör högst ett segment.
 ACTIONS = {"queued", "waiting_external", "reconciliation_required"}
 SOURCE_SKILLS = ("list_regulatory_documents", "read_regulatory_document")
+#: Bolagets aggregat utan personuppgifter som orkestratorn läser själv (B-062 G13b)
+READING_SKILLS = ("get_company_metrics", "get_portfolio_snapshot", "get_premium_flows", "get_capital_buffer_check",
+                  "get_case_overview", "get_receivables_overview", "get_pension_overview")
+#: Rapporter, presentationer och flödesbilder (B-062 G14)
+DOCUMENT_SKILLS = ("create_documentation", "create_presentation", "create_flow_diagram")
+#: Aktuariens läsverktyg för en öppen fråga från centralen (B-062 G13c). Arbetsbänken hör till aktuariedialogen.
+ACTUARY_READS = ("get_company_metrics", "get_portfolio_snapshot", "get_premium_flows", "list_valuation_runs",
+                 "get_valuation_run", "get_valuation_close", "get_capital_buffer_check", "list_valuation_bases",
+                 "get_valuation_basis")
 
 
 def policy_ref(ecosystem, ai):
@@ -92,8 +102,11 @@ class CompanyMissions:
         self.team_services = {team: ServiceLayer(session_factory=factory, validation_session_factory=factory,
                              registry=trusted.registry, register=trusted.register, rules=trusted.rules,
                              agent_role=f"agent_{team}") for team in ("aktuarie", "compliance")}
-        # Ingen anslutning till specialistdata i orkestratörens profil.
+        # Kapitalberedningen har ingen anslutning till specialistdata. Orkestratorn läser bolagets aggregat
+        # (READING_SKILLS) utan agentroll; verktyg med personuppgifter visas därför aldrig för den.
         self.profile_service = ServiceLayer(registry=trusted.registry, register=trusted.register, rules=trusted.rules)
+        self.reading_service = ServiceLayer(session_factory=factory, validation_session_factory=factory,
+                                            registry=trusted.registry, register=trusted.register, rules=trusted.rules)
         self.capital = CompanyCapital(capital_path, self.profile_service, lambda: self.ai) if capital_path else None
 
     def start(self, ident, actor, goal):
@@ -283,10 +296,10 @@ class CompanyMissions:
                 task_id=ident, target_team=TEAM, limits=limits, **links,
                 goal=state["briefs"][-1]["goal"],
                 background=("Ursprunglig beställning: " + state["briefs"][0]["goal"] if len(state["briefs"]) > 1 else ""),
-                result_schema="CoordinationAnswer", only_skills=(*SOURCE_SKILLS, SKILL),
+                result_schema="CoordinationAnswer", only_skills=(*SOURCE_SKILLS, *READING_SKILLS, *DOCUMENT_SKILLS, SKILL),
                 constraints=("Använd status för aktuellt sparat läge. Lägg aldrig fram ett verksamhetsresultat utan underlag.",),
             )
-            service = self.profile_service
+            service = self.reading_service
             gateways = replace(gateways, coordination=Coordination(
                 self.store, gateways, ident, actor, claim, teams=self.teams,
                 capital=self.capital,
@@ -308,6 +321,18 @@ class CompanyMissions:
                     "tolkning är möjlig utan regeländring, och unsupported när verksamhetsstöd saknas.",
                     "only_skills": (*SOURCE_SKILLS, "get_product_parameters", "write_draft"),
                 })
+            elif item["capability"] == QUESTION:
+                request = RunRequest(
+                    task_id=item["id"], target_team="aktuarie", limits=limits, **links, goal=inputs["goal"],
+                    result_schema="ActuarialAnswer", only_skills=(*SOURCE_SKILLS, *ACTUARY_READS),
+                    constraints=(
+                        "Frågan kommer från bolagsorkestratorn för operatörens räkning. Svara ur de läsverktyg du har.",
+                        "Skriv tal exakt som verktygen returnerar dem och ange period eller datum.",
+                        "Grunder och värderingar fastställs av människa. Inga personuppgifter.",
+                        "Ställ frågor i questions och välj needs_information när frågan behöver preciseras.",
+                    ),
+                    expected_output="Slutsats, underlag och osäkerhet i några meningar.",
+                )
             else:
                 basis = interpretation_for(state, inputs["basis"])
                 if basis["result_hash"] != inputs["hash"]:

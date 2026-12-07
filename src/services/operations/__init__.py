@@ -8,6 +8,7 @@ from services.operations import (  # noqa: F401
     capital_buffer,
     capital_ledger,
     cases,
+    company_overview,
     corrections,
     death_reports,
     employers,

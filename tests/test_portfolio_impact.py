@@ -289,7 +289,9 @@ class TestAtkomst:
         eco = Ecosystem.load()
         assert OPERATION not in eco.unmapped_operations(default_registry)
         assert eco.pod_of(OPERATION) == "bestand" and eco.entry(OPERATION).parameter_mandate
-        assert eco.pods["bestand"].mountable_by == ("aktuarie",)
+        # Orkestratorn monterar podden för aggregaten (B-062 G13b) men är nekad beräkningen.
+        assert eco.pods["bestand"].mountable_by == ("aktuarie", "operator_central")
+        assert OPERATION in eco.teams["operator_central"].deny_skills
 
     def test_handlaggaren_far_samma_svar(self, demo):
         service, _ = demo

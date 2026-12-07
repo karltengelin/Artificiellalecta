@@ -14,6 +14,8 @@ from utils.checksums import canonical_hash
 CAPITAL_REPORT = "analyze_capital_report"
 INTERPRET = "interpret_rule"
 IMPACT = "estimate_premium_effect"
+#: Öppen fråga till aktuarien, besvarad ur teamets läsverktyg (projekt 12 steg 3, B-062 G13c)
+QUESTION = "answer_actuarial_question"
 DEVELOP = "prepare_development"
 ACTIVATE = "prepare_parameter_activation"
 APPROVE_INTERPRETATION = "approve_interpretation"

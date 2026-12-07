@@ -60,10 +60,40 @@ demo kör `python scripts/testing/run_tests.py --suite orchestration --run`.
   den autentiserade operatören. Miljö, dataset, kontrakt, policy, rotbudget,
   preciseringar, anspråk, resultat och beslut binds i betrodd kod.
 - Samordningsprofilen tillhör centralen tekniskt. Den har källverktyg och ett
-  uppdragsbundet samordningsverktyg. Compliance och aktuarien kör sina
+  uppdragsbundet samordningsverktyg. Den läser också bolagets aggregat utan
+  personuppgifter (projekt 12 steg 3, B-062 G13b): `get_company_metrics`,
+  `get_portfolio_snapshot`, `get_premium_flows` och `get_capital_buffer_check`
+  ur poddarna `bestand` och `aktuariell`, samt `get_case_overview`,
+  `get_receivables_overview` och `get_pension_overview` ur centralens podd
+  `bolagslage`, via tjänstelagret utan agentroll. De tre sista är nya
+  aggregat med småcellsskydd; handläggarnas detaljläsningar är oförändrat
+  `HUMAN_ONLY`.
+  Beräkningen och värderingskörningarna i samma poddar är nekade för centralen.
+  Harness sparar varje läsning med kontrollsumma som underlag i svaret, och
+  varje tal i ett direktsvar ska finnas i en läst källa eller läsning. Compliance och aktuarien kör sina
   ordinarie ledarprofiler med avgränsat verktygsurval. Utveckling får en
   U4-beställning via `ChangeRequests`. Parametermandat binds till nyckel,
   värde, giltighetsdag och tio års horisont efter operatörens tolkningsbeslut.
+- Aktuarien tar också emot en öppen fråga (projekt 12 steg 3, B-062 G13c):
+  en beställning med `goal` och nyckel men utan `basis` blir förmågan
+  `answer_actuarial_question` med resultatschemat `ActuarialAnswer`. Aktuarien
+  svarar med sina läsverktyg för bestånd, värderingar, antaganden och
+  kapitalbuffert samt källverktygen; beräkningen, arbetsbänken och
+  skrivverktygen ingår inte. Aktuariedialogens arbetsbänk hör till
+  aktuariens egen yta. Tal i aktuariens svar ska finnas i lästa läsningar, och
+  orkestratorns tal i ett svar som bygger på frågan ska stå i aktuariens svar.
+- Budgettaket sågs över för G13c 2026-12-07. Aktuariens svar körs som ett eget
+  segment med teamets tak (1,00 USD och 16 verktygsanrop) inom uppdragets
+  rotbudget (5,00 USD). Orkestratorns segmenttak (0,50 USD och 12
+  verktygsanrop) belastas därför inte av analysen och är oförändrat tills ett
+  modellprov visar att läsningar och beställning inte ryms.
+- Orkestratorn skapar rapporter, presentationer och flödesbilder (projekt 12
+  steg 3, B-062 G14) med `create_documentation`, `create_presentation` och
+  `create_flow_diagram` i den gemensamma podden `dokument`; `write_draft` är
+  nekad för centralen. Samtalet visar flödesbilden direkt och länkar rapporter
+  och presentationer som PDF (`/samtal/<id>/dokument/<körning>/<namn>`). Bara
+  dokument som harness godtog i ett svar går att öppna, och källans
+  kontrollsumma prövas varje gång.
 - Kapital tar emot en avgränsad fråga om Atlas Copco B:s rapport för tredje
   kvartalet 2026. Beställningen låser källversion, kunskapstid och kursdag.
   Kapitalytan äger analys och beslut. Centralen visar beräkning, väntan och

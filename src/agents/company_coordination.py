@@ -8,6 +8,7 @@ from agents.company_capabilities import (
     DEVELOP,
     IMPACT,
     INTERPRET,
+    QUESTION,
     accepted_interpretation,
     check_drafts,
     checked_effect,
@@ -93,6 +94,13 @@ class Coordination:
                 raise InvalidInputError("I piloten får Compliance bara utreda fiktiva bevakningskällor")
             inputs = {"source": data.source, "source_hash": source.sha256, "goal": data.goal}
             name, schema = INTERPRET, "CompanyInterpretation"
+        elif team == "aktuarie" and data.basis is None:
+            # Öppen fråga (B-062 G13c): aktuarien svarar ur bestånd, värderingar, antaganden och kapitalbuffert.
+            if data.source or not data.goal:
+                raise InvalidInputError("Ange frågan till aktuarien som goal, utan källa eller underlag")
+            _check_content(data.goal)
+            inputs = {"goal": data.goal}
+            name, schema = QUESTION, "ActuarialAnswer"
         elif team == "aktuarie":
             if data.source:
                 raise InvalidInputError("Aktuarien behöver en granskad tolkning som underlag för premieanalysen")
