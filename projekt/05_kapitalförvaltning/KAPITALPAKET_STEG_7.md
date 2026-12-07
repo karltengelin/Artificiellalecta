@@ -1,9 +1,10 @@
 # Paket D steg 7 – införande och första manuella läsperiod
 
 **Status 2026-12-07.** De tre portföljtabellerna är införda tomma i
-Lakebase. Det tekniska läsprovet med driftrollen är godkänt. För första
-läsperioden återstår periodval, godkända periodunderlag och granskning av
-paus- och återställningsrutinen. Morgonbevakningens schema är avstängt.
+Lakebase och det tekniska läsprovet med driftrollen är godkänt. Första
+manuella läsperioden planeras för december 2026 efter ordinarie stängning.
+Periodunderlaget och paus- och återställningsrutinen ska granskas före
+start. Morgonbevakningens schema är avstängt.
 [Designstoppet, §6–8](KAPITALPAKET_DESIGNSTOPP.md).
 
 ## Vad som kan tas i bruk
@@ -204,19 +205,35 @@ berörda provet öppet med ansvarig och nästa kontrollpunkt.
   länkas till föregående version. En redan antagen AVK kräver aktuariell
   omprövning före rättelse av kundjournalen.
 
+## Första manuella läsperioden – december 2026
+
+Planeringsunderlaget gäller en manuell läsperiod med likviddag till och
+med **2026-12-31**. Körningen kan ske **tidigast 2027-01-01**, efter
+ordinarie stängning och kontroll att samtliga relevanta källor täcker
+stoppunkten. Operatören ska före start godkänna den namngivna portföljen,
+den frysta källversionen och vem som signerar varje avstämning.
+Den befintliga driftrollen läser statusvyn. Periodens sifferunderlag
+lämnas som ett avgränsat, låst aggregat från respektive sakägare.
+
+| Underlag | Status 2026-12-07 | Kontroll före periodgodkännande |
+| --- | --- | --- |
+| Försäkringsjournalens ingående referens | Novemberstängningen i Lakebase är verifierad. Utgående kundkapital **74 132 633,70 kr**, verifikation `93f00e71-e8eb-5a84-ad80-4cbfaacd4271`, kontrollsumma `2d79ad0da2746768eb858c0e12b10cfff57035e91b649d0f31ae9320960b0cf4`. | Försäkring och ekonomi bekräftar gällande journalversion. Ekonomi lämnar portföljens egna öppningsunderlag med en godkänd finansieringskvittens och avstämning mot depån. Kundkapitalet används som journalreferens. |
+| Premie, pension och skatt | Till och med 7 december fanns inga registrerade decemberinbetalningar, premieallokeringar eller pensionskvitton i den skrivskyddade kontrollen. | Försäkring och ekonomi stämmer allokering mot banklikvid och godkänd överföring. Pensions- och skattekvitton verifieras per likviddag. Godkända nollutfall kräver full källtäckning. |
+| Portfölj och marknadsunderlag | Driftrollens statusvy gav noll rader i alla tre portföljtabellerna. | Kapitalförvaltningen lämnar godkänt portfölj-id, positions- och kassaunderlag, kurser, avslut, direkt kostnad och likviddagar. Källversion och kontrollsumma ska låsas. |
+| Avkastning och kundfördelning | Decemberstängningen var öppen och `AVK-SIM-2026-03` fanns ännu inte registrerad. Satsen +0,20 % är beslutad för Paket B:s ordinarie stängning. | Aktuarien verifierar antagen AVK och bokad kundstängning enligt Paket B:s ordning. Kapitalförvaltningen räknar portföljens NAV-brygga och tidsviktade avkastning ur portföljens låsta källor. Aktuarien granskar fördelningsbas och förklarar eventuell skillnad. |
+
+Operatören godkänner det samlade underlaget när källorna täcker
+stoppunkten, avstämningen går ihop på öret och ansvariga har signerat.
+Om källor eller kvittenser saknas ligger perioden kvar för granskning.
+Fryst syntetisk november från steg 6 behålls som regressionsprov.
+[Ordinarie decemberstängning](../../scripts/simulation/paket_b_steg9/RAPPORT.md) ·
+[Syntetiskt kontrollfall](KAPITALPAKET_STEG_6.md).
+
 ## Beslut och etapper i Lakebase
 
-1. **Period och driftform.** Godkänn första periodens portfölj, stoppunkt,
-   källor, läsare och vem som signerar. Förslag är att behålla syntetisk
-   november 2026 som regression. Första operativa läsperioden kan vara
-   **december 2026 efter ordinarie stängning** om en avstämd november-UB,
-   portföljens egna öppningsöverföring, decemberkällor och kvittenser finns.
-   Om syftet först är att granska den redan bokade novemberperioden i
-   Lakebase, gör det som en separat historisk läskontroll med Paket B:s
-   underlag och antagna `AVK-SIM-2026-02`. Paket B:s beslutade decembersats
-   `AVK-SIM-2026-03` hör till ordinarie stängning, tidigast 2027-01-01.
-   Driftmånad, stoppunkt och finansiering för kapitalportföljen återstår
-   att besluta. [Ordinarie månadsstängning](../../ATT_GORA.md#-novembers-månadsstängning-i-lakebase--bokad-2026-12-06-paket-b-steg-3-b-050).
+1. **Period och driftform.** December 2026 planeras som första manuella
+   läsperiod. Operatören granskar portföljen och den slutliga källbilden
+   efter ordinarie stängning.
 2. **Läsresurser och mandat.** Fastställ om en fryst periodrapport och en
    avgränsad läsväg för aggregat räcker för försöket. Godkänn matris,
    källrättigheter, granskningsansvar och den dataägda överlämningen.

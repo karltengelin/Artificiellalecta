@@ -35,7 +35,8 @@ befintliga AVK- och stängningsprocess.
 
 [Paket D steg 7](KAPITALPAKET_STEG_7.md) förbereder första manuella
 läsperioden med isolerad schema- och backupövning, rollmatris och driftplan.
-Driftrollens läsprov på statusvyn är godkänt. Periodval, granskning av
+Driftrollens läsprov på statusvyn är godkänt. Första manuella läsperioden
+planeras för december 2026 efter ordinarie stängning. Granskning av
 periodunderlaget och godkännande före första verksamhetsskrivning återstår.
 
 **Fas 2c, steg 1 och 2 klara 2026-10-24:** [Modellval A–F](DATAMODELL_BESLUTSFORSLAG.md)
