@@ -35,8 +35,8 @@ befintliga AVK- och stängningsprocess.
 
 [Paket D steg 7](KAPITALPAKET_STEG_7.md) förbereder första manuella
 läsperioden med isolerad schema- och backupövning, rollmatris och driftplan.
-Periodval, driftrollens läsprov och godkännanden före behörighetsändring
-och första verksamhetsskrivning återstår.
+Driftrollens läsprov på statusvyn är godkänt. Periodval, granskning av
+periodunderlaget och godkännande före första verksamhetsskrivning återstår.
 
 **Fas 2c, steg 1 och 2 klara 2026-10-24:** [Modellval A–F](DATAMODELL_BESLUTSFORSLAG.md)
 har tillämpats inom operatörens mandat att välja modell och fortsätta efter
