@@ -37,7 +37,7 @@
     <input type="hidden" name="vy" value="{{ side.view.key }}">
     <div class="sidechat__chips" role="group" aria-label="Vyns kontext som följer med frågan">
       {% for item in side.view.items %}
-      <label class="chip chip--context" title="Ta bort eller lägg tillbaka: {{ item.label }}"><input type="checkbox" name="ctx-{{ item.id }}" value="1" checked><span>{{ item.label }}</span><span class="chip__x" aria-hidden="true">×</span></label>
+      <label class="chip chip--context" title="Ta bort eller lägg tillbaka: {{ item.label }}"><input type="checkbox" name="ctx-{{ item.id }}" value="1" checked aria-label="Ta med i frågan: {{ item.label }}"><span>{{ item.label }}</span><span class="chip__x" aria-hidden="true">×</span></label>
       {% endfor %}
     </div>
     <label class="visually-hidden" for="sidechat-message">Fråga om vyn</label>

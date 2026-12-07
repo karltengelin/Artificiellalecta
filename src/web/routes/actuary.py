@@ -54,6 +54,25 @@ def overview(request: Request):
     return page(request, "actuary_overview.html", context, view=view)
 
 
+@router.get(ROOT + "/kapitalbuffert")
+def capital_buffer(request: Request):
+    """Den senaste kontrollen av kapitalbufferten E_min, bara läsning (projekt 12 steg 4, B-062 G12).
+
+    Granskningen (G1, review_capital_buffer_check) görs fortfarande av människa utanför webben.
+    """
+    try:
+        check = read(request, "get_capital_buffer_check", {}).payload
+    except ServiceError as exc:  # ingen kontroll eller inga kontroller i miljön: en notis i stället för ett fel (G3)
+        return page(request, "actuary_buffer.html", {"check": None,
+                                                     "notice": describe_error(exc, service(request).rules).message})
+    except Exception:
+        raise HTTPException(503, "Kontrollen av kapitalbufferten kunde inte läsas.") from None
+    return page(request, "actuary_buffer.html", {"check": check, "notice": None,
+                                                  "totals": view_context.BUFFER_TOTALS,
+                                                  "statuses": view_context.BUFFER_STATUS},
+                view=view_context.buffer(check))
+
+
 @router.get(BASES)
 def basis_list(request: Request):
     try:

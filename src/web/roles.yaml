@@ -67,6 +67,7 @@ areas:
       - {path: /team/aktuarie, label: Översikt}
       - {path: /team/aktuarie/varderingar, label: Värderingar}
       - {path: /team/aktuarie/antaganden, label: Antaganden}
+      - {path: /team/aktuarie/kapitalbuffert, label: Kapitalbuffert}
   kapital:
     label: Kapitalförvaltning
     prefixes: [/team/kapital]

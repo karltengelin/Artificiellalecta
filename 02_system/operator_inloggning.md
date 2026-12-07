@@ -8,7 +8,7 @@ med ett eget namngivet konto:
 |---|---|---|
 | Operatör | Samtal (`/samtal`), dialogen med bolagsorkestratorn | Alla. Bolagsläget (`/central`) ligger i menyn |
 | Handläggare | Sök (`/sok`) | Försäkring, med handläggningens fyra godkännanden |
-| Aktuarie | Aktuarieteamet (`/team/aktuarie`) | Aktuarie. Att anta grunder och fastställa värderingar förblir operatörens beslut |
+| Aktuarie | Samtal med aktuarien (`/team/aktuarie/dialog`, projekt 12 steg 4) | Aktuarie. Att anta grunder och fastställa värderingar förblir operatörens beslut |
 | Utvecklare | Utveckling (`/central/utveckling`) | Utveckling. Införandet förblir operatörens beslut |
 | Kapitalförvaltare | En startsida utan arbetsyta | Öppnas efter samordning med kapitalförvaltningens projekt |
 | Compliance | En startsida utan arbetsyta | Får en första yta i ett senare byggsteg |

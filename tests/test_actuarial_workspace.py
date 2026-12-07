@@ -420,11 +420,13 @@ def test_actuarial_migration_and_concurrent_submission_postgres():
 
 
 def test_view_context_only_uses_operations_the_actuary_agent_may_read():
+    from pathlib import Path
+
     import yaml
 
     from web.view_context import SOURCES
 
-    register = yaml.safe_load(open("src/services/access_register.yaml", encoding="utf-8"))
+    register = yaml.safe_load(Path("src/services/access_register.yaml").read_text(encoding="utf-8"))
     flat = {name: level for section in register.values() if isinstance(section, dict)
             for name, level in section.items()}
     assert {name: flat.get(name) for name in SOURCES} == dict.fromkeys(SOURCES, "AGENT")
@@ -493,3 +495,53 @@ def test_every_actuary_view_describes_itself_for_the_side_chat(web, tmp_path):
             side = page.context["side"]
             assert page.status_code == 200 and side["view"].key == key and side["view"].items, url
             assert all(len(item.text) <= 3000 for item in side["view"].items)
+
+
+BUFFER = {"check_id": "94e34306-aced-4aa3-bd5a-2f57d4b91ddf", "kind": "capital_buffer", "period_end": "2026-11-30",
+          "next_month": "2026-12-01", "version": 2, "status": "reviewed", "review_checksum": "a" * 64,
+          "source_checksum": "b" * 64, "outcome": "covered",
+          "totals": {"parts": 40, "parts_with_gap": 12, "floor_parts": 0, "guarantee_sek": "229038.00",
+                     "stress_value_sek": "61000000.00", "capital_sek": "74132633.70", "stress_gap_sek": "2100000.00",
+                     "liquidity_parts": 30, "liquidity_m_sek": "80923.14", "liquidity_sek": "971077.66",
+                     "e_min_sek": "3071077.66", "company_balance_sek": "10520000.00", "shortfall_sek": "0.00"},
+          "cells": [{"state": "paying", "state_label": "Under utbetalning", "parts": 30, "parts_with_gap": 12,
+                     "guarantee_sek": "229038.00", "stress_value_sek": "61000000.00", "capital_sek": "70000000.00",
+                     "stress_gap_sek": "2100000.00", "hidden_reason": None},
+                    {"state": "deferred", "state_label": "Uppskjuten", "parts": None, "hidden_reason": "färre än 10"}],
+          "checks": [{"name": "journalens läge", "passed": True, "detail": "stängd"}], "checks_passed": True,
+          "stress": {}, "rules": ["PR-ITP1-028"], "design": "A8", "quantities": {"e_min_sek": "E_min: stressgap plus likviditet"},
+          "case_id": None, "created_by": "system", "created_at": None, "reviewed_by": "karl",
+          "reviewed_at": "2026-12-06T09:55:00+00:00", "review_note": "fritext som inte följer med", "supersedes_id": None,
+          "note": "Vald simuleringsbuffert enligt PR-ITP1-028."}
+
+
+def test_capital_buffer_view_is_read_only_with_context_or_a_notice(web, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    import web.routes.actuary as actuary_routes
+    import web.view_context as context_module
+
+    ai, _ = client([])
+    web.app.state.actuarial_dialogue = ActuarialDialogue(web.service, web.service, ai, journal_dir=tmp_path)
+    web.app.state.operator_auth = OperatorAuth("karl", PasswordHasher().hash("syntetisk-dialoglosenfras"))
+    origin = {"Origin": "https://testserver"}
+    with TestClient(web.app, base_url="https://testserver") as http:
+        login = http.get("/logga-in")
+        http.post("/logga-in", data={"username": "karl", "password": "syntetisk-dialoglosenfras",
+                  "csrf_token": login.context["session_csrf"]}, headers=origin)
+        empty = http.get("/team/aktuarie/kapitalbuffert")
+        assert empty.status_code == 200 and "Ingen kontroll att visa" in empty.text and empty.context["side"] is None
+        real_read = actuary_routes.read
+
+        def fake_read(request, operation, data):
+            return SimpleNamespace(payload=BUFFER) if operation == "get_capital_buffer_check" else real_read(request, operation, data)
+
+        monkeypatch.setattr(actuary_routes, "read", fake_read)
+        monkeypatch.setattr(context_module, "read", fake_read)
+        page = http.get("/team/aktuarie/kapitalbuffert")
+        assert page.status_code == 200 and "3 071 077,66" in page.text and "Uppskjuten" in page.text
+        assert "<form" not in page.text.split('id="sidechat"')[0].split("<main")[-1]  # vyn själv har inga beslut
+        items = {item.id: item.text for item in page.context["side"]["view"].items}
+        assert "E_min: 3 071 077,66 kr" in items["totaler"] and "granskad" in items["totaler"]
+        assert "dolt (färre än 10)" in items["celler"] and "fritext" not in " ".join(items.values())
+        assert context_module.rebuild(SimpleNamespace(), "kapitalbuffert").items[0].text == items["totaler"]

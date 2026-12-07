@@ -9,7 +9,7 @@
 {% if error %}<p class="alert alert--error" role="alert">{{ error }}</p>{% endif %}
 {% if run.purpose == 'scenario' %}<p class="alert alert--info"><strong>Scenario – kan aldrig fastställas som bas.</strong> {{ run.purpose_note }}</p>{% endif %}
 <p>{{ run.source_note }}</p>
-<dl class="metrics valuation-metrics">{% for field, label in [('fta_sek','FTA'),('capital_sek','Pensionskapital'),('surplus_sek','Villkorad återbäring'),('deficit_sek','Underskott')] %}<div class="metric"><dt>{{ label }}</dt><dd>{{ amount(run[field]) }}</dd></div>{% endfor %}</dl>
+<dl class="metrics valuation-metrics" data-context="nyckeltal">{% for field, label in [('fta_sek','FTA'),('capital_sek','Pensionskapital'),('surplus_sek','Villkorad återbäring'),('deficit_sek','Underskott')] %}<div class="metric"><dt>{{ label }}</dt><dd>{{ amount(run[field]) }}</dd></div>{% endfor %}</dl>
 <section class="panel"><h2>Underlag och omfattning</h2><dl class="actuary-facts">
 <dt>Värderingsdatum</dt><dd>{{ run.valuation_date | iso_date }} · {{ run.purpose_note }}</dd>
 <dt>Värderingsgrund</dt><dd><a href="/team/aktuarie/antaganden/{{ run.basis_code }}">{{ run.basis_code }}</a></dd>
@@ -20,12 +20,12 @@
 <dt>Skatteavdrag i kurvan</dt><dd>{{ run.tax_reduction }} · {{ run.tax_parameter }}</dd>
 <dt>Körningens motivering</dt><dd>{{ run.note }}</dd></dl>
 <details><summary>Så definieras beloppen</summary><ul>{% for name, definition in run.quantities.items() %}<li>{{ definition }}</li>{% endfor %}</ul></details></section>
-<section class="panel"><h2>Kontroller</h2><p>Summakontroll: {{ run.balance_check }}.</p>
+<section class="panel" data-context="kontroller"><h2>Kontroller</h2><p>Summakontroll: {{ run.balance_check }}.</p>
 {% for check in run.checks %}<div class="actuary-row"><strong>{{ check.name }}</strong><span class="pill">{{ 'Godkänd' if check.passed else 'Underkänd' }}</span><p>{{ check.detail }}</p></div>{% endfor %}</section>
-<section class="panel"><h2>Begränsningar och ej beräknade fall</h2>
+<section class="panel" data-context="ej-beraknat"><h2>Begränsningar och ej beräknade fall</h2>
 <p>Konsolideringsnivå: ej beräknad – tillgångssidan saknas. Förändringsanalys, avancerade scenarier och periodflödet byggs i senare steg.</p>
 {% if run.not_calculated %}<p>Följande fall ingår inte i beloppen ovan:</p><ul>{% for cell in run.not_calculated %}<li>{{ cell.reason }} · {{ cell.policies if cell.policies is not none else 'Dolt antal' }}{% if cell.hidden_reason %} · {{ cell.hidden_reason }}{% endif %}</li>{% endfor %}</ul>{% else %}<p>Inga ej beräknade fall rapporterades av körningen.</p>{% endif %}</section>
-<section class="panel"><h2>Försäkringsläge och födelsekohort</h2><p class="small muted">Endast tjänstens tillåtna aggregat visas. Celler under {{ run.min_cell_size }} och kompletterande celler döljs; dolda värden får inte summeras fram.</p>
+<section class="panel" data-context="segment"><h2>Försäkringsläge och födelsekohort</h2><p class="small muted">Endast tjänstens tillåtna aggregat visas. Celler under {{ run.min_cell_size }} och kompletterande celler döljs; dolda värden får inte summeras fram.</p>
 <div class="table-scroll" tabindex="0" role="region" aria-label="Värderingsaggregat, rulla vid behov"><table class="table valuation-segments"><thead><tr><th>Läge / födelsekohort</th><th>Antal</th><th class="num">Pensionskapital, kr</th><th class="num">FTA, kr</th><th class="num">Driftkostnader, kr</th><th class="num">Återbäring, kr</th><th class="num">Underskott, kr</th></tr></thead><tbody>
 {% for cell in run.segments %}<tr><th scope="row">{{ cell.state_label }} · {{ cell.cohort }}{% if cell.hidden_reason %}<p class="small muted">{{ cell.hidden_reason }}</p>{% endif %}</th><td>{{ cell.policies if cell.policies is not none else 'Dolt' }}</td>{% for field in ['capital_sek','fta_sek','expenses_sek','surplus_sek','deficit_sek'] %}<td class="num">{{ cell[field] | sek if cell[field] is not none else 'Dolt' }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></section>
 <section class="panel"><h2>Spårbarhet</h2><dl class="actuary-facts">

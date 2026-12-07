@@ -142,20 +142,33 @@ def basis(item, groups) -> ViewContext:
                        source="get_valuation_basis", items=tuple(parts))
 
 
+#: Kapitalbuffertens totaler i den ordning vyn visar dem (services.capital_buffer.compute)
+BUFFER_TOTALS = {"e_min_sek": "E_min", "company_balance_sek": "Bolagskontot", "shortfall_sek": "Brist",
+                 "stress_gap_sek": "Stressgap", "liquidity_sek": "Likviditetsdel", "stress_value_sek": "V_stress",
+                 "capital_sek": "Kundkapital C", "guarantee_sek": "Garanti per månad", "parts": "Uttagsdelar",
+                 "parts_with_gap": "Delar med stressgap", "floor_parts": "Delar på golvet",
+                 "liquidity_parts": "Delar med rätt nästa månad", "liquidity_m_sek": "ΣM nästa månad"}
+BUFFER_STATUS = {"draft": "ogranskad", "reviewed": "granskad", "superseded": "ersatt"}
+
+
 def buffer(check: dict) -> ViewContext:
     totals = check.get("totals") or {}
-    lines = [f"{key}: {_amount(value) if isinstance(value, (int, float, str)) and key.endswith('_sek') else value}"
-             for key, value in totals.items()]
-    cells = _rows([" · ".join(f"{k}: {v}" for k, v in cell.items()) for cell in check.get("cells") or ()])
+    lines = [f"{label}: {_amount(totals[key]) if key.endswith('_sek') else totals[key]}"
+             for key, label in BUFFER_TOTALS.items() if key in totals]
+    cells = _rows([f"{c['state_label']}: " + (f"dolt ({c['hidden_reason']})" if c.get("parts") is None else
+                   f"{c['parts']} delar, {c['parts_with_gap']} med stressgap, V_stress {_amount(c['stress_value_sek'])}, "
+                   f"kundkapital {_amount(c['capital_sek'])}, stressgap {_amount(c['stress_gap_sek'])}")
+                   for c in check.get("cells") or ()])
     checks = "\n".join(f"{c.get('name', '')}: {'godkänd' if c.get('passed') else 'underkänd'}"
                        for c in check.get("checks") or ())
-    head = (f"Kapitalbuffert E_min per {check['period_end']} för {check['next_month']}, version {check['version']}, "
-            f"{check['status']}, kontroll {check['check_id']}")
+    outcome = "brist" if check.get("outcome") == "shortfall" else "täckt"
+    head = (f"Kapitalbuffert E_min per {check['period_end']} för månaden {check['next_month'][:7]}, version "
+            f"{check['version']}, {BUFFER_STATUS.get(check['status'], check['status'])}, kontroll {check['check_id']}")
     return ViewContext(
         key="kapitalbuffert", view="Kapitalbuffert", object=f"kontroll {check['check_id']}", period=check["period_end"],
         source="get_capital_buffer_check",
-        items=(ContextItem("totaler", "Nyckeltal", f"{head}. Utfall: {check.get('outcome')}.\n" + "\n".join(lines)),
-               ContextItem("celler", "Tabell: uttagsdelarnas läge", f"Celler för {head}:\n{cells or 'Inga celler.'}"),
+        items=(ContextItem("totaler", "Nyckeltal", f"{head}. Utfall: {outcome}.\n" + "\n".join(lines)),
+               ContextItem("celler", "Tabell: uttagsdelarnas läge", f"Per läge för {head}:\n{cells or 'Inga delar.'}"),
                ContextItem("kontroller", "Kontroller", f"Kontroller för {head}:\n{checks or 'Inga kontroller.'}")))
 
 
