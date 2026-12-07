@@ -103,7 +103,7 @@ dependents = ["agents", "services", "web", "tooling"]
 [suites.web]
 description = "HTTP, formulär och handläggarflöden"
 status = "active"
-tests = ["tests/test_web_actuary.py", "tests/test_web_pensions.py", "tests/test_actuarial_workspace.py", "tests/test_web_valuations.py", "tests/test_web_development.py", "tests/test_web_case_workspace.py", "tests/test_web_auth.py", "tests/test_web_roles.py", "tests/test_web_cases.py", "tests/test_web_changes.py", "tests/test_web_database.py", "tests/test_web_enrollment.py", "tests/test_web_environments.py", "tests/test_web_insured.py", "tests/test_web_insured_listing.py", "tests/test_web_journal.py", "tests/test_web_parameters.py", "tests/test_web_premium_payments.py", "tests/test_web_operator.py", "tests/test_premium_deliveries.py", "tests/test_design_web_css.py", "tests/test_web_capital.py"]
+tests = ["tests/test_web_actuary.py", "tests/test_web_pensions.py", "tests/test_actuarial_workspace.py", "tests/test_web_valuations.py", "tests/test_web_development.py", "tests/test_web_case_workspace.py", "tests/test_web_auth.py", "tests/test_web_roles.py", "tests/test_web_company_dialogue.py", "tests/test_web_cases.py", "tests/test_web_changes.py", "tests/test_web_database.py", "tests/test_web_enrollment.py", "tests/test_web_environments.py", "tests/test_web_insured.py", "tests/test_web_insured_listing.py", "tests/test_web_journal.py", "tests/test_web_parameters.py", "tests/test_web_premium_payments.py", "tests/test_web_operator.py", "tests/test_premium_deliveries.py", "tests/test_design_web_css.py", "tests/test_web_capital.py"]
 dependents = ["tooling"]
 
 [suites.data]
@@ -164,7 +164,7 @@ postgres = [
   "tests/test_period_2026_11_scripts.py::test_kedjan_mot_postgres",
 ]
 integration = ["tests/test_company_missions.py", "tests/test_web_actuary.py", "tests/test_web_valuations.py", "tests/test_web_development.py", "tests/test_services_postgres.py", "tests/test_agents_postgres_role.py", "tests/test_services_transactions.py", "tests/test_web_cases.py", "tests/test_agents_case_runs.py", "tests/test_backup.py", "tests/test_migration_cases.py", "tests/test_migration_premium_flow.py", "tests/test_migration_payout_parts.py", "tests/test_migration_capital_ledger.py", "tests/test_migration_month_close.py", "tests/test_migration_payout_plans.py", "tests/test_migration_pension_claims.py", "tests/test_migration_payout_orders.py", "tests/test_migration_death_reports.py", "tests/test_product_parameters.py", "tests/test_portfolio_impact.py", "tests/test_agents_teams.py"]
-security = ["tests/test_company_missions.py", "tests/test_web_actuary.py", "tests/test_web_valuations.py", "tests/test_web_development.py", "tests/test_web_auth.py", "tests/test_web_roles.py", "tests/test_services_access.py", "tests/test_services_transactions.py", "tests/test_agents_dispatcher.py", "tests/test_agents_ecosystem.py", "tests/test_agents_external_services.py", "tests/test_agents_gateways.py", "tests/test_agents_journal.py", "tests/test_agents_skills.py", "tests/test_agents_postgres_role.py", "tests/test_ai_boundaries.py", "tests/test_portfolio_impact.py::TestIngaIndividuppgifter", "tests/test_portfolio_impact.py::TestAtkomst", "tests/test_agents_teams.py::TestGatewayverktyg", "tests/test_agents_teams.py::TestParametermandatet"]
+security = ["tests/test_company_missions.py", "tests/test_web_actuary.py", "tests/test_web_valuations.py", "tests/test_web_development.py", "tests/test_web_auth.py", "tests/test_web_roles.py", "tests/test_web_company_dialogue.py", "tests/test_services_access.py", "tests/test_services_transactions.py", "tests/test_agents_dispatcher.py", "tests/test_agents_ecosystem.py", "tests/test_agents_external_services.py", "tests/test_agents_gateways.py", "tests/test_agents_journal.py", "tests/test_agents_skills.py", "tests/test_agents_postgres_role.py", "tests/test_ai_boundaries.py", "tests/test_portfolio_impact.py::TestIngaIndividuppgifter", "tests/test_portfolio_impact.py::TestAtkomst", "tests/test_agents_teams.py::TestGatewayverktyg", "tests/test_agents_teams.py::TestParametermandatet"]
 
 # Alla matchande regler förenas. dependents utvidgar sedan kodändringens urval transitivt.
 [[rules]]
@@ -174,6 +174,7 @@ paths = [
   "tests/case_work_helpers.py", "tests/test_premium_month_export.py", "tests/test_migration_payout_parts.py",
   "tests/test_services_write_ops.py", "tests/test_services_enrollment.py", "tests/test_web_changes.py",
   "tests/test_pension_claims.py", "tests/test_payout_orders.py", "tests/test_death_reports.py",
+  "tests/test_company_missions.py",
   "pyproject.toml", "src/models/**", "src/utils/checksums.py", "src/testing/**", "scripts/testing/**", ".github/**",
 ]
 full = true

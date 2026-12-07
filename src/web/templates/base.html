@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="/static/app.css?v={{ static_version }}">
   <script src="https://unpkg.com/htmx.org@2.0.4" integrity="sha384-HGfztofotfshcF7+8n44JQL2oJmowVChPTg48S+jvZoztPfvwD79OC/LTtG6dMp+" crossorigin="anonymous"></script>
   <script src="/static/environment.js?v={{ static_version }}" defer></script>
+  <script src="/static/dialogue.js?v={{ static_version }}" defer></script>
 </head>
 <body hx-boost="true" class="shell-body{% if settings.is_production %} shell-body--prod{% endif %}">
   {% set path = request.url.path %}
@@ -30,11 +31,18 @@
     {% if menu_areas %}
     <input type="checkbox" id="sidebar-menu-toggle" class="sidebar__toggle-state visually-hidden" aria-label="Visa menyn">
     <nav class="sidebar__nav" aria-label="Arbetsytor">
+      {% set work_areas = menu_areas | rejectattr('dialog') | list %}
+      {% if menu_dialog %}
+      {# Dialogytan (B-062 G9–G10): nytt samtal och väntande beslut överst, senaste samtal under ytorna #}
+      <a class="sidebar__new" href="{{ menu_dialog.pages[0].path }}"{% if path == menu_dialog.pages[0].path %} aria-current="page"{% endif %}><span aria-hidden="true">+</span>{{ menu_dialog.pages[0].label }}</a>
+      {% if pending_approvals %}<a class="sidebar__area" href="/godkannanden">Väntande beslut<span class="count" aria-label="{{ pending_approvals }} väntande förslag">{{ pending_approvals }}</span></a>{% endif %}
+      <p class="sidebar__heading">Arbetsytor</p>
+      {% endif %}
       <ul class="sidebar__areas">
-      {% for area in menu_areas %}
+      {% for area in work_areas %}
         {% set is_current = current_area and current_area.id == area.id %}
         <li>
-          {% set expanded = is_current or menu_areas | length == 1 %}
+          {% set expanded = is_current or work_areas | length == 1 %}
           <a class="sidebar__area{% if is_current %} is-current{% endif %}" href="{{ area.pages[0].path if area.pages[0].path != '/sok' else insurance_home }}">{{ area.label }}
             {%- if not expanded and pending_approvals and area.pages | selectattr('count', 'equalto', 'approvals') | list %}<span class="count" aria-label="{{ pending_approvals }} väntande förslag" title="Väntande förslag">{{ pending_approvals }}</span>{% endif %}</a>
           {% if expanded %}
@@ -48,6 +56,16 @@
         </li>
       {% endfor %}
       </ul>
+      {% if menu_dialog and recent_conversations %}
+      <p class="sidebar__heading">Senaste samtal</p>
+      <ul class="sidebar__history">
+        {% for conversation in recent_conversations %}
+        {% set href = menu_dialog.pages[0].path ~ '/' ~ conversation.id %}
+        <li><a href="{{ href }}"{% if path == href %} aria-current="page"{% endif %} title="{{ conversation.title }}"><span>{{ conversation.title }}</span>
+          {%- if conversation.waiting %}<span class="sidebar__dot" aria-label="Väntar på ditt beslut" title="Väntar på ditt beslut"></span>{% endif %}</a></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
     </nav>
     {% endif %}
     <details class="sidebar__account">
@@ -111,6 +129,7 @@
     {% if path.startswith("/team/aktuarie") %}Källbundna analyser, versionerade grunder och mänskligt granskade leveranser.
     {% elif path.startswith("/team/kapital") %}Versionssatta källor och mänskligt granskade portföljställningstaganden i Demo.
     {% elif path.startswith("/central/fragor") %}Bolagsfrågor med källbundet underlag och mänskligt granskade leveranser.
+    {% elif path.startswith("/samtal") %}Svaren bygger på bolagets godkända underlag. Beslut sparas och loggas som på uppdragssidan.
     {% elif path.startswith("/central/utveckling") %}Manuell ändringshantering i lokal demo.
     {% elif operator_page %}Ledningsaggregat via försäkringstjänsten. Agentekonomi från deklarerade loggkällor. Läsbar översikt enligt B-038.
     {% elif current_area and current_area.id == 'forsakring' %}

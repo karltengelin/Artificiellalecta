@@ -117,7 +117,7 @@ def test_roles_without_a_workspace_land_on_a_start_page(portal):
         assert client.get("/sok").status_code == 403
     operator, _ = signed_in(portal.app, Role.OPERATOR)
     with operator:
-        assert operator.get("/start", follow_redirects=False).headers["location"] == "/central"
+        assert operator.get("/start", follow_redirects=False).headers["location"] == "/samtal"
 
 
 def test_the_shell_is_the_same_in_every_environment(portal, web, password_hash):

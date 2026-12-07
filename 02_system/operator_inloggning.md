@@ -6,7 +6,7 @@ med ett eget namngivet konto:
 
 | Roll | Startsida | Arbetsytor |
 |---|---|---|
-| Operatör | Bolagsläget (`/central`) | Alla |
+| Operatör | Samtal (`/samtal`), dialogen med bolagsorkestratorn | Alla. Bolagsläget (`/central`) ligger i menyn |
 | Handläggare | Sök (`/sok`) | Försäkring, med handläggningens fyra godkännanden |
 | Aktuarie | Aktuarieteamet (`/team/aktuarie`) | Aktuarie. Att anta grunder och fastställa värderingar förblir operatörens beslut |
 | Utvecklare | Utveckling (`/central/utveckling`) | Utveckling. Införandet förblir operatörens beslut |

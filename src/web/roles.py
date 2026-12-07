@@ -41,6 +41,7 @@ class Area:
     prefixes: tuple[str, ...]
     pages: tuple[Page, ...]
     environments: tuple[str, ...] | None = None
+    dialog: bool = False  # rollens dialogyta (G9): överst i menyn, inte bland arbetsytorna
 
     def available_in(self, database: str) -> bool:
         return self.environments is None or database in self.environments
@@ -107,6 +108,10 @@ class Roles:
         """Godkännandeoperationerna rollen ser i kön; None betyder alla."""
         return () if role is None else self.roles[role].decisions
 
+    def dialog_for(self, role: Role | None) -> Area | None:
+        """Rollens dialogyta, om den har en (G9)."""
+        return next((area for area in self.areas_for(role) if area.dialog), None) if role is not None else None
+
     def start_for(self, role: Role | None) -> str:
         return self.roles[role].start if role is not None else self.roles[Role.OPERATOR].start
 
@@ -123,6 +128,7 @@ def parse(raw: dict) -> Roles:
                        tuple(page["environments"]) if "environments" in page else None)
                   for page in item["pages"]),
             tuple(item["environments"]) if "environments" in item else None,
+            bool(item.get("dialog", False)),
         )
         for ident, item in raw["areas"].items()
     )

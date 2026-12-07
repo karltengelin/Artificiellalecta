@@ -115,10 +115,10 @@ def test_portal_roles_control_landing_navigation_and_direct_addresses(portal):
                  "/central/utveckling", "/handelselogg", "/parametrar", "/floden"):
         assert handler.get(path).status_code == 403
     with TestClient(portal.app, base_url="https://testserver") as operator:
-        assert login(operator).headers["location"] == "/central"
-        central = operator.get("/")
-        assert central.url.path == "/central" and central.context["operator_user"] == "karl"
-        assert "Arbetsytor" in central.text and 'href="/team/aktuarie"' in central.text
+        assert login(operator).headers["location"] == "/samtal"
+        start = operator.get("/")
+        assert start.url.path == "/samtal" and start.context["operator_user"] == "karl"
+        assert "Arbetsytor" in start.text and 'href="/team/aktuarie/dialog"' in start.text and 'href="/central"' in start.text
         assert operator.get("/sok").status_code == 200
     csrf = page.context["web_csrf"]
     assert handler.post("/logga-ut", data={"csrf_token": csrf}, headers=ORIGIN,
@@ -193,7 +193,7 @@ def test_login_rotates_cookie_and_csrf_and_only_uses_verified_identity(auth_web)
     csrf = login_form(client)
     anonymous = client.cookies.get(COOKIE)
     response = login(client, token=csrf)
-    assert response.status_code == 303 and response.headers["location"] == "/central"
+    assert response.status_code == 303 and response.headers["location"] == "/samtal"
     authenticated = client.cookies.get(COOKIE)
     assert authenticated != anonymous and auth_web.store.resolve(anonymous) is None
     cookie = response.headers["set-cookie"]
