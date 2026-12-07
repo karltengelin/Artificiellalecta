@@ -60,6 +60,8 @@ SOURCE_SKILLS = ("list_regulatory_documents", "read_regulatory_document")
 #: Bolagets aggregat utan personuppgifter som orkestratorn läser själv (B-062 G13b)
 READING_SKILLS = ("get_company_metrics", "get_portfolio_snapshot", "get_premium_flows", "get_capital_buffer_check",
                   "get_case_overview", "get_receivables_overview", "get_pension_overview")
+#: Rapporter, presentationer och flödesbilder (B-062 G14)
+DOCUMENT_SKILLS = ("create_documentation", "create_presentation", "create_flow_diagram")
 #: Aktuariens läsverktyg för en öppen fråga från centralen (B-062 G13c). Arbetsbänken hör till aktuariedialogen.
 ACTUARY_READS = ("get_company_metrics", "get_portfolio_snapshot", "get_premium_flows", "list_valuation_runs",
                  "get_valuation_run", "get_valuation_close", "get_capital_buffer_check", "list_valuation_bases",
@@ -294,7 +296,7 @@ class CompanyMissions:
                 task_id=ident, target_team=TEAM, limits=limits, **links,
                 goal=state["briefs"][-1]["goal"],
                 background=("Ursprunglig beställning: " + state["briefs"][0]["goal"] if len(state["briefs"]) > 1 else ""),
-                result_schema="CoordinationAnswer", only_skills=(*SOURCE_SKILLS, *READING_SKILLS, SKILL),
+                result_schema="CoordinationAnswer", only_skills=(*SOURCE_SKILLS, *READING_SKILLS, *DOCUMENT_SKILLS, SKILL),
                 constraints=("Använd status för aktuellt sparat läge. Lägg aldrig fram ett verksamhetsresultat utan underlag.",),
             )
             service = self.reading_service

@@ -110,13 +110,17 @@ pods:
 
   # Markdown-utkast i körningens egen arbetsyta (gatewayen dokument, 3c-G). Ändrar aldrig
   # gällande dokument; operatören för in en regeländring själv (flaggskeppsflöde.md val H).
+  # Gemensamma rapporter, presentationer och flödesbilder i Digital klarhet (projekt 12 steg 3, B-062 G14).
   dokument:
     owner_team: utveckling
-    mountable_by: [compliance, aktuarie]
+    mountable_by: [compliance, aktuarie, operator_central]
     pii: false
     allowed_effects: [write]
     skills:
       write_draft: {gateway_tool: write_draft}
+      create_documentation: {gateway_tool: create_documentation}
+      create_presentation: {gateway_tool: create_presentation}
+      create_flow_diagram: {gateway_tool: create_flow_diagram}
 
   # Aggregat om beståndet i betrodd kod – ingen individdata (tjänstelager.md §9.5). Beståndsinsikten
   # räknar bara på den parameterändring som uppdragets godkända förslag anger (flaggskeppsflöde.md §5).
@@ -191,10 +195,10 @@ teams:
     # Bolagets aggregat utan personuppgifter läses direkt (projekt 12 steg 3, B-062 G13): mått, bestånd,
     # premieflöden, kapitalbuffertens kontroll, ärenden, fordringar och uttagsflödet. Beräkningar och
     # värderingskörningar stannar hos aktuarien.
-    pods: [coordination, regelverk, bestand, aktuariell, bolagslage]
+    pods: [coordination, regelverk, bestand, aktuariell, bolagslage, dokument]
     allowed_effects: [read, write]
     deny_skills: [get_product_parameters, estimate_parameter_change_impact, list_valuation_runs,
-                  get_valuation_run, get_valuation_close]
+                  get_valuation_run, get_valuation_close, write_draft]
     limits:
       max_steps: 10
       max_tool_calls: 12
@@ -287,7 +291,7 @@ agents:
     team: operator_central
     instruction: 02_system/agenter/bolagsorkestrator.md
     model_role: standard
-    pods: [coordination, regelverk, bestand, aktuariell, bolagslage]
+    pods: [coordination, regelverk, bestand, aktuariell, bolagslage, dokument]
     allowed_effects: [read, write]
 
   case_handler:

@@ -75,6 +75,14 @@
               <ul class="msg__sources">{% for source in evidence.sources or [] %}<li>{{ source.handle }} · {{ source.title }}{% if source.fictional %} · fiktiv{% endif %}</li>{% endfor %}
                 {%- for reading in evidence.readings or [] %}<li>{{ reading.title }} · läst ur bolagets data</li>{% endfor %}</ul>
             {% endif %}
+            {% for doc in evidence.documents or [] %}
+              {% set doc_url = "/samtal/" ~ dialogue.id ~ "/dokument/" ~ doc.run_id ~ "/" ~ doc.name %}
+              {% if doc.kind == "diagram" %}
+              <figure class="msg__figure"><img src="{{ doc_url }}" alt="{{ doc.title }}" loading="lazy"><figcaption>{{ doc.title }} · <a href="{{ doc_url }}" hx-boost="false" target="_blank" rel="noopener">Öppna bilden</a></figcaption></figure>
+              {% else %}
+              <a class="msg__doc" href="{{ doc_url }}" hx-boost="false"><b>{{ doc.title }}</b><span>{{ "Rapport" if doc.kind == "report" else "Presentation" }} · PDF</span></a>
+              {% endif %}
+            {% endfor %}
           {% endfor %}
           {% for item in turn.assignments if item.result %}
             <details class="msg__card">

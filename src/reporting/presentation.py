@@ -323,6 +323,11 @@ class Presentation:
 
     def render(self, content: str, path: Path):
         """Write a PDF only after every slide passes its layout checks."""
+        path.write_bytes(self.render_bytes(content))
+        return self.audit
+
+    def render_bytes(self, content: str) -> bytes:
+        """The PDF as bytes, after every slide passes its layout checks (B-062 G14)."""
         deck = parse(content)
         self.audit = []
         stream = io.BytesIO()
@@ -425,8 +430,7 @@ class Presentation:
             )
             self.c.showPage()
         self.c.save()
-        path.write_bytes(stream.getvalue())
-        return self.audit
+        return stream.getvalue()
 
 
 def main():

@@ -30,6 +30,9 @@ Skills som agenter kan få som verktyg, enligt `src/agents/ecosystem.yaml`. Varj
 | `calculate_premium_preview` | `berakning` | `calculate_premium_preview` | compute | Nej | AGENT | actuary_agent (Aktuarieagent), case_handler (Handläggaragent), compliance_agent (Compliance-agent) |
 | `coordinate_company_work` | `coordination` | gateway `coordinate_company_work` | write | Nej | – (gatewayens policy) | company_orchestrator (Bolagsorkestratör) |
 | `correct_premium_transaction` | `kunddata` | `correct_premium_transaction` | write | Ja | HUMAN_ONLY | – |
+| `create_documentation` | `dokument` | gateway `create_documentation` | write | Nej | – (gatewayens policy) | actuary_agent (Aktuarieagent), company_orchestrator (Bolagsorkestratör), compliance_agent (Compliance-agent) |
+| `create_flow_diagram` | `dokument` | gateway `create_flow_diagram` | write | Nej | – (gatewayens policy) | actuary_agent (Aktuarieagent), company_orchestrator (Bolagsorkestratör), compliance_agent (Compliance-agent) |
+| `create_presentation` | `dokument` | gateway `create_presentation` | write | Nej | – (gatewayens policy) | actuary_agent (Aktuarieagent), company_orchestrator (Bolagsorkestratör), compliance_agent (Compliance-agent) |
 | `delegate_to_specialist` | `delegering` | harness `delegate_to_specialist` | read | Nej | – (registrerad specialist och uppdragets `specialist_target`) | portfolio_manager_agent (Portföljförvaltningsagent) |
 | `delegate_to_team` | `delegering` | harness `delegate_to_team` | read | Nej | – (körpolicyns delegeringsmål och uppdragets `delegation_targets`) | compliance_agent (Compliance-agent) |
 | `estimate_parameter_change_impact` | `bestand` | `estimate_parameter_change_impact` | read | Nej | AGENT, kräver godkänt parameterförslag | actuary_agent (Aktuarieagent) |
@@ -72,8 +75,8 @@ Operationer utan poddmappning – stängda för alla agenter: `adopt_valuation_b
 | tolka-itp1-fråga | regelverk | Bygger på `01_domän/ITP1_regelverk.md`; podden `regelverk` har en läsgateway sedan 3c-G (`list_regulatory_documents`, `read_regulatory_document`, `harness.md` §5.2), monterad på compliance och aktuarie sedan 3c-T |
 | [complianceöversyn](regelverk/complianceöversyn.md) | regelverk | Byggd och testad lokalt 2026-12-06 (`src/skills/regulatory/compliance_review.py`, `scripts/compliance/compliance_review.py`): deterministisk kontroll av spårbarheten mellan regelverk, källregister, tolkningar, produktregler och styrdokument. Inte kopplad som agentverktyg (kräver ändrad körpolicy och beslut om mandat) |
 | marknadsdata | data | Fas 2d (B-019): kurser via gratis-API |
-| skapa-dokumentation (`create_documentation`) | kommunikation | Planerad, ej implementerad. Gemensam rapport-/dokumentationsskill i podden `dokument` för alla team/agenter genom granskad montering. En implementation och versionsstyrda mallar; domänagenten ansvarar för sakunderlaget. Allmän väg utan PII; känsliga underlag kräver separat skyddad väg. Se `../02_system/agentekosystem.md` §5.5 och ATT_GORA:s designarbete |
-| skapa-presentation (`create_presentation`) | kommunikation | Planerad, ej implementerad. Samma gemensamma dokumentpodd, designgrund och behörighetsgränser som ovan; återanvänder underlag och mallar för enhetliga presentationer oavsett team. Ingen utskicks-/publiceringsbehörighet |
+| skapa-dokumentation (`create_documentation`) | kommunikation | Byggd 2026-12-07 (projekt 12 steg 3, B-062 G14): gatewayverktyg i podden `dokument` (`src/agents/gateways/documents.py`). Markdown enligt rapportmallen ritas som PDF i Digital klarhet med Certas märke; flödesbilder från samma körning tas med som `chart:namn`. Utan PII, ingen överskrivning, talen kontrolleras mot körningens underlag. Monterad hos orkestratorn, compliance och aktuarien |
+| skapa-presentation (`create_presentation`) | kommunikation | Byggd 2026-12-07 (B-062 G14): samma podd och gränser; presentationsmallens grammatik (`06_design/presentationsmall.md`) ritas som 16:9-PDF. Ingen utskicks- eller publiceringsbehörighet. Flödesbilder görs med `create_flow_diagram` (noder och pilar som data) |
 
 ## Hänvisningar
 

@@ -13,7 +13,7 @@ from datetime import datetime
 from uuid import uuid4
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, Response
 from starlette.concurrency import run_in_threadpool
 
 from agents.company_capabilities import APPROVE_INTERPRETATION
@@ -177,6 +177,37 @@ def conversation(request: Request, ident: str):
     })
     response.headers.update(HEADERS)
     return response
+
+
+def documents_of(state) -> list[dict]:
+    """Dokumentkvitton som harness godtog i samtalets svar (B-062 G14)."""
+    return [doc for message in state["messages"] if message["answer"].get("output")
+            for doc in message["answer"]["output"]["evidence"].get("documents", ())]
+
+
+@router.get(ROOT + "/{ident}/dokument/{run_id}/{name}")
+def document(request: Request, ident: str, run_id: str, name: str):
+    """Rapport eller presentation som PDF, flödesbild som SVG – ritad ur den sparade källan."""
+    actor = operator_actor(request)
+    pilot = workspace(request)
+    try:
+        state = pilot.store.get(ident, actor)["state"]
+    except ServiceError as exc:
+        raise _error(exc) from None
+    receipt = next((d for d in documents_of(state) if d["run_id"] == run_id and d["name"] == name), None)
+    if receipt is None:
+        raise HTTPException(404, "Dokumentet finns inte i samtalet")
+    try:
+        saved, _ = pilot.gateways.documents.read(receipt["team"], run_id, name)
+        if saved.sha256 != receipt["sha256"]:
+            raise HTTPException(409, "Dokumentet har ändrats sedan svaret")
+        content, media_type, filename = pilot.gateways.documents.render(receipt["team"], run_id, name)
+    except GatewayError as exc:
+        raise HTTPException(404 if exc.code == "not_found" else 409, str(exc)) from None
+    disposition = "inline" if media_type == "image/svg+xml" else "attachment"
+    return Response(content, media_type=media_type, headers={
+        **HEADERS, "Content-Disposition": f'{disposition}; filename="{filename}"', "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff"})
 
 
 @router.post(ROOT + "/{ident}")

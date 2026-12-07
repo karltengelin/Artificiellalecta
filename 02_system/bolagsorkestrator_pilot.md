@@ -87,6 +87,13 @@ demo kör `python scripts/testing/run_tests.py --suite orchestration --run`.
   rotbudget (5,00 USD). Orkestratorns segmenttak (0,50 USD och 12
   verktygsanrop) belastas därför inte av analysen och är oförändrat tills ett
   modellprov visar att läsningar och beställning inte ryms.
+- Orkestratorn skapar rapporter, presentationer och flödesbilder (projekt 12
+  steg 3, B-062 G14) med `create_documentation`, `create_presentation` och
+  `create_flow_diagram` i den gemensamma podden `dokument`; `write_draft` är
+  nekad för centralen. Samtalet visar flödesbilden direkt och länkar rapporter
+  och presentationer som PDF (`/samtal/<id>/dokument/<körning>/<namn>`). Bara
+  dokument som harness godtog i ett svar går att öppna, och källans
+  kontrollsumma prövas varje gång.
 - Kapital tar emot en avgränsad fråga om Atlas Copco B:s rapport för tredje
   kvartalet 2026. Beställningen låser källversion, kunskapstid och kursdag.
   Kapitalytan äger analys och beslut. Centralen visar beräkning, väntan och

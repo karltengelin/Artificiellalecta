@@ -51,6 +51,8 @@ READINGS = {
     "list_valuation_bases": "Antagandebiblioteket",
     "get_valuation_basis": "Värderingsgrunden",
 }
+#: Rapporter, presentationer och flödesbilder (B-062 G14); talen i dem kontrolleras som i svaret
+DOCUMENTS = {"create_documentation", "create_presentation", "create_flow_diagram"}
 #: Centralens öppna fråga till aktuarien; orkestratorns tal ska finnas i aktuariens svar
 QUESTION = "answer_actuarial_question"
 
@@ -174,6 +176,8 @@ def verify(
     assignments = {}
     capital_drafts = set()
     readings: list[dict] = []
+    documents: list[dict] = []
+    outputs: list[dict] = []  # allt som lästes eller räknades, för teamens dokument
     for outcome in dispatches:
         for call in outcome.calls:
             if call.status != CallStatus.DONE:
@@ -190,6 +194,10 @@ def verify(
                 if "id" in delivery and "content" in delivery:
                     analyses[delivery["id"]] = delivery
             read_case |= operation == "get_case"
+            if operation in DOCUMENTS:
+                documents.append(output)
+            elif operation != WRITE_DRAFT:
+                outputs.append(output)
             if operation in READINGS and isinstance(result, (CoordinationAnswer, ActuarialAnswer)):
                 readings.append({"operation": operation, "title": READINGS[operation], "output": output})
             if operation == READ_DOCUMENT:
@@ -230,23 +238,30 @@ def verify(
         # Premiebelopp visas ur det sparade aggregatet. Kvalitativa slutsatser och
         # tal från lästa dokument får stå i svaret.
         source_snippets = [snippet for h in handles for snippet in source_text.get(h, ())]
+        # Tal i ett svar som bygger på aktuariens svar ska stå i det svaret (B-062 G13c)
+        source_snippets += [text for ref in refs if assignments.get(ref, {}).get("capability") == QUESTION
+                            for text in _answer_texts(assignments[ref])]
+        values, dates = _values_and_dates([r["output"] for r in readings])
+
+        def supported(number: str) -> bool:
+            return any(re.search(rf"(?<!\d){re.escape(number)}(?!\d)", snippet) for snippet in source_snippets)
+
         if any(assignments.get(ref, {}).get("capability") in {"estimate_premium_effect", "analyze_capital_report"}
                for ref in refs):
             problems += [f"beskriv analysen i ord och hänvisa till den sparade beräkningen i stället för talet {n}"
                          for n in _unsupported([result.summary], set(), set())]
         elif result.status == "answered" and (not refs or all(
                 assignments.get(ref, {}).get("capability") == QUESTION for ref in refs)):
-            # Tal i ett svar som bygger på aktuariens svar ska stå i det svaret (B-062 G13c)
-            source_snippets += [text for ref in refs for text in _answer_texts(assignments.get(ref, {}))]
-            values, dates = _values_and_dates([r["output"] for r in readings])
-            doc_numbers = {n for n in _unsupported([result.summary], values, dates)
-                           if not any(re.search(rf"(?<!\d){re.escape(n)}(?!\d)", snippet)
-                                      for snippet in source_snippets)}
+            doc_numbers = {n for n in _unsupported([result.summary], values, dates) if not supported(n)}
             places = ["det lästa källutdraget", *(["bolagets aggregat"] if readings else []),
                       *(["aktuariens svar"] if refs else [])]
             where = "i " + (" eller i ".join(places) if len(places) < 3 else
                             f"{places[0]}, i {places[1]} eller i {places[2]}")
             problems += [f"talet {n} saknar stöd {where}" for n in sorted(doc_numbers)]
+        for document in documents:
+            problems += [f"talet {n} i {document['name']} saknar stöd i det som lästes i körningen"
+                         for n in _unsupported(document["figures"], values, dates) if not supported(n)]
+        evidence["documents"] = [{k: v for k, v in d.items() if k != "figures"} for d in documents]
         evidence["assignments"] = [assignments[ref] for ref in refs if ref in assignments]
         evidence["readings"] = [{"operation": r["operation"], "title": r["title"], "sha256": _sha(r["output"])}
                                 for r in readings]
@@ -267,6 +282,12 @@ def verify(
                          for n in _unsupported([result.summary], {Decimal(0), Decimal(1)}, set())]
         evidence["analyses"] = [{k: v for k, v in analyses[ref].items() if k != "content"}
                                 for ref in result.analysis_refs if ref in analyses]
+    if documents and not isinstance(result, CoordinationAnswer):
+        # Teamens rapporter och bilder: talen ska finnas i det som lästes eller räknades i körningen (G14)
+        values, dates = _values_and_dates(outputs)
+        problems += [f"talet {n} i {document['name']} saknar stöd i det som lästes i körningen"
+                     for document in documents for n in _unsupported(document["figures"], values, dates)]
+        evidence["documents"] = [{k: v for k, v in d.items() if k != "figures"} for d in documents]
     if isinstance(result, PortfolioImpactResult):
         if estimate is None:
             problems.append("ingen beräkning med estimate_parameter_change_impact i körningen")

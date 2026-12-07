@@ -256,9 +256,14 @@ Kapitalets ledare använder samma delegering med `delegate_to_specialist` i ett 
 
 `bestand` ger aggregerade svar för löpande analys och konsekvensbedömning utan att någon agent behöver personuppgifter, och är samma förmåga som BI-delprojektet (2) behöver. En regeländringsdemonstration kan använda den för beståndsinsikt.
 
-### 5.5 Planerad gemensam rapport- och presentationsförmåga
+### 5.5 Gemensam rapport- och presentationsförmåga
 
-**Planeringskrav från operatören 2026-10-24; ej implementerat eller aktiverat.**
+**Planeringskrav från operatören 2026-10-24. Byggt 2026-12-07 i projekt 12 steg 3 (B-062 G14):**
+`create_documentation`, `create_presentation` och `create_flow_diagram` är gatewayverktyg i podden
+`dokument` (`src/agents/gateways/documents.py`), monterade hos bolagsorkestratorn, compliance och
+aktuarien. Modellen lämnar Markdown eller noder och pilar som data; betrodd kod ritar PDF och SVG i
+Digital klarhet med Certas märke när operatören öppnar dokumentet, och talen i dokumentet kontrolleras
+mot körningens underlag. Texten nedan är den ursprungliga planeringen.
 Alla team och agenter ska kunna ge rapporter, dokumentation och presentationer med
 samma grafiska identitet och gemensam struktur. Två centralt underhållna skills planeras:
 `skapa-dokumentation` (`create_documentation`, inklusive rapporter) och
@@ -270,8 +275,7 @@ De kopieras inte till varje podd eller team: varje skill har en implementation o
 Grafisk grund är **Digital klarhet** (B-034), dokumenterad i
 [`06_design/designsprak.md`](../06_design/designsprak.md). Kommande mallar och
 genereringsskills ska använda samma designversion och grundvärden från
-`src/design/digital_clarity.tokens.json`. Vald design innebär inte att skillsen
-eller färdiga mallar redan är implementerade.
+`src/design/digital_clarity.tokens.json`.
 
 Domänagenten ansvarar för innehåll, beräkningar och källor. Kommunikation äger de
 gemensamma mallarna; utveckling äger den tekniska genereringen. Vid en sakfråga från

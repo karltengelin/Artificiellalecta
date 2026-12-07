@@ -15,6 +15,12 @@ from pydantic import BaseModel
 
 from agents.company_tools import SKILL, CoordinationInput
 from agents.gateways.common import GatewayError
+from agents.gateways.documents import (
+    CreateDocumentationInput,
+    CreateFlowDiagramInput,
+    CreatePresentationInput,
+    DocumentGateway,
+)
 from agents.gateways.drafts import DraftGateway, WriteDraftInput
 from agents.gateways.regulatory import (
     ListRegulatoryDocumentsInput,
@@ -37,6 +43,7 @@ class GatewayContext:
     actuarial: Any = None
     coordination: Any = None
     capital: Any = None
+    documents: Any = None
     agent: str | None = None
     parent_run_id: str | None = None
 
@@ -50,12 +57,13 @@ class Gateways:
     actuarial: Any = None
     coordination: Any = None
     capital: Any = None
+    documents: Any = field(default_factory=DocumentGateway)
 
     def context(self, team: str, run_id: str, *, agent: str | None = None,
                 parent_run_id: str | None = None) -> GatewayContext:
         return GatewayContext(team=team, run_id=run_id, regulatory=self.regulatory, drafts=self.drafts,
                               actuarial=self.actuarial, coordination=self.coordination, capital=self.capital,
-                              agent=agent, parent_run_id=parent_run_id)
+                              documents=self.documents, agent=agent, parent_run_id=parent_run_id)
 
 
 @dataclass(frozen=True)
@@ -86,6 +94,15 @@ def _actuarial_call(ctx, data):
         return ctx.actuarial.invoke(ctx.team, ctx.run_id, data)
     except (ValueError, ServiceError) as exc:
         raise GatewayError("invalid", str(exc)[:1200]) from exc
+
+
+def _document_tool(name, input_model, description):
+    def call(ctx: GatewayContext, data: BaseModel) -> BaseModel:
+        if ctx.documents is None:
+            raise GatewayError("unavailable", "Dokumentförmågan är inte ansluten i den här körningen")
+        return getattr(ctx.documents, name)(ctx.team, ctx.run_id, data)
+
+    return GatewayTool(name, "dokument", description, "write", False, input_model, call)
 
 
 def _coordination_call(ctx: GatewayContext, data: CoordinationInput) -> BaseModel:
@@ -130,7 +147,7 @@ GATEWAY_TOOLS = {
             description="Samordna det aktuella bolagsuppdraget. catalog läser teamens uppdrag, profiler och "
                         "anslutna beställningsvägar. status läser sparade resultat och beslut. order tar target_team "
                         "och stabil key. För Compliance anges source och goal. För Aktuarie anges basis "
-                        "(granskad tolkning) och ett valfritt goal. review tar review_kind och basis "
+                        "(granskad tolkning) och ett valfritt goal, eller bara goal för en öppen fråga. review tar review_kind och basis "
                         "(tolkningens deluppdrags-id).",
             input_model=CoordinationInput, call=_coordination_call,
         ),
@@ -169,6 +186,17 @@ GATEWAY_TOOLS = {
             input_model=ReadRegulatoryDocumentInput,
             call=lambda ctx, data: ctx.regulatory.read_document(data),
         ),
+        _document_tool("create_documentation", CreateDocumentationInput,
+                       "Skapar en rapport i Digital klarhet med bolagets rapportmall (PDF för operatören). Skriv "
+                       "Markdown med ## rubriker, stycken, punktlistor och tabeller. Tal ska komma ur det du läst i "
+                       "körningen. Inga personuppgifter. Dokument skrivs aldrig över."),
+        _document_tool("create_presentation", CreatePresentationInput,
+                       "Skapar en presentation (16:9, PDF) med bolagets presentationsmall. Följ mallens grammatik "
+                       "med YAML-huvud och en markering per bild. Tal ska komma ur det du läst i körningen."),
+        _document_tool("create_flow_diagram", CreateFlowDiagramInput,
+                       "Ritar en flödesbild i Digital klarhet från noder och pilar som data: stegen i flödets ordning "
+                       "och pilar mellan dem, med korta etiketter. Bilden visas i samtalet och kan tas med i en "
+                       "rapport som ![Text](chart:namn)."),
         GatewayTool(
             name="write_draft",
             pod="dokument",

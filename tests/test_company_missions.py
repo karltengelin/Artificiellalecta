@@ -24,6 +24,7 @@ from agents.company_team_catalog import team_catalog
 from agents.company_tools import SKILL, TEAM, CoordinationInput
 from agents.deliveries import DeliveryStore, sha256
 from agents.gateways import GatewayError, RegulatoryGateway
+from agents.gateways.documents import DocumentGateway
 from agents.loop import MAX_RESULT_CORRECTIONS
 from ai import AIClient, AIConfig
 from ai.providers.fake import FakeProvider, text_result
@@ -531,6 +532,50 @@ def test_oppen_fraga_kraver_mal_utan_kalla(demo):
             coord.invoke(TEAM, "test-fraga", CoordinationInput(action="order", target_team="aktuarie", key="f", **bad))
     assert not demo.state["assignments"]
     assert "öppen aktuariell fråga" in demo.pilot.teams["aktuarie"]["company_intake"]
+
+
+def test_rapport_och_flodesbild_i_samtalet_med_kontrollerade_tal(demo, tmp_path):
+    """B-062 G14: orkestratorn skapar en flödesbild och en rapport; talen kontrolleras som i svaret."""
+    demo.pilot.gateways = replace(demo.pilot.gateways, documents=DocumentGateway(tmp_path / "documents"))
+    count = demo.pilot.reading_service.execute(
+        "get_company_metrics", OperationContext(actor=Actor.agent("company_orchestrator")), {"month": "2026-10-01"},
+    ).output.insured_count
+    flow = {"name": "flode", "title": "Från lön till kapital",
+            "nodes": [{"id": "lon", "label": "Lön"}, {"id": "premie", "label": "Premie"},
+                      {"id": "kapital", "label": "Kapital"}],
+            "edges": [{"source": "lon", "target": "premie"}, {"source": "premie", "target": "kapital"}]}
+
+    def report(number):
+        return call("create_documentation", {"name": "lage", "title": "Bolagets läge", "content": (
+            f"## Beståndet\n\nI oktober 2026 var {number} försäkrade registrerade.\n\n![Flödet](chart:flode)\n")},
+            3, "Rapport till operatören")
+
+    demo.start("Gör en kort rapport om beståndet med en bild av flödet.")
+    demo.process(call("get_company_metrics", {"month": "2026-10-01"}, 1), call("create_flow_diagram", flow, 2, "Flödesbild"),
+                 report(count), answer("answered", summary="Rapporten och flödesbilden finns i samtalet."))
+    assert demo.state["status"] == "answered", demo.state["messages"][-1]["answer"]
+    documents = demo.state["messages"][-1]["answer"]["output"]["evidence"]["documents"]
+    assert [(d["kind"], d["name"]) for d in documents] == [("diagram", "flode"), ("report", "lage")]
+    assert all("figures" not in d for d in documents)
+    run = documents[0]["run_id"]
+    page = demo.web.get(f"/samtal/{demo.ident}").text
+    assert f'src="/samtal/{demo.ident}/dokument/{run}/flode"' in page and "Rapport · PDF" in page
+    svg = demo.web.get(f"/samtal/{demo.ident}/dokument/{run}/flode")
+    assert svg.status_code == 200 and svg.headers["content-type"].startswith("image/svg+xml")
+    pdf = demo.web.get(f"/samtal/{demo.ident}/dokument/{run}/lage")
+    assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF") and "attachment" in pdf.headers[
+        "content-disposition"]
+    assert demo.web.get(f"/samtal/{demo.ident}/dokument/{run}/okand").status_code == 404
+    guest = TestClient(demo.app, base_url="https://testserver", follow_redirects=False)
+    assert guest.get(f"/samtal/{demo.ident}/dokument/{run}/lage").status_code == 401
+
+    demo.start("Gör samma rapport igen.")
+    wrong = answer("answered", summary="Rapporten finns i samtalet.")
+    demo.process(call("get_company_metrics", {"month": "2026-10-01"}, 1), call("create_flow_diagram", flow, 2, "Flödesbild"),
+                 report(count + 7), *[wrong] * (MAX_RESULT_CORRECTIONS + 1))
+    stopped = demo.state["messages"][-1]["answer"]
+    assert stopped["status"] == "needs_human"
+    assert any(f"talet {count + 7} i lage saknar stöd" in note for note in stopped["uncertainties"])
 
 
 def test_kalla_andras_eller_saknas_avslag_och_overtagande(demo):
