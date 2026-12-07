@@ -57,7 +57,8 @@ MAX_RUNS = 18
 ACTIONS = {"queued", "waiting_external", "reconciliation_required"}
 SOURCE_SKILLS = ("list_regulatory_documents", "read_regulatory_document")
 #: Bolagets aggregat utan personuppgifter som orkestratorn läser själv (B-062 G13b)
-READING_SKILLS = ("get_company_metrics", "get_portfolio_snapshot", "get_premium_flows", "get_capital_buffer_check")
+READING_SKILLS = ("get_company_metrics", "get_portfolio_snapshot", "get_premium_flows", "get_capital_buffer_check",
+                  "get_case_overview", "get_receivables_overview", "get_pension_overview")
 
 
 def policy_ref(ecosystem, ai):

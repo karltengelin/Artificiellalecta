@@ -1004,6 +1004,19 @@ Beslutat i [P1-PENSION-001](../projekt/01_ärendehantering/PENSIONSAVRAKNING_DES
 | `list_payout_parts` | `read` | Ja | `HUMAN_ONLY` | Uttagsdelarna med urval på läge, 66-månad, ärendetyp, försäkringsnummer eller namn, och sidindelning. Raden har försäkring, ägarens namn, 66-månad, läge, plan och öppna ärenden – aldrig personnummer |
 | `get_payout_person` | `read` | Ja | `HUMAN_ONLY` | Personen bakom ett försäkringsnummer eller personnummer: delarna, skattestatusarna och kontona med maskerat kontonummer, utan verifieringsreferensen eftersom den kan bära kontonumret. Okänd försäkring eller person ger `not_found` |
 
+### 9.22 Bolagets läge som aggregat för bolagsorkestratorn (projekt 12 steg 3, B-062 G13b)
+
+Designstoppet för [projekt 12](../projekt/12_arbetsytor_och_granssnitt/DESIGNSTOPP.md) G13b ger orkestratorn läsverktyg för aggregat utan personuppgifter. PB12 i B-047 låter agenter läsa aggregat. Handläggarnas läsningar `list_cases`, `get_receivables` och `get_pension_status` är oförändrat `HUMAN_ONLY`.
+- **Kod:** `src/services/operations/company_overview.py`. Operationerna bygger på samma underlag som handläggarnas läsningar men visar bara totaler och antal.
+- **Småcellsskydd:** antal 1–9 döljs, och en kompletterande cell döljs när de dolda annars går att räkna fram ur totalen (`analytics.portfolio_snapshot.suppress_counts`).
+- **Montering:** podden `bolagslage` ägs av centralen och kan bara monteras av `operator_central`.
+
+| Operation | Typ | PII | Register | Vad den gör |
+|---|---|---|---|---|
+| `get_case_overview` | `read` | Nej | `AGENT` | Öppna ärenden per typ och status och antal stängda, utan ärendenummer |
+| `get_receivables_overview` | `read` | Nej | `AGENT` | Fakturerat, inbetalt, fördelat, avstämningskontot, öppna fordringar, antal öppna och förfallna fakturor och om avstämningen går ihop. Inga fakturarader eller arbetsgivare |
+| `get_pension_overview` | `read` | Nej | `AGENT` | Införda steg, senast stängda och nästa öppna månad, uttagsdelar per läge, antal som fyller 66 inom tolv månader, öppna pensionsärenden per typ och saldona för betalningsskulden, bolagskontot, skatteskulden och arvsvinstpoolen. Inga ärendenummer |
+
 **Ärendeuppdrag 2026-10-31:** `amend_salary_case` är en ny `HUMAN_ONLY`-operation
 för komplettering av ärendets löneunderlag med hashkontroll och motivering.
 Den blockerar stängda ärenden, aktiva körningar och väntande förslag och skapar

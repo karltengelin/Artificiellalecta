@@ -35,12 +35,15 @@ Skills som agenter kan få som verktyg, enligt `src/agents/ecosystem.yaml`. Varj
 | `estimate_parameter_change_impact` | `bestand` | `estimate_parameter_change_impact` | read | Nej | AGENT, kräver godkänt parameterförslag | actuary_agent (Aktuarieagent) |
 | `get_capital_buffer_check` | `aktuariell` | `get_capital_buffer_check` | read | Nej | AGENT | actuary_agent (Aktuarieagent), company_orchestrator (Bolagsorkestratör) |
 | `get_case` | `kunddata` | `get_case` | read | Ja | AGENT | case_handler (Handläggaragent) |
+| `get_case_overview` | `bolagslage` | `get_case_overview` | read | Nej | AGENT | company_orchestrator (Bolagsorkestratör) |
 | `get_company_metrics` | `bestand` | `get_company_metrics` | read | Nej | AGENT | actuary_agent (Aktuarieagent), company_orchestrator (Bolagsorkestratör) |
 | `get_insured_overview` | `kunddata` | `get_insured_overview` | read | Ja | AGENT | case_handler (Handläggaragent) |
+| `get_pension_overview` | `bolagslage` | `get_pension_overview` | read | Nej | AGENT | company_orchestrator (Bolagsorkestratör) |
 | `get_portfolio_snapshot` | `bestand` | `get_portfolio_snapshot` | read | Nej | AGENT | actuary_agent (Aktuarieagent), company_orchestrator (Bolagsorkestratör) |
 | `get_premium_flows` | `bestand` | `get_premium_flows` | read | Nej | AGENT | actuary_agent (Aktuarieagent), company_orchestrator (Bolagsorkestratör) |
 | `get_premium_history` | `kunddata` | `get_premium_history` | read | Ja | AGENT | case_handler (Handläggaragent) |
 | `get_product_parameters` | `regelverk` | `get_product_parameters` | read | Nej | AGENT | actuary_agent (Aktuarieagent), compliance_agent (Compliance-agent) |
+| `get_receivables_overview` | `bolagslage` | `get_receivables_overview` | read | Nej | AGENT | company_orchestrator (Bolagsorkestratör) |
 | `get_salary_reports` | `kunddata` | `get_salary_reports` | read | Ja | AGENT | case_handler (Handläggaragent) |
 | `get_valuation_basis` | `antaganden` | `get_valuation_basis` | read | Nej | AGENT | actuary_agent (Aktuarieagent) |
 | `get_valuation_close` | `aktuariell` | `get_valuation_close` | read | Nej | AGENT | actuary_agent (Aktuarieagent) |

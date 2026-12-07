@@ -161,6 +161,18 @@ pods:
       get_capital_buffer_check: {service_operation: get_capital_buffer_check}
       get_valuation_close: {service_operation: get_valuation_close}
 
+  # Bolagets läge som aggregat för centralen (projekt 12 steg 3, B-062 G13b): ärenden, fordringar och
+  # uttagsflödet utan personuppgifter. Handläggarnas detaljläsningar monteras inte.
+  bolagslage:
+    owner_team: operator_central
+    mountable_by: [operator_central]
+    pii: false
+    allowed_effects: [read]
+    skills:
+      get_case_overview: {service_operation: get_case_overview}
+      get_receivables_overview: {service_operation: get_receivables_overview}
+      get_pension_overview: {service_operation: get_pension_overview}
+
   # Delegering till ett annat teams ledande agent (3c-1, B-039). Harness kör barnet med egen profil
   # och gemensam rotbudget; verktyget visas bara när uppdraget anger delegation_targets.
   delegering:
@@ -177,8 +189,9 @@ teams:
     lead: company_orchestrator
     mandate: Samordna öppna bolagsuppdrag i demo och lämna källbundna svar och granskningsunderlag.
     # Bolagets aggregat utan personuppgifter läses direkt (projekt 12 steg 3, B-062 G13): mått, bestånd,
-    # premieflöden och kapitalbuffertens kontroll. Beräkningar och värderingskörningar stannar hos aktuarien.
-    pods: [coordination, regelverk, bestand, aktuariell]
+    # premieflöden, kapitalbuffertens kontroll, ärenden, fordringar och uttagsflödet. Beräkningar och
+    # värderingskörningar stannar hos aktuarien.
+    pods: [coordination, regelverk, bestand, aktuariell, bolagslage]
     allowed_effects: [read, write]
     deny_skills: [get_product_parameters, estimate_parameter_change_impact, list_valuation_runs,
                   get_valuation_run, get_valuation_close]
@@ -274,7 +287,7 @@ agents:
     team: operator_central
     instruction: 02_system/agenter/bolagsorkestrator.md
     model_role: standard
-    pods: [coordination, regelverk, bestand, aktuariell]
+    pods: [coordination, regelverk, bestand, aktuariell, bolagslage]
     allowed_effects: [read, write]
 
   case_handler:

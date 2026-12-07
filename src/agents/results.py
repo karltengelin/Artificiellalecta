@@ -41,6 +41,9 @@ READINGS = {
     "get_portfolio_snapshot": "Beståndet",
     "get_premium_flows": "Premieflöden",
     "get_capital_buffer_check": "Kapitalbuffertens kontroll",
+    "get_case_overview": "Ärendeläget",
+    "get_receivables_overview": "Premiefordringarna",
+    "get_pension_overview": "Uttagsflödet",
 }
 
 
