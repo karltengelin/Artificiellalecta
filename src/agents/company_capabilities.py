@@ -16,6 +16,11 @@ INTERPRET = "interpret_rule"
 IMPACT = "estimate_premium_effect"
 #: Öppen fråga till aktuarien, besvarad ur teamets läsverktyg (projekt 12 steg 3, B-062 G13c)
 QUESTION = "answer_actuarial_question"
+#: Aktuariens läsverktyg för bolagets aggregat: i en öppen fråga från centralen (B-062 G13c) och i
+#: aktuariedialogen (G9, projekt 12 steg 4). Värderingar och kontroller läses, beräknas aldrig här.
+ACTUARY_READS = ("get_company_metrics", "get_portfolio_snapshot", "get_premium_flows", "list_valuation_runs",
+                 "get_valuation_run", "get_valuation_close", "get_capital_buffer_check", "list_valuation_bases",
+                 "get_valuation_basis")
 DEVELOP = "prepare_development"
 ACTIVATE = "prepare_parameter_activation"
 APPROVE_INTERPRETATION = "approve_interpretation"

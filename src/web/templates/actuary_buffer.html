@@ -1,0 +1,37 @@
+{% extends "actuary_base.html" %}
+{% block title %}Kapitalbuffert · Aktuarie{% endblock %}
+{% macro amount(value) %}{{ value | sek if value is not none else 'Dolt – småcellsskydd' }}{% endmacro %}
+{% block actuary_content %}
+{# Aktuariens kapitalvy (projekt 12 steg 4, B-062 G12): den senaste kontrollen av E_min som aggregat,
+   bara läsning. Granskningen G1 görs av människa med review_capital_buffer_check. #}
+<p class="oc-eyebrow">AKTUARIELL KONTROLL · PR-ITP1-028</p><h1>Kapitalbuffert</h1>
+<p class="actuary-intro">Aktuariens kontroll av kapitalbufferten E_min: stressgapet per uttagsdel och tolv månaders likviditet, mot bolagskontot.</p>
+{% if not check %}
+<div class="dialogue-gap" role="note"><p><strong>Ingen kontroll att visa.</strong> {{ notice }}</p></div>
+{% else %}
+{% set t = check.totals %}
+<p><span class="pill">{{ statuses.get(check.status, check.status) | capitalize }}</span> · per {{ check.period_end }} för {{ check.next_month[:7] }} · version {{ check.version }} · {{ 'Kontroller godkända' if check.checks_passed else 'Kontroller underkända' }}</p>
+<dl class="metrics valuation-metrics" data-context="totaler">
+  {% for key in ['e_min_sek', 'company_balance_sek', 'shortfall_sek'] %}<div class="metric{% if key == 'shortfall_sek' and check.outcome == 'shortfall' %} metric--alert{% endif %}"><dt>{{ totals[key] }}</dt><dd>{{ amount(t[key]) }}</dd></div>{% endfor %}
+</dl>
+<section class="panel" data-context="totaler"><h2>Så räknas E_min</h2><dl class="actuary-facts">
+  {% for key in ['stress_gap_sek', 'liquidity_sek', 'stress_value_sek', 'capital_sek', 'guarantee_sek', 'liquidity_m_sek'] if key in t %}<dt>{{ totals[key] }}</dt><dd>{{ amount(t[key]) }}{% if check.quantities.get(key) %}<p class="small muted">{{ check.quantities[key] }}</p>{% endif %}</dd>{% endfor %}
+  {% for key in ['parts', 'parts_with_gap', 'floor_parts', 'liquidity_parts'] if key in t %}<dt>{{ totals[key] }}</dt><dd>{{ t[key] }}</dd>{% endfor %}
+</dl></section>
+<section class="panel" data-context="celler"><h2>Per uttagsdelens läge</h2><p class="small muted">Celler med få delar döljs; dolda värden får inte summeras fram.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Kapitalbuffert per läge, rulla vid behov"><table class="table"><thead><tr><th>Läge</th><th>Delar</th><th>Med stressgap</th><th class="num">V_stress, kr</th><th class="num">Kundkapital, kr</th><th class="num">Stressgap, kr</th></tr></thead><tbody>
+{% for cell in check.cells %}<tr><th scope="row">{{ cell.state_label }}{% if cell.hidden_reason %}<p class="small muted">{{ cell.hidden_reason }}</p>{% endif %}</th>
+{% if cell.parts is none %}<td>Dolt</td><td>Dolt</td><td class="num">Dolt</td><td class="num">Dolt</td><td class="num">Dolt</td>
+{% else %}<td>{{ cell.parts }}</td><td>{{ cell.parts_with_gap }}</td><td class="num">{{ cell.stress_value_sek | sek }}</td><td class="num">{{ cell.capital_sek | sek }}</td><td class="num">{{ cell.stress_gap_sek | sek }}</td>{% endif %}</tr>{% endfor %}
+</tbody></table></div></section>
+<section class="panel" data-context="kontroller"><h2>Kontroller</h2>
+{% for c in check.checks %}<div class="actuary-row"><strong>{{ c.name }}</strong><span class="pill">{{ 'Godkänd' if c.passed else 'Underkänd' }}</span><p>{{ c.detail }}</p></div>{% endfor %}</section>
+<section class="panel"><h2>Granskning och spårbarhet</h2><dl class="actuary-facts">
+<dt>Granskning</dt><dd>{% if check.reviewed_at %}{{ check.reviewed_at[:10] }} av {{ check.reviewed_by }}{% else %}Inte granskad. Granskningen görs av människa (G1).{% endif %}</dd>
+<dt>Kontroll</dt><dd><code>{{ check.check_id }}</code></dd>
+<dt>Granskningsunderlag · SHA-256</dt><dd><code>{{ check.review_checksum }}</code></dd>
+<dt>Källor · SHA-256</dt><dd><code>{{ check.source_checksum }}</code></dd>
+{% if check.case_id %}<dt>Ärende</dt><dd>En brist öppnade ett ärende för kapitalbufferten.</dd>{% endif %}
+</dl><p class="small muted">{{ check.note }}</p></section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,52 @@
+{# Sidochatten i aktuariens vyer (projekt 12 steg 4, B-062 G12). Vyns kontext följer med frågan som
+   etiketter som går att ta bort; servern bygger om innehållet ur vyns nyckel. #}
+{% set d = side.dialogue %}
+{% set active = d and d.active %}
+{% set fragment = side.root ~ '/' ~ side.ident ~ '/vy?vy=' ~ (side.view.key | urlencode) %}
+<aside class="sidechat" id="sidechat" aria-label="Samtal med aktuarien om vyn">
+  <header class="sidechat__head">
+    <span class="msg__mark" aria-hidden="true">{% include "partials/certa_mark.html" %}</span><b>Aktuarien</b>
+    {% if d %}<a href="{{ side.root }}/{{ side.ident }}">Öppna samtalet</a>{% endif %}
+    <button type="button" class="sidechat__close" data-sidechat-toggle aria-label="Dölj samtalet" title="Dölj samtalet">×</button>
+  </header>
+  <div class="sidechat__thread">
+    {% if active %}<div hx-get="{{ fragment }}" hx-trigger="every 3s" hx-select="#sidechat" hx-target="#sidechat" hx-swap="outerHTML" aria-hidden="true"></div>{% endif %}
+    {% if d %}
+      {% for turn in d.turns %}
+        <div class="msg msg--me"><p>{{ turn.instruction }}</p></div>
+        {% if turn.context %}<p class="msg__context">{% for item in turn.context %}<span class="chip chip--context">{{ item.label }}</span>{% endfor %}</p>{% endif %}
+        <div class="msg msg--ai"><div class="msg__body">
+          {% if turn.status in ['running', 'queued'] %}
+            <p class="dialogue-working" role="status"><span class="dialogue-working__dot" aria-hidden="true"></span>Aktuarien läser underlaget …</p>
+          {% else %}
+            {% if turn.result.get('summary') %}<div class="dialogue-text">{{ turn.result.summary }}</div>{% endif %}
+            {% set evidence = turn.result.get('output', {}).get('evidence', {}) if turn.result.get('output') else {} %}
+            {% if evidence.get('readings') %}<p class="msg__note">Underlag: {% for reading in evidence.readings %}{{ reading.title }}{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+            {% if d.deliveries | selectattr('run_id', 'equalto', turn.run_id) | list %}<p class="msg__note"><a href="{{ side.root }}/{{ side.ident }}">Diagram och rapporter finns i samtalet</a></p>{% endif %}
+          {% endif %}
+        </div></div>
+      {% endfor %}
+    {% else %}
+      <p class="sidechat__hint">Fråga om det du ser. Aktuarien får vyns innehåll som underlag och läser talen själv innan svaret.</p>
+    {% endif %}
+  </div>
+  {% if not active %}
+  <form method="post" action="{{ side.root }}/{{ side.ident }}/vy" hx-post="{{ side.root }}/{{ side.ident }}/vy" hx-select="#sidechat" hx-target="#sidechat" hx-swap="outerHTML" class="composer sidechat__composer" data-dialogue-composer>
+    <input type="hidden" name="csrf_token" value="{{ area_csrf }}">
+    <input type="hidden" name="submission_key" value="{{ side.submission_key }}">
+    <input type="hidden" name="vy" value="{{ side.view.key }}">
+    <div class="sidechat__chips" role="group" aria-label="Vyns kontext som följer med frågan">
+      {% for item in side.view.items %}
+      <label class="chip chip--context" title="Ta bort eller lägg tillbaka: {{ item.label }}"><input type="checkbox" name="ctx-{{ item.id }}" value="1" checked aria-label="Ta med i frågan: {{ item.label }}"><span>{{ item.label }}</span><span class="chip__x" aria-hidden="true">×</span></label>
+      {% endfor %}
+    </div>
+    <label class="visually-hidden" for="sidechat-message">Fråga om vyn</label>
+    <textarea id="sidechat-message" name="message" maxlength="6000" rows="2" required placeholder="Fråga om det du ser …"></textarea>
+    <div class="composer__row">
+      <small class="msg__note">Aktuarien ser vyns innehåll, inte mer än din roll.</small>
+      <button type="submit" class="composer__send" aria-label="Skicka"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 16V4M4.5 9.5 10 4l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+  </form>
+  {% endif %}
+  <script type="application/json" id="vyns-kontext">{{ side.machine | tojson }}</script>
+</aside>

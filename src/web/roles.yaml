@@ -10,8 +10,8 @@
 #   pages:     sidomenyns andra nivå. "also" markerar sidan som aktiv även under andra adresser.
 #   environments: miljöerna där ytan (eller en enskild sida) finns. I andra miljöer står
 #              den kvar i menyn och sidan visar en notis (G3).
-#   dialog:    rollens dialogyta (G9). Menyn visar den som Nytt samtal och Senaste samtal
-#              överst, inte som en arbetsyta.
+#   dialog:    en dialogyta (G9). Rollens första dialogyta visas som Nytt samtal och Senaste
+#              samtal överst i menyn; en roll med flera (operatören) ser de övriga som arbetsytor.
 # roles:  start är sidan efter inloggning. areas är rollens arbetsytor, eller all.
 #   decisions: godkännandeoperationer och beslut rollen får fatta, eller all. Beslut
 #              utanför listan kräver operatören, även på en sida rollen får öppna.
@@ -54,14 +54,20 @@ areas:
     pages:
       - {path: /central/fragor, label: Uppdrag, also: [/central/bolagsuppdrag], environments: [demo]}
       - {path: /central/uppdragsarkiv, label: Uppdragsarkiv, also: [/floden]}
+  aktuarie_samtal:
+    label: Samtal med aktuarien
+    dialog: true
+    prefixes: [/team/aktuarie/dialog]
+    pages:
+      - {path: /team/aktuarie/dialog, label: Nytt samtal}
   aktuarie:
     label: Aktuarie
     prefixes: [/team/aktuarie]
     pages:
-      - {path: /team/aktuarie/dialog, label: Samtal med aktuarien}
       - {path: /team/aktuarie, label: Översikt}
       - {path: /team/aktuarie/varderingar, label: Värderingar}
       - {path: /team/aktuarie/antaganden, label: Antaganden}
+      - {path: /team/aktuarie/kapitalbuffert, label: Kapitalbuffert}
   kapital:
     label: Kapitalförvaltning
     prefixes: [/team/kapital]
@@ -90,8 +96,9 @@ roles:
     decisions: [enroll_insured_person, receive_premium_payment, register_salary_report, set_policy_paid_up]
   aktuarie:
     label: Aktuarie
-    start: /team/aktuarie
-    areas: [aktuarie]
+    # Aktuariens startsida är samtalet med aktuarieagenten (B-062 G9, projekt 12 steg 4)
+    start: /team/aktuarie/dialog
+    areas: [aktuarie_samtal, aktuarie]
     # Att anta grunder och fastställa värderingar förblir operatörens beslut tills vidare.
     decisions: []
   kapitalforvaltare:

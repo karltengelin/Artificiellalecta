@@ -11,6 +11,8 @@ B-036 och B-041. Arbetsbranch: `codex/aktuarie-teamyta-a3`.
 
 | Adress | Innehåll och handlingar |
 |---|---|
+| `/team/aktuarie/dialog` | Aktuariens startsida: samtalet med aktuarien i dialogytans form, med diagram och rapporter i svaren (projekt 12 steg 4, B-062 G9). Se [arbetsväg och drift](aktuarie_dialog.md) |
+| `/team/aktuarie/kapitalbuffert` | Den senaste kontrollen av kapitalbufferten E_min som aggregat: E_min, bolagskontot, brist, stressgap, likviditet, läge per uttagsdel och kontroller. Bara läsning; granskningen G1 görs av människa (projekt 12 steg 4) |
 | `/team/aktuarie` | Översikt över gällande grunder, rapporter, agentuppdrag och väntande granskningar. FI-frister återges som statisk **plan**, enligt aktuarieteamets plan §2.4 |
 | `/team/aktuarie/rapporter` | Beställ produktrapport för ett tillgängligt år med valfri precisering, se tidigare rapporters status |
 | `/team/aktuarie/rapporter/<flow_id>` | Steg, sammanfattning, verifierad PDF-förhandsvisning, godkännande/avslag, avbrott och spåret *Så togs rapporten fram* |
@@ -148,6 +150,7 @@ Inga adapter- eller operationsändringar behövdes för A3:s arbetsvägar.
 
 ## Dialog och analys, tillbyggnad 2026-11-02
 
-`/team/aktuarie/dialog` är ingången för öppna aktuariella uppdrag och följdfrågor.
+`/team/aktuarie/dialog` är ingången för öppna aktuariella uppdrag och följdfrågor, och sedan
+projekt 12 steg 4 aktuariens startsida. Vyerna har en sidochatt med vyns kontext (B-062 G12).
 Agenten väljer behöriga data och analysverktyg. Registervyer och mänskligt
 fastställande finns kvar. Se [arbetsväg och drift](aktuarie_dialog.md).

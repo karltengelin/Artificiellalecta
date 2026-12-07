@@ -8,6 +8,7 @@ from fastapi.responses import RedirectResponse
 from starlette.concurrency import run_in_threadpool
 
 from services import OperationContext, ServiceError
+from web import view_context
 from web.handler import read, service
 from web.operator_auth import area_action, decision_action
 from web.operator_forms import HEADERS
@@ -29,7 +30,8 @@ def listing(request, *, error=None, values=None, status_code=200):
         raise HTTPException(503, "Värderingarna eller grundregistret kunde inte läsas. Kontrollera anslutningen.") from None
     return page(request, "actuary_valuations.html", {"runs": runs, "bases": bases,
         "valuation_status": STATUS, "valuation_purpose": PURPOSE, "error": error,
-        "values": values or {}, "request_token": token(request, "valuation:start")}, status_code=status_code)
+        "values": values or {}, "request_token": token(request, "valuation:start")}, status_code=status_code,
+        view=view_context.valuations(runs))
 
 
 @router.get(ROOT)
@@ -71,7 +73,8 @@ def detail(request, run_id, *, error=None, status_code=200):
         raise HTTPException(503, "Värderingskörningen kunde inte läsas.") from None
     return page(request, "actuary_valuation.html", {"run": run, "error": error,
         "valuation_status": STATUS, "valuation_purpose": PURPOSE,
-        "request_token": token(request, f"valuation:lock:{run.run_id}:{run.review_checksum}")}, status_code=status_code)
+        "request_token": token(request, f"valuation:lock:{run.run_id}:{run.review_checksum}")}, status_code=status_code,
+        view=view_context.valuation(run))
 
 
 @router.get(ROOT + "/{run_id}")

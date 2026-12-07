@@ -8,6 +8,7 @@ from fastapi.responses import RedirectResponse
 from starlette.concurrency import run_in_threadpool
 
 from services import OperationContext, ServiceError
+from web import side_chat, view_context
 from web.actuary_presenters import assumption_groups
 from web.handler import read, render, service
 from web.operator_auth import current_session, decision_action
@@ -20,8 +21,11 @@ ROOT = "/team/aktuarie"
 BASES = ROOT + "/antaganden"
 
 
-def page(request, template, context, *, status_code=200):
-    response = render(request, template, {"operator_page": True, "actuary_page": True, **context}, status_code=status_code)
+def page(request, template, context, *, status_code=200, view=None):
+    """En aktuariesida; med vyns kontext (G12) får sidan sidochatten med aktuarien."""
+    side = side_chat.panel(request, view) if view is not None else None
+    response = render(request, template, {"operator_page": True, "actuary_page": True, "side": side, **context},
+                      status_code=status_code)
     response.headers.update(HEADERS)
     return response
 
@@ -46,7 +50,27 @@ def overview(request: Request):
         context["basis_list"] = read(request, "list_valuation_bases", {})
     except Exception:
         context["errors"].append("Antagandebiblioteket kunde inte läsas.")
-    return page(request, "actuary_overview.html", context)
+    view = view_context.overview(context["valuations"], context["basis_list"]) if not context["errors"] else None
+    return page(request, "actuary_overview.html", context, view=view)
+
+
+@router.get(ROOT + "/kapitalbuffert")
+def capital_buffer(request: Request):
+    """Den senaste kontrollen av kapitalbufferten E_min, bara läsning (projekt 12 steg 4, B-062 G12).
+
+    Granskningen (G1, review_capital_buffer_check) görs fortfarande av människa utanför webben.
+    """
+    try:
+        check = read(request, "get_capital_buffer_check", {}).payload
+    except ServiceError as exc:  # ingen kontroll eller inga kontroller i miljön: en notis i stället för ett fel (G3)
+        return page(request, "actuary_buffer.html", {"check": None,
+                                                     "notice": describe_error(exc, service(request).rules).message})
+    except Exception:
+        raise HTTPException(503, "Kontrollen av kapitalbufferten kunde inte läsas.") from None
+    return page(request, "actuary_buffer.html", {"check": check, "notice": None,
+                                                  "totals": view_context.BUFFER_TOTALS,
+                                                  "statuses": view_context.BUFFER_STATUS},
+                view=view_context.buffer(check))
 
 
 @router.get(BASES)
@@ -55,7 +79,7 @@ def basis_list(request: Request):
         data = read(request, "list_valuation_bases", {})
     except Exception:
         raise HTTPException(503, "Antagandebiblioteket kunde inte läsas.") from None
-    return page(request, "actuary_bases.html", {"basis_list": data})
+    return page(request, "actuary_bases.html", {"basis_list": data}, view=view_context.bases(data))
 
 
 def basis_detail_page(request, code, *, error=None, status_code=200):
@@ -66,9 +90,10 @@ def basis_detail_page(request, code, *, error=None, status_code=200):
         raise HTTPException(view.status_code, view.message) from None
     except Exception:
         raise HTTPException(503, "Grunden kunde inte läsas.") from None
-    return page(request, "actuary_basis.html", {"basis": basis, "error": error,
-        "groups": assumption_groups(basis.assumptions),
-        "request_token": token(request, f"basis:{code}:{basis.checksum}")}, status_code=status_code)
+    groups = assumption_groups(basis.assumptions)
+    return page(request, "actuary_basis.html", {"basis": basis, "error": error, "groups": groups,
+        "request_token": token(request, f"basis:{code}:{basis.checksum}")}, status_code=status_code,
+        view=view_context.basis(basis, groups))
 
 
 @router.get(BASES + "/{code}")

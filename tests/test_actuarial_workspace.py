@@ -13,6 +13,7 @@ from sqlalchemy import inspect, select
 
 from agents.actuarial_dialogue import ActuarialDialogue
 from agents.actuarial_workbench import Workbench, WorkbenchInput
+from agents.company_capabilities import ACTUARY_READS
 from agents.gateways import GatewayError
 from ai import AIClient, AIConfig
 from ai.providers.fake import FakeProvider, text_result, tool_call_result
@@ -223,7 +224,9 @@ def test_real_harness_selects_analysis_and_fabricated_reference_is_rejected(web,
     view = dialog.view(ident, HUMAN)
     assert view["turns"][0]["status"] == "needs_human"
     assert any(d["kind"] == "analysis" for d in view["deliveries"])
-    assert {t.name for t in fake.requests[0].tools} == {"actuarial_workbench", "list_regulatory_documents", "read_regulatory_document", "write_draft"}
+    # Arbetsbänken, källorna, utkasten och bolagets aggregat (B-062 G9, projekt 12 steg 4)
+    assert {t.name for t in fake.requests[0].tools} == {"actuarial_workbench", "list_regulatory_documents",
+        "read_regulatory_document", "write_draft", *ACTUARY_READS}
     with pytest.raises(ValueError, match="inte aktivt"):
         Workbench(web.service, web.service, ident).invoke("aktuarie", view["turns"][0]["run_id"],
             WorkbenchInput(action="catalog", name="", arguments_json="{}"))
@@ -411,3 +414,134 @@ def test_actuarial_migration_and_concurrent_submission_postgres():
             assert "policy_id" not in json.dumps(computed.model_dump())
         finally:
             role_engine.dispose()
+
+
+# --- sidochatten med vyns kontext (projekt 12 steg 4, B-062 G12) ----------------------------------------
+
+
+def test_view_context_only_uses_operations_the_actuary_agent_may_read():
+    from pathlib import Path
+
+    import yaml
+
+    from web.view_context import SOURCES
+
+    register = yaml.safe_load(Path("src/services/access_register.yaml").read_text(encoding="utf-8"))
+    flat = {name: level for section in register.values() if isinstance(section, dict)
+            for name, level in section.items()}
+    assert {name: flat.get(name) for name in SOURCES} == dict.fromkeys(SOURCES, "AGENT")
+
+
+def test_side_chat_sends_the_chosen_view_context_and_the_numbers_are_read(web, tmp_path):
+    from web.view_context import valuation
+
+    run_id = saved_run(web)
+    run = web.service.execute("get_valuation_run", SYSTEM, {"run_id": run_id}).output
+    read = tool_call_result("get_valuation_run", {"data": {"run_id": run_id}, "reason": "Läser värderingen i vyn"},
+                            call_id="read-1")
+    summary = f"Värderingen {run.valuation_date.isoformat()} omfattar {run.policies} värderade försäkringar."
+    done = text_result(json.dumps({"status": "answered", "summary": summary, "questions": [], "limitations": [],
+                                   "analysis_refs": []}, ensure_ascii=False))
+    ai, fake = client([read, done])
+    web.app.state.actuarial_dialogue = ActuarialDialogue(web.service, web.service, ai, journal_dir=tmp_path)
+    web.app.state.operator_auth = OperatorAuth("karl", PasswordHasher().hash("syntetisk-dialoglosenfras"))
+    origin = {"Origin": "https://testserver"}
+    view_url = f"/team/aktuarie/varderingar/{run_id}"
+    with TestClient(web.app, base_url="https://testserver") as http:
+        assert 'id="sidechat"' not in http.get(view_url).text  # utan inloggning ingen sidochatt
+        login = http.get("/logga-in")
+        http.post("/logga-in", data={"username": "karl", "password": "syntetisk-dialoglosenfras",
+                  "csrf_token": login.context["session_csrf"]}, headers=origin)
+        page = http.get(view_url)
+        side = page.context["side"]
+        assert 'id="sidechat"' in page.text and 'id="vyns-kontext"' in page.text and "Tabell: läge och födelsekohort" in page.text
+        assert side["machine"]["nyckel"] == f"vardering:{run_id}" and side["machine"]["källa"] == "get_valuation_run"
+        url = f"/team/aktuarie/dialog/{side['ident']}/vy"
+        form = {"csrf_token": page.context["operator_csrf"], "submission_key": side["submission_key"],
+                "vy": side["view"].key, "message": "Vad är det för tabell?", "ctx-nyckeltal": "1"}
+        # Nyckeln avgör vad som byggs; webbläsaren kan inte skicka egen text eller okända fält
+        assert http.post(url, data={**form, "vy": "../hemligt"}, headers=origin).status_code == 404
+        assert http.post(url, data={**form, "ctx-annat": "1"}, headers=origin).status_code == 400
+        assert http.post(url, data={**form, "vy": f"vardering:{uuid4()}"}, headers=origin).status_code == 409
+        posted = http.post(url, data=form, headers={**origin, "HX-Request": "true"})
+        assert posted.status_code == 200
+        assert 'id="sidechat"' in posted.text and "Vad är det för tabell?" in posted.text
+        conversation = web.app.state.actuarial_dialogue.view(side["ident"], HUMAN)
+        (turn,) = conversation["turns"]
+        assert turn["status"] == "completed" and turn["context"] == [{"id": "nyckeltal", "label": "Nyckeltal"}]
+        # Modellen fick den valda delen, byggd på servern, och läste talet själv
+        background = fake.requests[0].messages[0].text
+        assert "Vyns kontext" in background and str(run_id) in background and "Tabell: läge" not in background
+        assert turn["result"]["output"]["evidence"]["readings"][0]["operation"] == "get_valuation_run"
+        fragment = http.get(f"{url}?vy={side['view'].key}")
+        assert summary in fragment.text and "Nyckeltal" in fragment.text
+        assert summary in http.get(f"/team/aktuarie/dialog/{side['ident']}").text
+    assert [i.id for i in valuation(run).items] == ["nyckeltal", "kontroller", "segment", "ej-beraknat"]
+
+
+def test_every_actuary_view_describes_itself_for_the_side_chat(web, tmp_path):
+    ai, _ = client([])
+    web.app.state.actuarial_dialogue = ActuarialDialogue(web.service, web.service, ai, journal_dir=tmp_path)
+    web.app.state.operator_auth = OperatorAuth("karl", PasswordHasher().hash("syntetisk-dialoglosenfras"))
+    origin = {"Origin": "https://testserver"}
+    with TestClient(web.app, base_url="https://testserver") as http:
+        login = http.get("/logga-in")
+        http.post("/logga-in", data={"username": "karl", "password": "syntetisk-dialoglosenfras",
+                  "csrf_token": login.context["session_csrf"]}, headers=origin)
+        for url, key in [("/team/aktuarie", "oversikt"), ("/team/aktuarie/varderingar", "varderingar"),
+                         ("/team/aktuarie/antaganden", "antaganden"),
+                         ("/team/aktuarie/antaganden/SIM-V-2026-01", "antagande:SIM-V-2026-01")]:
+            page = http.get(url)
+            side = page.context["side"]
+            assert page.status_code == 200 and side["view"].key == key and side["view"].items, url
+            assert all(len(item.text) <= 3000 for item in side["view"].items)
+
+
+BUFFER = {"check_id": "94e34306-aced-4aa3-bd5a-2f57d4b91ddf", "kind": "capital_buffer", "period_end": "2026-11-30",
+          "next_month": "2026-12-01", "version": 2, "status": "reviewed", "review_checksum": "a" * 64,
+          "source_checksum": "b" * 64, "outcome": "covered",
+          "totals": {"parts": 40, "parts_with_gap": 12, "floor_parts": 0, "guarantee_sek": "229038.00",
+                     "stress_value_sek": "61000000.00", "capital_sek": "74132633.70", "stress_gap_sek": "2100000.00",
+                     "liquidity_parts": 30, "liquidity_m_sek": "80923.14", "liquidity_sek": "971077.66",
+                     "e_min_sek": "3071077.66", "company_balance_sek": "10520000.00", "shortfall_sek": "0.00"},
+          "cells": [{"state": "paying", "state_label": "Under utbetalning", "parts": 30, "parts_with_gap": 12,
+                     "guarantee_sek": "229038.00", "stress_value_sek": "61000000.00", "capital_sek": "70000000.00",
+                     "stress_gap_sek": "2100000.00", "hidden_reason": None},
+                    {"state": "deferred", "state_label": "Uppskjuten", "parts": None, "hidden_reason": "färre än 10"}],
+          "checks": [{"name": "journalens läge", "passed": True, "detail": "stängd"}], "checks_passed": True,
+          "stress": {}, "rules": ["PR-ITP1-028"], "design": "A8", "quantities": {"e_min_sek": "E_min: stressgap plus likviditet"},
+          "case_id": None, "created_by": "system", "created_at": None, "reviewed_by": "karl",
+          "reviewed_at": "2026-12-06T09:55:00+00:00", "review_note": "fritext som inte följer med", "supersedes_id": None,
+          "note": "Vald simuleringsbuffert enligt PR-ITP1-028."}
+
+
+def test_capital_buffer_view_is_read_only_with_context_or_a_notice(web, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    import web.routes.actuary as actuary_routes
+    import web.view_context as context_module
+
+    ai, _ = client([])
+    web.app.state.actuarial_dialogue = ActuarialDialogue(web.service, web.service, ai, journal_dir=tmp_path)
+    web.app.state.operator_auth = OperatorAuth("karl", PasswordHasher().hash("syntetisk-dialoglosenfras"))
+    origin = {"Origin": "https://testserver"}
+    with TestClient(web.app, base_url="https://testserver") as http:
+        login = http.get("/logga-in")
+        http.post("/logga-in", data={"username": "karl", "password": "syntetisk-dialoglosenfras",
+                  "csrf_token": login.context["session_csrf"]}, headers=origin)
+        empty = http.get("/team/aktuarie/kapitalbuffert")
+        assert empty.status_code == 200 and "Ingen kontroll att visa" in empty.text and empty.context["side"] is None
+        real_read = actuary_routes.read
+
+        def fake_read(request, operation, data):
+            return SimpleNamespace(payload=BUFFER) if operation == "get_capital_buffer_check" else real_read(request, operation, data)
+
+        monkeypatch.setattr(actuary_routes, "read", fake_read)
+        monkeypatch.setattr(context_module, "read", fake_read)
+        page = http.get("/team/aktuarie/kapitalbuffert")
+        assert page.status_code == 200 and "3 071 077,66" in page.text and "Uppskjuten" in page.text
+        assert "<form" not in page.text.split('id="sidechat"')[0].split("<main")[-1]  # vyn själv har inga beslut
+        items = {item.id: item.text for item in page.context["side"]["view"].items}
+        assert "E_min: 3 071 077,66 kr" in items["totaler"] and "granskad" in items["totaler"]
+        assert "dolt (färre än 10)" in items["celler"] and "fritext" not in " ".join(items.values())
+        assert context_module.rebuild(SimpleNamespace(), "kapitalbuffert").items[0].text == items["totaler"]

@@ -1,4 +1,8 @@
-"""Samtal med aktuarien. Inga uppgiftsspecifika analysknappar eller modellval i formuläret."""
+"""Samtal med aktuarien: aktuariens startsida (projekt 12 steg 4, B-062 G9–G10).
+
+Inga uppgiftsspecifika analysknappar eller modellval i formuläret. Samtalen ligger i aktuariedialogens
+tabeller och listas under Senaste samtal i aktuariens meny.
+"""
 
 from uuid import uuid4
 
@@ -7,22 +11,30 @@ from fastapi.responses import RedirectResponse, Response
 from starlette.concurrency import run_in_threadpool
 
 from services.errors import ServiceError
+from web import side_chat, view_context
 from web.operator_auth import area_action, area_actor, current_session
 from web.operator_forms import HEADERS
 from web.routes.actuary import page
 from web.routes.auth import auth_form
+from web.routes.company_dialogue import greeting
 
 router = APIRouter()
 ROOT = "/team/aktuarie/dialog"
 
+#: Förslagen på startsidan gäller det aktuarien klarar med arbetsbänken och läsverktygen.
+SUGGESTIONS = (
+    ("Värderingen", "Förklara den senaste fastställda värderingen: FTA, kapital och vad som driver skillnaden."),
+    ("Kapitalbufferten", "Hur ser den senaste kontrollen av kapitalbufferten E_min ut, och vad betyder bristen?"),
+    ("Antagandena", "Undersök om dödlighetsantagandena är rimliga och visa underlag och osäkerhet."),
+    ("Beståndet", "Hur har beståndet och premierna utvecklats det senaste året?"),
+)
+
 
 def workspace(request):
-    value = getattr(request.app.state, "actuarial_dialogue", None)
-    if value is None:
+    if getattr(request.app.state, "actuarial_dialogue", None) is None:
         raise HTTPException(503, "Aktuariedialogen är inte ansluten. Aktivera WEB_ACTUARY_WORKSPACE och starta om webben.")
-    settings = request.app.state.settings
-    if ((value.environment_id is not None and value.environment_id != settings.database)
-            or (value.dataset_ref is not None and value.dataset_ref != settings.dataset_ref)):
+    value = side_chat.console_or_none(request)
+    if value is None:
         raise HTTPException(503, "Aktuariedialogen stämmer inte med vald datamiljö")
     return value
 
@@ -35,8 +47,13 @@ def reader(request):
 @router.get(ROOT)
 def listing(request: Request):
     session = current_session(request)
-    items = workspace(request).listing(reader(request)) if session and session.user_id else []
+    try:
+        console = workspace(request)
+    except HTTPException:  # startsidan visar en notis i stället för ett fel när dialogen saknas (G3)
+        console = None
+    items = console.listing(reader(request)) if console and session and session.user_id else []
     return page(request, "actuarial_dialogue.html", {"conversations": items, "dialogue": None,
+        "available": console is not None, "greeting": greeting(), "suggestions": SUGGESTIONS,
         "conversation_id": uuid4().hex, "submission_key": uuid4().hex})
 
 
@@ -99,3 +116,43 @@ def delivery(request: Request, ident: str, delivery_id: str, filename: str):
         headers["Content-Disposition"] = 'attachment; filename="underlag.json"'
         return Response(json.dumps(result, ensure_ascii=False), media_type="application/json", headers=headers)
     raise HTTPException(404, "Leveransformatet saknas")
+
+
+# --- sidochatten i vyerna (B-062 G12) ------------------------------------------------------------------
+
+
+def side_fragment(request: Request, ident: str, key: str):
+    """Sidochattens del av sidan för ett samtal: tråden, och formuläret med vyns etiketter när ingen körning pågår."""
+    console, actor = side_chat.require(request), reader(request)
+    try:
+        dialogue = console.view(ident, actor)
+    except ServiceError:
+        raise HTTPException(404, "Samtalet finns inte") from None
+    view = view_context.rebuild(request, key)
+    return page(request, "partials/side_chat.html",
+                {"side": side_chat.panel(request, view, ident=ident, dialogue=dialogue)})
+
+
+@router.get(ROOT + "/{ident}/vy")
+def side_view(request: Request, ident: str, vy: str = ""):
+    return side_fragment(request, ident, vy)
+
+
+@router.post(ROOT + "/{ident}/vy")
+async def side_submit(request: Request, ident: str, background: BackgroundTasks):
+    form = await auth_form(request, {"csrf_token", "message", "submission_key", "vy",
+                                     *(f"ctx-{item}" for item in view_context.CONTEXT_IDS)})
+    actor = area_action(request, form)
+    console = side_chat.require(request)
+    key = form.get("vy", "")
+    view = await run_in_threadpool(view_context.rebuild, request, key)
+    context = view.selected([name[4:] for name, value in form.items() if name.startswith("ctx-") and value == "1"])
+    try:
+        turn_id = await run_in_threadpool(console.submit, ident, form.get("message", ""), actor=actor,
+                                          key=form.get("submission_key", ""), context=context)
+    except (ValueError, ServiceError):
+        raise HTTPException(409, "Frågan kunde inte beställas. Läs samtalet och kontrollera pågående arbete.") from None
+    background.add_task(console.process, turn_id)
+    if request.headers.get("HX-Request") == "true":
+        return await run_in_threadpool(side_fragment, request, ident, key)
+    return RedirectResponse(f"{ROOT}/{ident}", status_code=303, headers=HEADERS)

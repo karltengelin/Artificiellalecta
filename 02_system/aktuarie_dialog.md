@@ -5,8 +5,11 @@ Metod: [aktuariell analys](../03_skills/beräkning/aktuariell-analys.md).
 
 ## Människans arbetsväg
 
-Öppna `/team/aktuarie/dialog`, logga in som operatör och skriv uppdraget.
-Följdfrågor återanvänder samma samtal. Agenten väljer själv data och analys ur
+Samtalet är aktuariens startsida (`/team/aktuarie/dialog`, projekt 12 steg 4, B-062 G9). Logga in som
+aktuarie eller operatör och skriv uppdraget. Sidan har samma form som operatörens dialogyta: en
+inmatningsruta med förslag, och svaren i en tråd där diagram och rapporter från arbetsbänken visas i
+det svar de hör till. Aktuariens samtal listas under **Senaste samtal** i menyn; operatören når dem
+under arbetsytan **Samtal med aktuarien**. Följdfrågor återanvänder samma samtal. Agenten väljer själv data och analys ur
 sin katalog. Det finns inga separata knappar för exempelvis osäkerhetsbedömning.
 Registervyer och mänskligt fastställande finns kvar på teamytan.
 
@@ -15,6 +18,25 @@ Samtalet, körstatus och leveranser sparas i vald databas. Varje användarmeddel
 unik aktiv beställning skyddar mot dubbelklick och samtidiga uppdrag. Avbryt
 stoppar kommande verktygsanrop och publicering; ett redan påbörjat modellanrop
 kan fortfarande kosta pengar. Ett avbrutet arbete körs aldrig om automatiskt.
+
+## Sidochatten i vyerna (B-062 G12)
+
+Översikten, värderingarna, en enskild värdering, antagandebiblioteket, en grund och kapitalbufferten
+har en sidochatt till höger. Vyn beskriver vad den visar i en maskinläsbar del av sidan
+(`<script type="application/json" id="vyns-kontext">`): vy, objekt, period, källa och de aggregat
+som syns, uppdelade i delar som nyckeltal, kontroller och tabeller. Delarna visas som etiketter
+ovanför inmatningen och kan tas bort före frågan.
+
+- Kontexten byggs i betrodd kod (`src/web/view_context.py`) ur samma läsningar som sidan, och bara ur
+  operationer som aktuarieagenten själv får läsa (`AGENT` i åtkomstregistret). Fria texter som
+  motiveringar och granskningsanteckningar följer inte med. Inga skärmbilder.
+- När frågan skickas byggs kontexten om på servern ur vyns nyckel. Webbläsaren väljer bara vilka
+  delar som följer med och kan inte skicka egen text.
+- Sidochatten är ett vanligt samtal i aktuariedialogen. Kontexten sparas med meddelandet och syns som
+  etiketter i tråden. Agenten får den först i bakgrunden och läser talen med sina verktyg innan de
+  används; harness talkontroll gäller som vanligt.
+- Dialogen har aktuariens läsverktyg för bolagets aggregat (`ACTUARY_READS`: mått, bestånd,
+  premieflöden, värderingar, bokslutsunderlag, kapitalbuffert och grunder) utöver arbetsbänken.
 
 ## Arkitektur och data
 
