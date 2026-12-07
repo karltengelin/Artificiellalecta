@@ -1,6 +1,15 @@
 # Bolagsorkestratör i lokal demo
 
-Öppna **Operatörscentral → Fråga bolaget** på `/central/fragor`.
+Operatörens startsida **Samtal** (`/samtal`, projekt 12 steg 2, B-062 G9–G11) är dialogen
+med orkestratorn. Ett samtal är ett bolagsuppdrag i samma lagring som nedan: frågan startar
+uppdraget och en följdfråga blir en ny beställningsversion. Efter en fråga eller ett beslut kör
+webben köade delar i följd i bakgrunden (högst åtta i rad, inom uppdragets egen körbudget) och
+sidan frågar efter nytt läge var tredje sekund. Den stannar vid beslut, domänsteg, avbrott och
+budgetstopp. Ett beslutskort i samtalet anropar samma granskning som uppdragssidan. Regelbeslut
+som kräver regelversion, giltighetsdag och commit fylls i på uppdragssidan. Senaste samtal
+listas i menyn. Körspår, övertagande och domänkvitton finns på uppdragssidan nedan.
+
+Öppna **Fråga bolaget** på `/central/fragor` för uppdragssidorna med en del i taget.
 Sätt `WEB_COMPANY_ORCHESTRATOR=true` i lokal `.env` och använd DEMO-genvägen.
 Vid en enstaka provstart går det att använda
 `python scripts/web/start_ui.py --db demo --company-orchestrator`. Logga in

@@ -42,8 +42,8 @@ ledningsfråga, exempelvis ett återkommande kvalitetsproblem eller en budgetavv
 Väsentlighet, tidsfönster och ansvarig måste preciseras; inga automatiska
 eskaleringströsklar införs genom planen.
 
-**Plattform med teamområden.** Centralen är startsidan i en gemensam
-webbplattform, där varje team har ett eget område. Försäkringsteamets område är
+**Plattform med teamområden.** Centralen är bolagslägets vy i en gemensam
+webbplattform (operatörens startsida är sedan projekt 12 steg 2 dialogytan `/samtal`, B-062 G9), där varje team har ett eget område. Försäkringsteamets område är
 dagens handläggar-UI. Compliance, aktuarie och senare team får egna områden.
 Ett område exponerar bara teamets egen agent, och centralen länkar till alla
 områden och visar deras läge. Arbete över flera team startas härifrån som flöden

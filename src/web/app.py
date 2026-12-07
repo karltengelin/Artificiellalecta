@@ -46,6 +46,7 @@ from web.routes import (
     case_workspace,
     cases,
     changes,
+    company_dialogue,
     company_missions,
     development,
     enrollment,
@@ -140,6 +141,7 @@ def create_app(
     app.include_router(operator.router)
     app.include_router(mission_archive.router)
     app.include_router(company_missions.router)
+    app.include_router(company_dialogue.router)
     app.include_router(development.router)
     app.include_router(capital.router)
     app.include_router(capital_orders.router)
@@ -178,7 +180,7 @@ def create_app(
         if request.url.path.startswith(development.BASE):
             return development.respond(request, "error.html", {"error": error}, status_code=exc.status_code)
         response = render(request, "error.html", {"error": error}, status_code=exc.status_code)
-        if request.url.path.startswith((company_missions.BASE, company_missions.OLD_BASE, mission_archive.BASE, "/floden", "/team/aktuarie")):
+        if request.url.path.startswith((company_missions.BASE, company_missions.OLD_BASE, company_dialogue.ROOT, mission_archive.BASE, "/floden", "/team/aktuarie")):
             response.headers.update(HEADERS)
         return response
 
@@ -208,7 +210,7 @@ def create_app(
             response = render(request, "error.html", {"error": error}, status_code=503)
             response.headers["Cache-Control"] = "no-store"
             return response
-        if request.url.path.startswith((company_missions.BASE, company_missions.OLD_BASE, mission_archive.BASE, "/floden", "/team/aktuarie")):
+        if request.url.path.startswith((company_missions.BASE, company_missions.OLD_BASE, company_dialogue.ROOT, mission_archive.BASE, "/floden", "/team/aktuarie")):
             error = ErrorView("error", "Uppdraget kunde inte läsas", "Kontrollera uppdragslistan innan du försöker igen.",
                               503, nothing_changed=False)
             response = render(request, "error.html", {"error": error}, status_code=503)

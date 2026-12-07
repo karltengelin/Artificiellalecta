@@ -22,8 +22,8 @@ Lakebase-tabellerna och i händelseloggen. UI:t är tjänstelagrets första klie
 (Fas 3b/5) använder senare samma operationer, med samma spår i loggen (B-017).
 
 **Försäkringsteamets område (B-036).** På bolagets gemensamma plattform är handläggar-UI:t försäkringsteamets
-område. Operatörscentralen är operatörens startsida efter inloggning ([projekt 10](../projekt/10_operatörscentral/PROJEKTPLAN.md),
-OC-8). Här nås bara försäkringsteamets agent, handläggaragenten. Flöden över flera team och andra teams
+område. Operatörens startsida efter inloggning är dialogytan **Samtal** (`/samtal`, projekt 12 steg 2, B-062 G9).
+Operatörscentralens bolagsläge ([projekt 10](../projekt/10_operatörscentral/PROJEKTPLAN.md)) nås från menyn. Här nås bara försäkringsteamets agent, handläggaragenten. Flöden över flera team och andra teams
 agenter hör hemma i centralen respektive i teamens egna områden.
 
 ## 2. Teknik och gränser
@@ -41,7 +41,8 @@ agenter hör hemma i centralen respektive i teamens egna områden.
   personnummer. Saknas nätet används reserven `system-ui`.
   Skalet heter Certa och har en sidomeny till vänster med rollens arbetsytor och den
   aktuella ytans sidor, högst två nivåer (projekt 12, B-062 G1–G2). Menyn byggs ur
-  `src/web/roles.yaml` och är densamma i alla miljöer. Konto, miljö och byte av datakälla
+  `src/web/roles.yaml` och är densamma i alla miljöer. En roll med dialogyta (i dag operatören) har
+  **Nytt samtal**, **Väntande beslut** och **Senaste samtal** i menyn (G9–G10). Konto, miljö och byte av datakälla
   ligger längst ned i menyn. På smala skärmar fälls menyn ut via **Meny**. Tabeller med
   fler kolumner än vad som ryms kan rullas i sitt eget område.
 - **Bara tjänstelagret.** Webbkoden anropar `ServiceLayer.execute/approve/reject` och läsoperationerna,
