@@ -1,38 +1,100 @@
-{% extends "actuary_base.html" %}
-{% block title %}Samtal med aktuarien{% endblock %}
-{% block actuary_content %}
-<p class="oc-eyebrow">AKTUARIETEAMETS ARBETSPLATS</p><h1>Samtal med aktuarien</h1>
-<p class="actuary-intro">Ge ett uppdrag, undersök en fråga och arbeta vidare med resultatet tillsammans. Aktuarien hämtar underlag och väljer analysverktyg.</p>
-{% if area_user %}
-<details class="panel"><summary>Tidigare samtal</summary><p><a href="/team/aktuarie/dialog">Börja ett nytt samtal</a></p>{% for c in conversations %}<p><a href="/team/aktuarie/dialog/{{ c.id }}">{{ c.title }}</a></p>{% else %}<p>Inga tidigare samtal i denna miljö.</p>{% endfor %}</details>
-{% if dialogue %}
-{% if dialogue.active %}<div hx-get="/team/aktuarie/dialog/{{ dialogue.id }}" hx-trigger="every 3s" hx-select=".actuary-body" hx-target=".actuary-body" hx-swap="outerHTML" aria-hidden="true"></div>{% endif %}
-<section class="dialogue-messages" aria-label="Samtal">
-{% for turn in dialogue.turns %}
-<article class="panel dialogue-human"><p class="oc-eyebrow">DU</p><p class="dialogue-text">{{ turn.instruction }}</p></article>
-<article class="panel"><p class="oc-eyebrow">AKTUARIEN · {{ dialogue.statuses[turn.status] }}</p>
-{% if turn.result.get('summary') %}<div class="dialogue-text">{{ turn.result.summary }}</div>{% endif %}
-{% set answer=turn.result.get('output',{}).get('result',{}) if turn.result.get('output') else {} %}
-{% for question in answer.get('questions',[]) %}<p><strong>För att komma vidare:</strong> {{ question }}</p>{% endfor %}
-{% if answer.get('limitations') %}<details><summary>Begränsningar</summary><ul>{% for limitation in answer.limitations %}<li>{{ limitation }}</li>{% endfor %}</ul></details>{% endif %}
-{% if turn.status in ['running','queued'] %}<p role="status">Uppdraget är sparat. Aktuarien arbetar med ditt meddelande.</p><p><a href="/team/aktuarie/dialog/{{ dialogue.id }}">Uppdatera samtalet</a></p>
-<form method="post" action="/team/aktuarie/dialog/{{ dialogue.id }}/avbryt/{{ turn.id }}" hx-boost="false"><input type="hidden" name="csrf_token" value="{{ area_csrf }}"><button class="secondary">Avbryt arbetet</button></form>{% endif %}
-<details><summary>Underlag och körspår</summary><p>{{ turn.run_id }}</p>{% if turn.result.get('cost_usd') is not none %}<p>{{ '%.4f' | format(turn.result.cost_usd) }} USD</p>{% endif %}
-{% for d in dialogue.deliveries if d.run_id == turn.run_id %}<p>{{ d.title }} · {{ d.checksum }}</p>{% endfor %}</details>
-</article>{% endfor %}</section>
-{% if dialogue.deliveries %}<section class="panel"><h2>Arbetsunderlag och leveranser</h2>
-{% for d in dialogue.deliveries %}{% set link='/team/aktuarie/dialog/' ~ dialogue.id ~ '/leverans/' ~ d.id %}
-{% if d.kind == 'chart' %}<figure><img src="{{ link }}/diagram.svg" alt="{{ d.title }}" class="dialogue-chart"><figcaption>{{ d.title }} · <a href="{{ link }}/diagram.svg">Hämta diagram</a></figcaption></figure>
-{% elif d.kind == 'report' %}<p><strong>{{ d.title }}</strong> <span class="pill">Utkast</span> · <a href="{{ link }}/rapport.pdf">PDF</a> · <a href="{{ link }}/rapport.md">Markdown</a></p>
-{% else %}<p><a href="{{ link }}/underlag.json">{{ d.title }}</a> · <span class="small muted">{{ d.id }}</span></p>{% endif %}
-{% endfor %}</section>{% endif %}
+{% extends "base.html" %}
+{% block title %}{{ (dialogue.title | truncate(60)) if dialogue else 'Samtal med aktuarien' }}{% endblock %}
+{% macro mark() %}<span class="msg__mark" aria-hidden="true">{% include "partials/certa_mark.html" %}</span>{% endmacro %}
+{% macro composer(action, field_id, placeholder) %}
+<form method="post" action="{{ action }}" class="composer{% if dialogue %} dialogue__col{% endif %}" hx-boost="false" data-dialogue-composer>
+  <input type="hidden" name="csrf_token" value="{{ area_csrf }}">
+  <input type="hidden" name="submission_key" value="{{ submission_key }}">
+  <label class="visually-hidden" for="{{ field_id }}">Skriv till aktuarien</label>
+  <textarea id="{{ field_id }}" name="message" maxlength="6000" rows="2" required placeholder="{{ placeholder }}"></textarea>
+  <div class="composer__row">
+    <span class="chip">Aktuarien</span>
+    <button type="submit" class="composer__send" aria-label="Skicka"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 16V4M4.5 9.5 10 4l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+</form>
+{% endmacro %}
+{% block content %}
+{# Aktuariens dialogyta (projekt 12 steg 4, B-062 G9–G10). Samtalen ligger i aktuariedialogens tabeller;
+   analyser, diagram och rapporter kommer från arbetsbänken och visas i svaret de hör till. #}
+<div class="dialogue" id="dialogue-main">
+{% if not dialogue %}
+  <div class="dialogue__col dialogue__col--start">
+    <div class="dialogue-hello">
+      {% include "partials/certa_mark.html" %}
+      <h1>{{ greeting }}{% if area_user %}, {{ area_user }}{% endif %}</h1>
+      <p>Ge aktuarien ett uppdrag eller undersök en fråga tillsammans. Aktuarien hämtar underlag, väljer analys och visar osäkerheten.</p>
+    </div>
+    {% if not area_user %}
+      <p class="dialogue-gap"><a href="/logga-in" hx-boost="false">Logga in</a> för att samtala med aktuarien.</p>
+    {% elif not available %}
+      <div class="dialogue-gap" role="note"><p><strong>Samtalen med aktuarien är inte anslutna i den här miljön.</strong> Värderingar och antaganden finns i menyn.</p></div>
+    {% else %}
+      {{ composer("/team/aktuarie/dialog/" ~ conversation_id, "actuarial-message", "Ge ett uppdrag eller ställ en fråga …") }}
+      <div class="dialogue-suggest" aria-label="Förslag">
+        {% for title, text in suggestions %}
+        <button type="button" data-suggest="{{ text }}"><b>{{ title }}</b><span>{{ text }}</span></button>
+        {% endfor %}
+      </div>
+      <p class="msg__note">Aktuarien arbetar med behöriga underlag i vald miljö och teamets ordinarie budget. Resultat och förslag kräver granskning; grunder och värderingar fastställs av människa.</p>
+      {% if conversations and not (menu_dialog and menu_dialog.id == 'aktuarie_samtal') %}
+      <p class="msg__label">Tidigare samtal</p>
+      <ul class="msg__sources">{% for c in conversations[:8] %}<li><a href="/team/aktuarie/dialog/{{ c.id }}">{{ c.title }}</a></li>{% endfor %}</ul>
+      {% endif %}
+    {% endif %}
+  </div>
+{% else %}
+  <header class="dialogue-topline">
+    <h1>{{ dialogue.title | truncate(80) }}</h1>
+    <span class="dialogue-topline__who">· Aktuarien</span>
+  </header>
+  <div class="dialogue__col dialogue-thread" aria-label="Samtal">
+    {% if dialogue.active %}<div hx-get="/team/aktuarie/dialog/{{ dialogue.id }}" hx-trigger="every 3s" hx-select="#dialogue-main" hx-target="#dialogue-main" hx-swap="outerHTML" aria-hidden="true"></div>{% endif %}
+    {% for turn in dialogue.turns %}
+      <div class="msg msg--me"><p>{{ turn.instruction }}</p></div>
+      {% if turn.context %}<p class="msg__context" aria-label="Vyns kontext">{% for item in turn.context %}<span class="chip chip--context">{{ item.label }}</span>{% endfor %}</p>{% endif %}
+      <div class="msg msg--ai">
+        {{ mark() }}
+        <div class="msg__body">
+          <p class="msg__trace" aria-label="Så togs svaret fram"><span><i class="msg__dot msg__dot--{{ turn.status }}"></i>Aktuarien · {{ dialogue.statuses[turn.status] | lower }}</span>
+            {%- if turn.result.get('cost_usd') is not none %}<span>{{ '%.2f' | format(turn.result.cost_usd) | replace('.', ',') }} USD</span>{% endif %}</p>
+          {% if turn.result.get('summary') %}<div class="dialogue-text">{{ turn.result.summary }}</div>{% endif %}
+          {% set answer = turn.result.get('output', {}).get('result', {}) if turn.result.get('output') else {} %}
+          {% for question in answer.get('questions', []) %}<p><strong>För att komma vidare:</strong> {{ question }}</p>{% endfor %}
+          {% set evidence = turn.result.get('output', {}).get('evidence', {}) if turn.result.get('output') else {} %}
+          {% if evidence.get('readings') %}
+            <p class="msg__label">Underlag</p>
+            <ul class="msg__sources">{% for reading in evidence.readings %}<li>{{ reading.title }} · läst ur bolagets data</li>{% endfor %}</ul>
+          {% endif %}
+          {% for d in dialogue.deliveries if d.run_id == turn.run_id %}
+            {% set link = '/team/aktuarie/dialog/' ~ dialogue.id ~ '/leverans/' ~ d.id %}
+            {% if d.kind == 'chart' %}
+            <figure class="msg__figure"><img src="{{ link }}/diagram.svg" alt="{{ d.title }}" loading="lazy"><figcaption>{{ d.title }} · <a href="{{ link }}/diagram.svg" hx-boost="false" target="_blank" rel="noopener">Öppna diagrammet</a></figcaption></figure>
+            {% elif d.kind == 'report' %}
+            <div class="msg__doc"><b>{{ d.title }}</b><span>Rapport · utkast · <a href="{{ link }}/rapport.pdf" hx-boost="false">PDF</a> · <a href="{{ link }}/rapport.md" hx-boost="false">Markdown</a></span></div>
+            {% endif %}
+          {% endfor %}
+          {% set analyses = dialogue.deliveries | selectattr('run_id', 'equalto', turn.run_id) | rejectattr('kind', 'in', ['chart', 'report']) | list %}
+          {% if answer.get('limitations') or analyses or turn.run_id %}
+          <details class="msg__card">
+            <summary><b>Underlag och begränsningar</b></summary>
+            {% if answer.get('limitations') %}<ul>{% for limitation in answer.limitations %}<li>{{ limitation }}</li>{% endfor %}</ul>{% endif %}
+            {% for d in analyses %}<p><a href="/team/aktuarie/dialog/{{ dialogue.id }}/leverans/{{ d.id }}/underlag.json" hx-boost="false">{{ d.title }}</a> · <span class="muted">{{ d.checksum[:12] }}</span></p>{% endfor %}
+            <p class="muted">Körning {{ turn.run_id }}</p>
+          </details>
+          {% endif %}
+          {% if turn.status in ['running', 'queued'] %}
+            <p class="dialogue-working" role="status"><span class="dialogue-working__dot" aria-hidden="true"></span>Aktuarien arbetar med ditt meddelande. Sidan uppdateras av sig själv.</p>
+            <form method="post" action="/team/aktuarie/dialog/{{ dialogue.id }}/avbryt/{{ turn.id }}" hx-boost="false"><input type="hidden" name="csrf_token" value="{{ area_csrf }}"><button class="secondary">Avbryt arbetet</button></form>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+  {% if not dialogue.active and area_user %}
+  <div class="dialogue__bottom">
+    {{ composer("/team/aktuarie/dialog/" ~ dialogue.id, "actuarial-follow", "Fortsätt samtalet …") }}
+  </div>
+  {% endif %}
 {% endif %}
-{% if not dialogue or not dialogue.active %}<section class="panel"><h2>{{ 'Fortsätt samtalet' if dialogue else 'Vad vill du arbeta med?' }}</h2>
-<form method="post" action="/team/aktuarie/dialog/{{ conversation_id }}" hx-boost="false" class="actuary-form" data-question-start>
-<input type="hidden" name="csrf_token" value="{{ area_csrf }}"><input type="hidden" name="submission_key" value="{{ submission_key }}">
-<label for="actuarial-message">Ditt meddelande</label><textarea name="message" id="actuarial-message" rows="5" maxlength="6000" required placeholder="Till exempel: Undersök om våra dödlighetsantaganden fortfarande är rimliga. Visa underlag, osäkerhet och vad en ändring skulle betyda för FTA."></textarea>
-<p class="small muted">Aktuarien arbetar med behöriga underlag i vald miljö. Modellkörningen använder teamets ordinarie budget. Resultat och förslag kräver granskning.</p>
-<button type="submit">Skicka till aktuarien</button><p data-question-progress role="status" hidden>Meddelandet registreras. Aktuarien börjar arbeta.</p>
-</form></section>{% endif %}
-{% else %}<section class="panel"><p><a href="/logga-in" hx-boost="false">Logga in som operatör</a> för att samtala med aktuarien och läsa tidigare uppdrag.</p></section>{% endif %}
+</div>
 {% endblock %}

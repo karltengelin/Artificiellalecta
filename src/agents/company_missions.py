@@ -13,6 +13,7 @@ from agents.assignments import (
 from agents.capital_assignment import CAPITAL_RUN_LIMITS
 from agents.company_capabilities import (
     ACTIVATE,
+    ACTUARY_READS,
     APPROVE_INTERPRETATION,
     CAPITAL_REPORT,
     DEVELOP,
@@ -62,10 +63,6 @@ READING_SKILLS = ("get_company_metrics", "get_portfolio_snapshot", "get_premium_
                   "get_case_overview", "get_receivables_overview", "get_pension_overview")
 #: Rapporter, presentationer och flödesbilder (B-062 G14)
 DOCUMENT_SKILLS = ("create_documentation", "create_presentation", "create_flow_diagram")
-#: Aktuariens läsverktyg för en öppen fråga från centralen (B-062 G13c). Arbetsbänken hör till aktuariedialogen.
-ACTUARY_READS = ("get_company_metrics", "get_portfolio_snapshot", "get_premium_flows", "list_valuation_runs",
-                 "get_valuation_run", "get_valuation_close", "get_capital_buffer_check", "list_valuation_bases",
-                 "get_valuation_basis")
 
 
 def policy_ref(ecosystem, ai):

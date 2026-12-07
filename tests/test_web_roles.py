@@ -146,7 +146,12 @@ def test_actuary_works_in_its_area_but_decisions_stay_with_the_operator(portal):
     assert not roles.may_decide(Role.HANDLER, "schedule_product_parameter_change")
     client, start = signed_in(portal.app, Role.ACTUARY)
     with client:
-        assert start == "/team/aktuarie"
+        # Startsidan är samtalet med aktuarien (B-062 G9, projekt 12 steg 4), med notis när dialogen saknas
+        assert start == "/team/aktuarie/dialog"
+        home = client.get(start)
+        assert home.status_code == 200 and "inte anslutna i den här miljön" in home.text
+        assert 'class="sidebar__new" href="/team/aktuarie/dialog"' in home.text and ">Översikt<" in home.text
+        assert 'href="/samtal"' not in home.text
         page = client.get("/team/aktuarie")
         assert page.status_code == 200 and page.context["area_user"] == ACCOUNTS[Role.ACTUARY]
         csrf = page.context["web_csrf"]

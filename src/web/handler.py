@@ -83,8 +83,13 @@ def handler_approval_scope(request: Request) -> tuple[str, ...] | None:
 RECENT_CONVERSATIONS = 8
 
 
-def recent_conversations(request: Request, session) -> tuple[dict[str, Any], ...]:
-    """Operatörens senaste samtal i menyn: bolagsorkestratörens uppdrag (B-062 G10)."""
+def recent_conversations(request: Request, session, dialog=None) -> tuple[dict[str, Any], ...]:
+    """Rollens senaste samtal i menyn ur dialogytans egen lagring (B-062 G10).
+
+    Operatörens samtal är bolagsorkestratörens uppdrag, aktuariens ligger i aktuariedialogens tabeller.
+    """
+    if dialog is not None and dialog.id == "aktuarie_samtal":
+        return _actuarial_conversations(request, session)
     pilot = getattr(request.app.state, "company_missions", None)
     if pilot is None or session is None or session.operator_id is None:
         return ()
@@ -94,6 +99,21 @@ def recent_conversations(request: Request, session) -> tuple[dict[str, Any], ...
         return ()
     return tuple({"id": row["id"], "title": row["state"]["briefs"][0]["goal"],
                   "waiting": row["state"]["status"] == "waiting_review"} for row in rows)
+
+
+def _actuarial_conversations(request: Request, session) -> tuple[dict[str, Any], ...]:
+    """Aktuariens samtal i den valda datamiljön; inga om dialogen hör till en annan miljö."""
+    console = getattr(request.app.state, "actuarial_dialogue", None)
+    config = settings(request)
+    if console is None or session is None or not session.user_id or (
+            console.environment_id is not None and console.environment_id != config.database) or (
+            console.dataset_ref is not None and console.dataset_ref != config.dataset_ref):
+        return ()
+    try:
+        rows = console.listing(Actor.human(session.user_id))[:RECENT_CONVERSATIONS]
+    except Exception:  # noqa: BLE001 – menyn ska visas även om dialogens lagring inte svarar
+        return ()
+    return tuple({"id": row["id"], "title": row["title"], "waiting": False} for row in rows)
 
 
 def shell(request: Request, session) -> dict[str, Any]:
@@ -115,7 +135,7 @@ def shell(request: Request, session) -> dict[str, Any]:
     return {
         "menu_areas": areas,
         "menu_dialog": dialog,
-        "recent_conversations": recent_conversations(request, session) if dialog else (),
+        "recent_conversations": recent_conversations(request, session, dialog) if dialog else (),
         "menu_path": menu_path,
         "current_area": current,
         "web_role": roles.role(role) if role else None,

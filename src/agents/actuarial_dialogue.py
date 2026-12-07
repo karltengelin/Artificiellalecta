@@ -10,6 +10,7 @@ from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 
 from agents.actuarial_workbench import Workbench
+from agents.company_capabilities import ACTUARY_READS
 from agents.ecosystem import Ecosystem, Limits
 from agents.gateways import Gateways
 from agents.loop import run_agent
@@ -127,10 +128,12 @@ class ActuarialDialogue:
         try:
             eco = Ecosystem.load()
             request = RunRequest(task_id=turn_id, target_team="aktuarie", goal=message, background=background, limits=limits,
+                # Bolagets aggregat läses direkt, så att talen i svaret har stöd i körningen (B-062 G9, G12)
                 result_schema="ActuarialAnswer", only_skills=("actuarial_workbench", "list_regulatory_documents",
-                "read_regulatory_document", "write_draft"),
+                "read_regulatory_document", "write_draft", *ACTUARY_READS),
                 constraints=("Du arbetar i en öppen aktuariedialog. Välj analys utifrån uppdraget.",
                              "Läs catalog vid behov och recall/delivery för underlag från tidigare dialog.",
+                             "Läs värderingar, kapitalbuffert och bolagets aggregat med läsverktygen när talen behövs.",
                              "Tidigare svar är underlag; kontrollera datareferenser innan de används.",
                              "Observerat utfall får inte skapas av dig. Redovisa konkret saknad data.",
                              "Grunder och värderingar fastställs av människa."),

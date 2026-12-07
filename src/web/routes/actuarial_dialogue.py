@@ -1,4 +1,8 @@
-"""Samtal med aktuarien. Inga uppgiftsspecifika analysknappar eller modellval i formuläret."""
+"""Samtal med aktuarien: aktuariens startsida (projekt 12 steg 4, B-062 G9–G10).
+
+Inga uppgiftsspecifika analysknappar eller modellval i formuläret. Samtalen ligger i aktuariedialogens
+tabeller och listas under Senaste samtal i aktuariens meny.
+"""
 
 from uuid import uuid4
 
@@ -11,9 +15,18 @@ from web.operator_auth import area_action, area_actor, current_session
 from web.operator_forms import HEADERS
 from web.routes.actuary import page
 from web.routes.auth import auth_form
+from web.routes.company_dialogue import greeting
 
 router = APIRouter()
 ROOT = "/team/aktuarie/dialog"
+
+#: Förslagen på startsidan gäller det aktuarien klarar med arbetsbänken och läsverktygen.
+SUGGESTIONS = (
+    ("Värderingen", "Förklara den senaste fastställda värderingen: FTA, kapital och vad som driver skillnaden."),
+    ("Kapitalbufferten", "Hur ser den senaste kontrollen av kapitalbufferten E_min ut, och vad betyder bristen?"),
+    ("Antagandena", "Undersök om dödlighetsantagandena är rimliga och visa underlag och osäkerhet."),
+    ("Beståndet", "Hur har beståndet och premierna utvecklats det senaste året?"),
+)
 
 
 def workspace(request):
@@ -35,8 +48,13 @@ def reader(request):
 @router.get(ROOT)
 def listing(request: Request):
     session = current_session(request)
-    items = workspace(request).listing(reader(request)) if session and session.user_id else []
+    try:
+        console = workspace(request)
+    except HTTPException:  # startsidan visar en notis i stället för ett fel när dialogen saknas (G3)
+        console = None
+    items = console.listing(reader(request)) if console and session and session.user_id else []
     return page(request, "actuarial_dialogue.html", {"conversations": items, "dialogue": None,
+        "available": console is not None, "greeting": greeting(), "suggestions": SUGGESTIONS,
         "conversation_id": uuid4().hex, "submission_key": uuid4().hex})
 
 

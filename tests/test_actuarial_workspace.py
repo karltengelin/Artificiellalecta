@@ -13,6 +13,7 @@ from sqlalchemy import inspect, select
 
 from agents.actuarial_dialogue import ActuarialDialogue
 from agents.actuarial_workbench import Workbench, WorkbenchInput
+from agents.company_capabilities import ACTUARY_READS
 from agents.gateways import GatewayError
 from ai import AIClient, AIConfig
 from ai.providers.fake import FakeProvider, text_result, tool_call_result
@@ -223,7 +224,9 @@ def test_real_harness_selects_analysis_and_fabricated_reference_is_rejected(web,
     view = dialog.view(ident, HUMAN)
     assert view["turns"][0]["status"] == "needs_human"
     assert any(d["kind"] == "analysis" for d in view["deliveries"])
-    assert {t.name for t in fake.requests[0].tools} == {"actuarial_workbench", "list_regulatory_documents", "read_regulatory_document", "write_draft"}
+    # Arbetsbänken, källorna, utkasten och bolagets aggregat (B-062 G9, projekt 12 steg 4)
+    assert {t.name for t in fake.requests[0].tools} == {"actuarial_workbench", "list_regulatory_documents",
+        "read_regulatory_document", "write_draft", *ACTUARY_READS}
     with pytest.raises(ValueError, match="inte aktivt"):
         Workbench(web.service, web.service, ident).invoke("aktuarie", view["turns"][0]["run_id"],
             WorkbenchInput(action="catalog", name="", arguments_json="{}"))

@@ -31,7 +31,8 @@
     {% if menu_areas %}
     <input type="checkbox" id="sidebar-menu-toggle" class="sidebar__toggle-state visually-hidden" aria-label="Visa menyn">
     <nav class="sidebar__nav" aria-label="Arbetsytor">
-      {% set work_areas = menu_areas | rejectattr('dialog') | list %}
+      {# Rollens första dialogyta står överst; operatören ser aktuariesamtalet som en arbetsyta #}
+      {% set work_areas = menu_areas | rejectattr('id', 'equalto', menu_dialog.id if menu_dialog else '') | list %}
       {% if menu_dialog %}
       {# Dialogytan (B-062 G9–G10): nytt samtal och väntande beslut överst, senaste samtal under ytorna #}
       <a class="sidebar__new" href="{{ menu_dialog.pages[0].path }}"{% if path == menu_dialog.pages[0].path %} aria-current="page"{% endif %}><span aria-hidden="true">+</span>{{ menu_dialog.pages[0].label }}</a>
