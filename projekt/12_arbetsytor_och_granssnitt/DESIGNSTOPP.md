@@ -1,6 +1,6 @@
 # Projekt 12 – designstopp för roller, skal och dialogyta (F4)
 
-> **Status:** valen G1–G14 godkända av Karl 2026-12-06 och loggade som **B-062**. Steg 1 (roller och skal) är byggt 2026-12-06 och mergat 2026-12-07. Steg 2 (operatörens dialogyta) är byggt 2026-12-07 och väntar på merge.
+> **Status:** valen G1–G14 godkända av Karl 2026-12-06 och loggade som **B-062**. Steg 1 (roller och skal) är byggt 2026-12-06 och mergat 2026-12-07. Steg 2 (operatörens dialogyta) är byggt och mergat 2026-12-07.
 > **Underlag:** [B-061](../../BESLUTSLOGG.md), [inventeringen](INVENTERING.md), [intervjun](INTERVJU.md)
 > och de godkända [skisserna](SKISSER.md).
 > Bygget börjar med steg 1 i byggordningen (§3).

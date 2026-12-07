@@ -1,6 +1,6 @@
 # Projekt 12 – Arbetsytor och gränssnitt
 
-> Planeringsuppdrag från Karl i chatten 2026-12-06. **Status:** 🟡 Bygget pågår. Steg 1 (roller och skal) är mergat 2026-12-07. Steg 2 (operatörens dialogyta) är byggt 2026-12-07 på egen branch och väntar på Karls OK för merge.
+> Planeringsuppdrag från Karl i chatten 2026-12-06. **Status:** 🟡 Bygget pågår. Steg 1 (roller och skal) är mergat 2026-12-07. Steg 2 (operatörens dialogyta) är mergat 2026-12-07; nästa steg är förmågorna bakom dialogen (G13–G14).
 > Projektet är inrättat och OC-8 flyttat hit från projekt 10 genom **B-061** (2026-12-06),
 > efter [beslutsförslaget](BESLUTSFORSLAG.md). Inventeringen (F1) och intervjun (F2) är klara. Designstoppet (F4) är godkänt som B-062. Bygget (F5) steg 1, roller och skal, är byggt 2026-12-06 och mergat 2026-12-07 (main 96b5560).
 > **Bygger på:** B-017, B-034 (Digital klarhet), B-036 (en plattform med teamområden),
@@ -154,7 +154,7 @@ drivs av Codex. De anpassas efter samordning med Codex enligt AGENTS.md (se back
 - [x] **F4:** designstoppet med valen G1–G14 ([DESIGNSTOPP.md](DESIGNSTOPP.md)), godkänt och loggat som B-062 (2026-12-06).
 - [ ] **F5 steg 1–6** enligt designstoppets byggordning ([DESIGNSTOPP.md §3](DESIGNSTOPP.md#3-byggordning)).
   - [x] Steg 1, roller och skal (G1–G8): `src/web/roles.yaml`, sidomenyn med Certa, den nekande sidan, miljönotisen och konton för de sex rollerna. Byggt 2026-12-06, verifierat i webbläsaren, mergat 2026-12-07 (main 96b5560).
-  - [x] Steg 2, operatörens dialogyta (G9–G11): startsidan **Samtal** (`/samtal`) med förslag och väntande beslut, samtalen som bolagsuppdrag med Senaste samtal i menyn, körning i bakgrunden med uppdatering var tredje sekund och beslutskort som anropar uppdragets granskning. Bolagsläget (`/central`) ligger kvar som vy i menyn. Byggt 2026-12-07 och verifierat i webbläsaren med skriptad modell, väntar på merge.
+  - [x] Steg 2, operatörens dialogyta (G9–G11): startsidan **Samtal** (`/samtal`) med förslag och väntande beslut, samtalen som bolagsuppdrag med Senaste samtal i menyn, körning i bakgrunden med uppdatering var tredje sekund och beslutskort som anropar uppdragets granskning. Bolagsläget (`/central`) ligger kvar som vy i menyn. Byggt 2026-12-07, verifierat i webbläsaren med skriptad modell, mergat 2026-12-07 (main be20683).
 - [ ] **Kapitalförvaltningens ytor** (`/team/kapital`, bevakningen och orderna). Projekt 5 drivs
   av Codex. Ytorna anpassas till det nya skalet och rollmodellen efter samordning med Codex
   enligt AGENTS.md. Claude ändrar inte de mallarna på egen hand.
