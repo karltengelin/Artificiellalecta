@@ -1,16 +1,17 @@
 # Paket D steg 7 – införande och första manuella läsperiod
 
-**Status 2026-12-06.** Förberedelse från `f961a4e`. Schema, backup,
-återställning och rollprincip är provade isolerat. Fall 19 behöver fortfarande
-godkänd rollmatris, målmiljöns kontroller och operatörens beslut. Morgonbevakningens
-schema är avstängt. Inget lokalt kapitalbevakningsjobb hittades i Windows
-Schemaläggaren. [Designstoppet, §6–8](KAPITALPAKET_DESIGNSTOPP.md).
+**Status 2026-12-07.** De tre portföljtabellerna är införda tomma i
+Lakebase och det tekniska läsprovet med driftrollen är godkänt. Första
+manuella läsperioden planeras för december 2026 efter ordinarie stängning.
+Periodunderlaget och paus- och återställningsrutinen ska granskas före
+start. Morgonbevakningens schema är avstängt.
+[Designstoppet, §6–8](KAPITALPAKET_DESIGNSTOPP.md).
 
 ## Vad som kan tas i bruk
 
 | Del | Befintlig arbetsväg | Kvar före första läsperioden |
 | --- | --- | --- |
-| Portfölj, instrument och affärer | `Portfolio`, `PortfolioHolding` och `Trade` i SQLAlchemy. Portföljmotorn kan läsa och värdera ett fristående scenario. | Verifiera det faktiska schemat i målmiljön. Tomma tabeller är ett schemaprov. Periodens värden behöver en godkänd källbild. [Databasschema §9d–9f](../../02_system/databasschema.md#9d-tabell-portfolios--simulerade-portföljscenarier) |
+| Portfölj, instrument och affärer | `Portfolio`, `PortfolioHolding` och `Trade` i SQLAlchemy och verifierade tomma tabeller i Lakebase. Driftrollen har verifierad läsrätt på den aggregerade statusvyn. | Godkänn en källbild för perioden och verifiera läsvägen för just det periodunderlaget. [Databasschema §9d–9f](../../02_system/databasschema.md#9d-tabell-portfolios--simulerade-portföljscenarier) |
 | Källversioner, analys, ordergrupp, uppdrag och bevakning | Kapitalets käll- och uppdragsjournaler ligger i en separat SQLite-fil. Kapitalytans GET anropar initiering och seed i Demo. Kapitalets väg från centralen är också Demo-bunden. | Första läsperioden kan köras manuellt med låsta filer och en begränsad läsväg för godkända aggregat. En kapitalyta i Lakebase kräver skrivfri initiering, serverprövade roller och resursgränser samt eget prov i målmiljön. [Webbväg](../../src/web/routes/capital.py) · [Miljöval och central](../../src/web/database.py) |
 | Försäkringskoppling och AVK | `month_sources` avstämmer kapitaljournalen, premieallokeringar samt pensions- och skattekvitton. Steg 6 fryser periodens underlag och använder den befintliga AVK-processen. | Ekonomi och försäkring lämnar avstämda, godkända aggregat med källreferenser. Aktuarien granskar finansieringsbas, AVK och periodgräns. Läsperioden slutar med en driftrapport. Formellt AVK-förslag och antagande är senare skrivande åtgärder. [Källuttag](../../src/capital/month_sources.py) · [Steg 6](KAPITALPAKET_STEG_6.md) |
 | Daglig källa och uppföljning | Engångsprovet kan köras i en separat Demo och sparar ett körningskvitto. | Första läsperioden använder låsta källor. En löpande källa, rättigheter, budget, driftägare, paus och separat schemabeslut krävs för tidsstyrning. [Steg 5](KAPITALPAKET_STEG_5.md) |
@@ -118,6 +119,37 @@ for model in (Portfolio, PortfolioHolding, Trade):
    checksummor inför ett skarpt ingrepp och godkänn hur arkivet ska ingå.
    [Backupförslaget, §4](../../02_system/backup_beslutsforslag.md#4-luckor-som-backupen-inte-täcker).
 
+### Utförd Lakebase-migration 2026-12-07
+
+Efter operatörens godkännande skapades `portfolios`, `portfolio_holdings`
+och `trades` tomma i `public` med fem DDL-satser. Underlaget togs från
+`571ff74`. Alla 148 Postgres-prov godkändes i `svc_test` med de redan
+verifierade 2 192 lokala proven bortvalda. Samma SQL passerade ett
+separat prov i `svc_test`, där hela testschemat rullades tillbaka.
+
+Backup `backups/20261207T044643Z` verifierades med kontrollsummor och
+provåterställdes inklusive uppdragsarkivet. Alla **58 befintliga tabeller
+och 94 738 rader** stämde mot manifestet före och efter migrationen.
+Efterkontrollen från en ny skrivskyddad anslutning verifierade tre tomma
+tabeller med modellens nycklar, index och villkor. `PUBLIC` och
+agentrollerna saknade effektiv åtkomst till alla tre tabellerna.
+Första verksamhetsskrivningen har ett eget beslut.
+
+### Verifierad läsbehörighet 2026-12-07
+
+Efter operatörens godkännande skapades `public.kapital_driftstatus`
+och `kapital_driftlasare` fick `SELECT` på vyn. Vyn visar endast
+ett radantal per portföljtabell. Rollen är skapad via SQL med
+`NOREPLICATION`. `PUBLIC` och agentrollerna saknar åtkomst till vyn.
+
+Backup `backups/20261207T181600Z` verifierades med kontrollsummor och
+provåterställdes inklusive uppdragsarkivet. **61 tabeller och 94 738 rader**
+stämde före och efter ändringen. Läsaren fick tre nollrader via sin egen
+anslutning i en skrivskyddad transaktion. Direktläsning av portfölj- och
+individtabeller nekades. Skrivning i vyn och tillfällig DDL nekades också
+under provet. Databasens befintliga `TEMP` via `PUBLIC` gäller utanför
+den skrivskyddade transaktionen.
+
 ## Läsprov och driftrapport
 
 Den första uppgiften är att manuellt öppna ett godkänt, låst källpaket,
@@ -173,30 +205,48 @@ berörda provet öppet med ansvarig och nästa kontrollpunkt.
   länkas till föregående version. En redan antagen AVK kräver aktuariell
   omprövning före rättelse av kundjournalen.
 
+## Första manuella läsperioden – december 2026
+
+Planeringsunderlaget gäller en manuell läsperiod med likviddag till och
+med **2026-12-31**. Körningen kan ske **tidigast 2027-01-01**, efter
+ordinarie stängning och kontroll att samtliga relevanta källor täcker
+stoppunkten. Operatören ska före start godkänna den namngivna portföljen,
+den frysta källversionen och vem som signerar varje avstämning.
+Den befintliga driftrollen läser statusvyn. Periodens sifferunderlag
+lämnas som ett avgränsat, låst aggregat från respektive sakägare.
+
+| Underlag | Status 2026-12-07 | Kontroll före periodgodkännande |
+| --- | --- | --- |
+| Försäkringsjournalens ingående referens | Novemberstängningen i Lakebase är verifierad. Utgående kundkapital **74 132 633,70 kr**, verifikation `93f00e71-e8eb-5a84-ad80-4cbfaacd4271`, kontrollsumma `2d79ad0da2746768eb858c0e12b10cfff57035e91b649d0f31ae9320960b0cf4`. | Försäkring och ekonomi bekräftar gällande journalversion. Ekonomi lämnar portföljens egna öppningsunderlag med en godkänd finansieringskvittens och avstämning mot depån. Kundkapitalet används som journalreferens. |
+| Premie, pension och skatt | Till och med 7 december fanns inga registrerade decemberinbetalningar, premieallokeringar eller pensionskvitton i den skrivskyddade kontrollen. | Försäkring och ekonomi stämmer allokering mot banklikvid och godkänd överföring. Pensions- och skattekvitton verifieras per likviddag. Godkända nollutfall kräver full källtäckning. |
+| Portfölj och marknadsunderlag | Driftrollens statusvy gav noll rader i alla tre portföljtabellerna. | Kapitalförvaltningen lämnar godkänt portfölj-id, positions- och kassaunderlag, kurser, avslut, direkt kostnad och likviddagar. Källversion och kontrollsumma ska låsas. |
+| Avkastning och kundfördelning | Decemberstängningen var öppen och `AVK-SIM-2026-03` fanns ännu inte registrerad. Satsen +0,20 % är beslutad för Paket B:s ordinarie stängning. | Aktuarien verifierar antagen AVK och bokad kundstängning enligt Paket B:s ordning. Kapitalförvaltningen räknar portföljens NAV-brygga och tidsviktade avkastning ur portföljens låsta källor. Aktuarien granskar fördelningsbas och förklarar eventuell skillnad. |
+
+Operatören godkänner det samlade underlaget när källorna täcker
+stoppunkten, avstämningen går ihop på öret och ansvariga har signerat.
+Om källor eller kvittenser saknas ligger perioden kvar för granskning.
+Fryst syntetisk november från steg 6 behålls som regressionsprov.
+[Ordinarie decemberstängning](../../scripts/simulation/paket_b_steg9/RAPPORT.md) ·
+[Syntetiskt kontrollfall](KAPITALPAKET_STEG_6.md).
+
 ## Beslut och etapper i Lakebase
 
-1. **Period och driftform.** Godkänn första periodens portfölj, stoppunkt,
-   källor, läsare och vem som signerar. Förslag är att behålla syntetisk
-   november 2026 som regression. Första operativa läsperioden kan vara
-   **december 2026 efter ordinarie stängning** om en avstämd november-UB,
-   portföljens egna öppningsöverföring, decemberkällor och kvittenser finns.
-   Om syftet först är att granska den redan bokade novemberperioden i
-   Lakebase, gör det som en separat historisk läskontroll med Paket B:s
-   underlag och antagna `AVK-SIM-2026-02`. Paket B:s beslutade decembersats
-   `AVK-SIM-2026-03` hör till ordinarie stängning, tidigast 2027-01-01.
-   Driftmånad, stoppunkt och finansiering för kapitalportföljen återstår
-   att besluta. [Ordinarie månadsstängning](../../ATT_GORA.md#-novembers-månadsstängning-i-lakebase--bokad-2026-12-06-paket-b-steg-3-b-050).
+1. **Period och driftform.** December 2026 planeras som första manuella
+   läsperiod. Operatören granskar portföljen och den slutliga källbilden
+   efter ordinarie stängning.
 2. **Läsresurser och mandat.** Fastställ om en fryst periodrapport och en
    avgränsad läsväg för aggregat räcker för försöket. Godkänn matris,
    källrättigheter, granskningsansvar och den dataägda överlämningen.
    En skrivfri kapitalyta mot Postgres kan tas upp som eget efterföljande
    byggsteg om webben ska omfatta mer än läsrapporten.
-3. **Godkännande före migration.** Samordna med övriga databasarbeten och
+3. **Godkännande före migration.** Genomförd 2026-12-07. Vid ny migration,
+   samordna med övriga databasarbeten och
    rapportera målmiljöns förkontroll, verifierade backup, Postgres-prov
    enligt teststrategin, avgränsad DDL och återställningsväg i chatten.
    Stäm av hur det äldre uppdragsarkivet ska återställas och verifieras.
    Invänta separat OK för migrationen.
-4. **Godkännande före behörighetsändring.** Rapportera schema, radavstämning,
+4. **Godkännande före behörighetsändring.** Genomförd 2026-12-07 för
+   statusvyn. Rapportera schema, radavstämning,
    målroller och föreslagen minimiåtkomst. Invänta separat OK, verifiera
    därefter med rollernas egna anslutningar och godkänn fall 19 först när
    målmiljöproven och paus-/återställningsrutinen är granskade.
