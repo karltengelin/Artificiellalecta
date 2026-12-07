@@ -13,7 +13,7 @@ regelstyrt. Kapitaldata ska lagras så BI (projekt 2) kan ta ut insikter ur den.
 🟡 Fas 2a och 2b:s dokumentleveranser klara som beslutsutkast 2026-10-24:
 minimal styrdokumentshierarki (SD-STYR-001 v0.1) och placeringsriktlinje
 (SD-KAP-001 v0.1). Antagande och giltighetsdag återstår. Fas 2c:s datamodell
-är byggd och testad lokalt; tabellerna är inte skapade i Lakebase.
+är byggd och verifierad. Portföljtabellerna infördes tomma i Lakebase 2026-12-07.
 Fas 2d/2e har två fristående demoprov med samma portföljmotor. Oktober 2026
 körs med syntetiska kurser och oktober 2025 återspelas med historiska
 fondkurser i SEK. Den historiska korgen är diagnostisk. En godkänd
@@ -35,7 +35,8 @@ befintliga AVK- och stängningsprocess.
 
 [Paket D steg 7](KAPITALPAKET_STEG_7.md) förbereder första manuella
 läsperioden med isolerad schema- och backupövning, rollmatris och driftplan.
-Periodval, läsprov i målmiljön och separata Lakebase-godkännanden återstår.
+Periodval, driftrollens läsprov och godkännanden före behörighetsändring
+och första verksamhetsskrivning återstår.
 
 **Fas 2c, steg 1 och 2 klara 2026-10-24:** [Modellval A–F](DATAMODELL_BESLUTSFORSLAG.md)
 har tillämpats inom operatörens mandat att välja modell och fortsätta efter

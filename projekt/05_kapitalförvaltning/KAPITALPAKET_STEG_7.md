@@ -1,16 +1,15 @@
 # Paket D steg 7 – införande och första manuella läsperiod
 
-**Status 2026-12-06.** Förberedelse från `f961a4e`. Schema, backup,
-återställning och rollprincip är provade isolerat. Fall 19 behöver fortfarande
-godkänd rollmatris, målmiljöns kontroller och operatörens beslut. Morgonbevakningens
-schema är avstängt. Inget lokalt kapitalbevakningsjobb hittades i Windows
-Schemaläggaren. [Designstoppet, §6–8](KAPITALPAKET_DESIGNSTOPP.md).
+**Status 2026-12-07.** De tre portföljtabellerna är införda tomma i
+Lakebase. Fall 19 behöver fortfarande godkänd rollmatris, läsprov med
+driftrollen och godkänd paus- och återställningsrutin. Morgonbevakningens
+schema är avstängt. [Designstoppet, §6–8](KAPITALPAKET_DESIGNSTOPP.md).
 
 ## Vad som kan tas i bruk
 
 | Del | Befintlig arbetsväg | Kvar före första läsperioden |
 | --- | --- | --- |
-| Portfölj, instrument och affärer | `Portfolio`, `PortfolioHolding` och `Trade` i SQLAlchemy. Portföljmotorn kan läsa och värdera ett fristående scenario. | Verifiera det faktiska schemat i målmiljön. Tomma tabeller är ett schemaprov. Periodens värden behöver en godkänd källbild. [Databasschema §9d–9f](../../02_system/databasschema.md#9d-tabell-portfolios--simulerade-portföljscenarier) |
+| Portfölj, instrument och affärer | `Portfolio`, `PortfolioHolding` och `Trade` i SQLAlchemy och verifierade tomma tabeller i Lakebase. Portföljmotorn kan läsa och värdera ett fristående scenario. | Godkänn en källbild för perioden och verifiera läsvägen med driftrollen. [Databasschema §9d–9f](../../02_system/databasschema.md#9d-tabell-portfolios--simulerade-portföljscenarier) |
 | Källversioner, analys, ordergrupp, uppdrag och bevakning | Kapitalets käll- och uppdragsjournaler ligger i en separat SQLite-fil. Kapitalytans GET anropar initiering och seed i Demo. Kapitalets väg från centralen är också Demo-bunden. | Första läsperioden kan köras manuellt med låsta filer och en begränsad läsväg för godkända aggregat. En kapitalyta i Lakebase kräver skrivfri initiering, serverprövade roller och resursgränser samt eget prov i målmiljön. [Webbväg](../../src/web/routes/capital.py) · [Miljöval och central](../../src/web/database.py) |
 | Försäkringskoppling och AVK | `month_sources` avstämmer kapitaljournalen, premieallokeringar samt pensions- och skattekvitton. Steg 6 fryser periodens underlag och använder den befintliga AVK-processen. | Ekonomi och försäkring lämnar avstämda, godkända aggregat med källreferenser. Aktuarien granskar finansieringsbas, AVK och periodgräns. Läsperioden slutar med en driftrapport. Formellt AVK-förslag och antagande är senare skrivande åtgärder. [Källuttag](../../src/capital/month_sources.py) · [Steg 6](KAPITALPAKET_STEG_6.md) |
 | Daglig källa och uppföljning | Engångsprovet kan köras i en separat Demo och sparar ett körningskvitto. | Första läsperioden använder låsta källor. En löpande källa, rättigheter, budget, driftägare, paus och separat schemabeslut krävs för tidsstyrning. [Steg 5](KAPITALPAKET_STEG_5.md) |
@@ -117,6 +116,22 @@ for model in (Portfolio, PortfolioHolding, Trade):
    Den äldre filbackupen är underlag för övningen. Ta en ny backup med
    checksummor inför ett skarpt ingrepp och godkänn hur arkivet ska ingå.
    [Backupförslaget, §4](../../02_system/backup_beslutsforslag.md#4-luckor-som-backupen-inte-täcker).
+
+### Utförd Lakebase-migration 2026-12-07
+
+Efter operatörens godkännande skapades `portfolios`, `portfolio_holdings`
+och `trades` tomma i `public` med fem DDL-satser. Underlaget togs från
+`571ff74`. Alla 148 Postgres-prov godkändes i `svc_test` med de redan
+verifierade 2 192 lokala proven bortvalda. Samma SQL passerade ett
+separat prov i `svc_test`, där hela testschemat rullades tillbaka.
+
+Backup `backups/20261207T044643Z` verifierades med kontrollsummor och
+provåterställdes inklusive uppdragsarkivet. Alla **58 befintliga tabeller
+och 94 738 rader** stämde mot manifestet före och efter migrationen.
+Efterkontrollen från en ny skrivskyddad anslutning verifierade tre tomma
+tabeller med modellens nycklar, index och villkor. `PUBLIC` och
+agentrollerna saknade effektiv åtkomst till alla tre tabellerna.
+Behörighetsetappen och första verksamhetsskrivningen har var sitt beslut.
 
 ## Läsprov och driftrapport
 
