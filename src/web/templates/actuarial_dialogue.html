@@ -3,7 +3,7 @@
 {% block actuary_content %}
 <p class="oc-eyebrow">AKTUARIETEAMETS ARBETSPLATS</p><h1>Samtal med aktuarien</h1>
 <p class="actuary-intro">Ge ett uppdrag, undersök en fråga och arbeta vidare med resultatet tillsammans. Aktuarien hämtar underlag och väljer analysverktyg.</p>
-{% if operator_user %}
+{% if area_user %}
 <details class="panel"><summary>Tidigare samtal</summary><p><a href="/team/aktuarie/dialog">Börja ett nytt samtal</a></p>{% for c in conversations %}<p><a href="/team/aktuarie/dialog/{{ c.id }}">{{ c.title }}</a></p>{% else %}<p>Inga tidigare samtal i denna miljö.</p>{% endfor %}</details>
 {% if dialogue %}
 {% if dialogue.active %}<div hx-get="/team/aktuarie/dialog/{{ dialogue.id }}" hx-trigger="every 3s" hx-select=".actuary-body" hx-target=".actuary-body" hx-swap="outerHTML" aria-hidden="true"></div>{% endif %}
@@ -16,7 +16,7 @@
 {% for question in answer.get('questions',[]) %}<p><strong>För att komma vidare:</strong> {{ question }}</p>{% endfor %}
 {% if answer.get('limitations') %}<details><summary>Begränsningar</summary><ul>{% for limitation in answer.limitations %}<li>{{ limitation }}</li>{% endfor %}</ul></details>{% endif %}
 {% if turn.status in ['running','queued'] %}<p role="status">Uppdraget är sparat. Aktuarien arbetar med ditt meddelande.</p><p><a href="/team/aktuarie/dialog/{{ dialogue.id }}">Uppdatera samtalet</a></p>
-<form method="post" action="/team/aktuarie/dialog/{{ dialogue.id }}/avbryt/{{ turn.id }}" hx-boost="false"><input type="hidden" name="csrf_token" value="{{ operator_csrf }}"><button class="secondary">Avbryt arbetet</button></form>{% endif %}
+<form method="post" action="/team/aktuarie/dialog/{{ dialogue.id }}/avbryt/{{ turn.id }}" hx-boost="false"><input type="hidden" name="csrf_token" value="{{ area_csrf }}"><button class="secondary">Avbryt arbetet</button></form>{% endif %}
 <details><summary>Underlag och körspår</summary><p>{{ turn.run_id }}</p>{% if turn.result.get('cost_usd') is not none %}<p>{{ '%.4f' | format(turn.result.cost_usd) }} USD</p>{% endif %}
 {% for d in dialogue.deliveries if d.run_id == turn.run_id %}<p>{{ d.title }} · {{ d.checksum }}</p>{% endfor %}</details>
 </article>{% endfor %}</section>
@@ -29,7 +29,7 @@
 {% endif %}
 {% if not dialogue or not dialogue.active %}<section class="panel"><h2>{{ 'Fortsätt samtalet' if dialogue else 'Vad vill du arbeta med?' }}</h2>
 <form method="post" action="/team/aktuarie/dialog/{{ conversation_id }}" hx-boost="false" class="actuary-form" data-question-start>
-<input type="hidden" name="csrf_token" value="{{ operator_csrf }}"><input type="hidden" name="submission_key" value="{{ submission_key }}">
+<input type="hidden" name="csrf_token" value="{{ area_csrf }}"><input type="hidden" name="submission_key" value="{{ submission_key }}">
 <label for="actuarial-message">Ditt meddelande</label><textarea name="message" id="actuarial-message" rows="5" maxlength="6000" required placeholder="Till exempel: Undersök om våra dödlighetsantaganden fortfarande är rimliga. Visa underlag, osäkerhet och vad en ändring skulle betyda för FTA."></textarea>
 <p class="small muted">Aktuarien arbetar med behöriga underlag i vald miljö. Modellkörningen använder teamets ordinarie budget. Resultat och förslag kräver granskning.</p>
 <button type="submit">Skicka till aktuarien</button><p data-question-progress role="status" hidden>Meddelandet registreras. Aktuarien börjar arbeta.</p>

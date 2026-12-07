@@ -8,6 +8,53 @@
 
 ## Beslut
 
+### B-062 | 2026-12-06 | Projekt 12: roller, skal och dialogyta enligt designstoppet G1–G14
+
+**Beslut:** Operatören godkände i chatten 2026-12-06 valen G1–G14 i
+[designstoppet](projekt/12_arbetsytor_och_granssnitt/DESIGNSTOPP.md) ("jag godkänner dom").
+
+1. **Namn och skal (G1–G3).** Gränssnittet heter Certa, med rollens yta som undertitel. Bolagets
+   och projektets namn ändras inte genom detta. En sidomeny med högst två nivåer ersätter
+   toppmenyerna och centralens länklistor. Menyn byggs från rollens behörigheter och ändras inte
+   mellan miljöerna; en funktion som saknas i miljön visas som notis på sidan.
+2. **Roller och behörighet (G4–G8).** Sex roller: operatör, handläggare, aktuarie,
+   kapitalförvaltare, compliance och utvecklare. Arbetsytor och godkännandeoperationer per roll
+   beskrivs i en granskad konfigurationsfil som server, meny och sökning läser. Ett konto per roll
+   i `.env`, sessionerna i serverns minne. En annan rolls sida ger en vänlig felsida med knapp till
+   startsidan. Alla roller kan byta datakälla.
+3. **Dialogytan (G9–G12).** Varje roll har en dialogyta som startsida, med orkestratorn för
+   operatören och teamets ledande agent för teamrollerna. Samtalen sparas i befintliga lagringar.
+   Beslutskort i samtalet anropar samma operationer som godkännandekön. Vyer beskriver sitt
+   innehåll maskinläsbart, och sidochatten skickar beskrivningen som synliga etiketter, aldrig
+   skärmbilder.
+4. **Förmågorna bakom (G13–G14).** Orkestratorn får processbeskrivningar i dokumentgatewayen,
+   läsverktyg för aggregat utan personuppgifter och öppna frågor till teamens agenter genom
+   delegering. `create_documentation`, `create_presentation` och en förmåga för flödesbilder byggs
+   som gemensamma skills.
+5. **Byggordning:** roller och skal, operatörens dialogyta, förmågorna bakom, aktuariens yta,
+   handläggarens yta och övriga roller. Varje steg på egen branch med merge efter operatörens OK.
+
+**Motivering:** Valen bygger på inventeringen, intervjun och de godkända skisserna i projekt 12.
+De ger en sammanhållen och rollstyrd webb utan ny frontendteknik och utan databasändring i de två
+första stegen, och de gör dialogen till bolagets ordinarie ingång.
+
+**Övervägda alternativ:** Redovisade per val i designstoppet, bland annat att behålla
+toppmenyn, en kontotabell i databasen, skärmbilder som vykontext och enbart läsverktyg eller
+enbart delegering för orkestratorn.
+
+**Konsekvenser:**
+- Bygget börjar med steg 1, roller och skal.
+- **Handläggarens yta (steg 5) kräver ett separat beslut** om handläggaragentens mandat. I dag
+  får den bara läsa det ärende den körs för (B-033).
+- Nya läsoperationer och monteringar för orkestratorn (G13) granskas mot B-008, B-026 och
+  harnessens regler när de byggs. Orkestratorns budgettak ses över när delegeringen prövas.
+- Kapitalförvaltarens yta anpassas efter samordning med Codex, som driver projekt 5.
+- Namnbytet av bolaget och sparandet av rapporter i mappar ligger kvar i idélistan.
+
+**Preciserar:** B-061 och B-036. **Bygger på** B-017, B-034 och B-037.
+
+---
+
 ### B-061 | 2026-12-06 | Projekt 12 – Arbetsytor och gränssnitt, med dialogytan som operatörens ingång
 
 **Beslut:** Operatören godkände i chatten 2026-12-06 att

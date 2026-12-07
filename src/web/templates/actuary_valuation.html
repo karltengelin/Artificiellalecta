@@ -38,10 +38,10 @@
 <p>Beslutet gäller denna körning, dess belopp, kontroller, begränsningar och underlagets kontrollsummor.</p>
 {% if run.current_locked_run_id %}<p class="alert alert--info">Fastställandet ersätter <a href="/team/aktuarie/varderingar/{{ run.current_locked_run_id }}">periodens nuvarande bas</a>. Den tidigare körningen bevaras som ersatt.</p>{% endif %}
 {% if not run.checks_passed %}<p class="alert alert--error">Kontrollerna är underkända. Körningen kan inte fastställas.</p>
-{% elif operator_user %}<form method="post" action="/team/aktuarie/varderingar/{{ run.run_id }}/faststall" hx-boost="false" class="actuary-form" data-valuation-action>
-<input type="hidden" name="csrf_token" value="{{ operator_csrf }}"><input type="hidden" name="request_token" value="{{ request_token }}"><input type="hidden" name="reviewed_checksum" value="{{ run.review_checksum }}">
+{% elif may_decide('lock_valuation') %}<form method="post" action="/team/aktuarie/varderingar/{{ run.run_id }}/faststall" hx-boost="false" class="actuary-form" data-valuation-action>
+<input type="hidden" name="csrf_token" value="{{ area_csrf }}"><input type="hidden" name="request_token" value="{{ request_token }}"><input type="hidden" name="reviewed_checksum" value="{{ run.review_checksum }}">
 <label class="valuation-confirmation"><input class="valuation-checkbox" type="checkbox" name="reviewed" value="yes" required> Jag har granskat beloppen, kontrollerna, begränsningarna och underlaget ovan.</label>
 <label for="lock-note">Beslutsmotivering</label><textarea id="lock-note" name="note" rows="3" maxlength="1000" required></textarea>
 <button type="submit">Fastställ basvärderingen</button><p hidden data-valuation-progress role="status">Beslutet behandlas. Vänta på resultatet.</p></form>
-{% else %}<p><a href="/logga-in" hx-boost="false">Logga in som operatör</a> för att fastställa basvärderingen.</p>{% endif %}</section>{% endif %}
+{% elif web_user %}<p class="muted">Operatören fastställer basvärderingen.</p>{% else %}<p><a href="/logga-in" hx-boost="false">Logga in som operatör</a> för att fastställa basvärderingen.</p>{% endif %}</section>{% endif %}
 {% endblock %}

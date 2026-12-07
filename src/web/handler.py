@@ -27,7 +27,6 @@ from web.operator_auth import (
     current_session,
     signed_in_session,
 )
-from web.portal import HANDLER_APPROVALS
 
 TEMPLATES_DIR = Path(__file__).resolve().parent / "templates"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -75,9 +74,37 @@ def handler_ctx(request: Request, reason: str | None = None, case_id: str | None
 
 
 def handler_approval_scope(request: Request) -> tuple[str, ...] | None:
-    if settings(request).portal_login and signed_in_session(request).role == Role.HANDLER:
-        return HANDLER_APPROVALS
+    """Godkännandeoperationerna rollen får se och besluta om i kön (roles.yaml); None betyder alla."""
+    if settings(request).portal_login:
+        return request.app.state.roles.decision_scope(signed_in_session(request).role)
     return None
+
+
+def shell(request: Request, session) -> dict[str, Any]:
+    """Skalets meny och konto ur rollkonfigurationen (B-062 G1–G3)."""
+    roles = request.app.state.roles
+    config = settings(request)
+    role = session.role if session and session.user_id else None
+    if config.portal_login and role is None:
+        areas = ()
+    else:
+        role = role or Role.OPERATOR  # äldre start utan plattformsinloggning: allt syns, som tidigare
+        areas = roles.areas_for(role)
+    path = request.url.path
+    # Äldre start utan inloggning: försäkringsytans sökning ligger på "/".
+    menu_path = "/sok" if path == "/" and not config.portal_login else path
+    current = roles.area_for(menu_path)
+    area_user = session.user_id if session and session.user_id and role and roles.allows(role, path) else None
+    return {
+        "menu_areas": areas,
+        "menu_path": menu_path,
+        "current_area": current,
+        "web_role": roles.role(role) if role else None,
+        "web_home": roles.start_for(role) if role else "/",
+        "area_user": area_user,
+        "area_csrf": session.csrf_token if area_user else None,
+        "may_decide": lambda decision: bool(area_user) and roles.may_decide(role, decision),
+    }
 
 
 def read(request: Request, operation: str, data: dict[str, Any]) -> BaseModel:
@@ -132,6 +159,7 @@ def render(
         "operator_user": session.operator_id if session else None,
         "operator_csrf": session_csrf if session and session.operator_id else None,
         "page_referrer_policy": "same-origin" if user_id else "no-referrer",
+        **shell(request, session),
     }
     response = templates.TemplateResponse(request, template, {**base, **(context or {})}, status_code=status_code)
     response.headers["Referrer-Policy"] = base["page_referrer_policy"]

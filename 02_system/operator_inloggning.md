@@ -1,9 +1,24 @@
 # Certa och bolagets lokala inloggning
 
 Den lokala webbstarten öppnar Certa på `/`. Klicka på märket i kokongen för
-att skriva användarnamn och lösenfras. Operatören öppnar Centralen och når
-Försäkring samt de arbetsytor som finns i den valda miljön. Handläggaren öppnar
-Försäkring med bestånd, ärenden, premier, pensioner och handläggningens godkännanden.
+att skriva användarnamn och lösenfras. Det finns sex roller (B-062 G4), var och en
+med ett eget namngivet konto:
+
+| Roll | Startsida | Arbetsytor |
+|---|---|---|
+| Operatör | Bolagsläget (`/central`) | Alla |
+| Handläggare | Sök (`/sok`) | Försäkring, med handläggningens fyra godkännanden |
+| Aktuarie | Aktuarieteamet (`/team/aktuarie`) | Aktuarie. Att anta grunder och fastställa värderingar förblir operatörens beslut |
+| Utvecklare | Utveckling (`/central/utveckling`) | Utveckling. Införandet förblir operatörens beslut |
+| Kapitalförvaltare | En startsida utan arbetsyta | Öppnas efter samordning med kapitalförvaltningens projekt |
+| Compliance | En startsida utan arbetsyta | Får en första yta i ett senare byggsteg |
+
+Rollernas arbetsytor och beslut står i den granskade konfigurationen
+`src/web/roles.yaml`. Samma fil bygger sidomenyn och styr serverns behörighet,
+så en sida som inte syns i rollens meny nekas också av servern (G5). En
+direktlänk till en annan rolls sida ger sidan **Sidan hör till en annan roll**
+med en knapp till rollens startsida (status 403, G7). Saknas en funktion i den
+valda miljön står den kvar i menyn och sidan förklarar var den finns (G3).
 
 Genvägen avgör vilken server och databas som startas. Kontot avgör vilka
 sidor och åtgärder som tillåts på den servern. Servern prövar också direktlänkar
@@ -20,9 +35,12 @@ huvudcheckouten:
 ```powershell
 python scripts/web/set_operator_password.py
 python scripts/web/set_operator_password.py --handlaggare <namn>
+python scripts/web/set_operator_password.py --roll aktuarie <namn>
 ```
 
-Det andra kommandot används när ett handläggarkonto behövs. Operatörsnamnet
+Det andra kommandot används när ett handläggarkonto behövs. Det tredje ger
+ett konto för en teamroll: `aktuarie`, `kapitalforvaltare`, `compliance` eller
+`utvecklare`. Varje roll har ett eget inloggningsnamn. Operatörsnamnet
 är som standard `karl`. Skriptet frågar efter lösenfrasen två
 gånger med dold inmatning och skriver bara dess Argon2id-hash till `.env`.
 Lösenfrasen ska vara 12–1 024 tecken. Ingen lösenfras eller hash skrivs till
@@ -40,6 +58,10 @@ DEMO-genvägen. [Start och datakällor](handläggar-ui.md#3-starta).
 | `OPERATOR_PASSWORD_HASH` | Operatörens Argon2id-hash |
 | `HANDLAGGARE_LOGIN_ID` | Namngiven lokal handläggare med annat användarnamn än operatören |
 | `HANDLAGGARE_PASSWORD_HASH` | Handläggarens Argon2id-hash |
+| `AKTUARIE_LOGIN_ID`, `AKTUARIE_PASSWORD_HASH` | Aktuariens konto. Standardnamn `aktuarie` |
+| `KAPITALFORVALTARE_LOGIN_ID`, `KAPITALFORVALTARE_PASSWORD_HASH` | Kapitalförvaltarens konto. Standardnamn `kapitalforvaltare` |
+| `COMPLIANCE_LOGIN_ID`, `COMPLIANCE_PASSWORD_HASH` | Compliance konto. Standardnamn `compliance` |
+| `UTVECKLARE_LOGIN_ID`, `UTVECKLARE_PASSWORD_HASH` | Utvecklarens konto. Standardnamn `utvecklare` |
 
 Faktiska värden hör endast hemma i gitignorerad `.env`. `.env.example`
 dokumenterar variablerna utan värden. En tom hash lämnar motsvarande konto
@@ -52,7 +74,7 @@ kommandostart. `WEB_ACTUARY_WORKSPACE=true` ansluter aktuariedialogen med
 befintlig AI-konfiguration, lokala DM Sans-filer och aktuarierollen i Lakebase.
 `WEB_COMPANY_ORCHESTRATOR=true` aktiverar nya bolagsuppdrag i Demo med
 konfigurerad operatör och modell. Sätt värdena en gång och starta om servern.
-Centralens avsnitt **Arbetsytor** visar vilka funktioner som är anslutna i
+Centralens avsnitt **Läget i arbetsytorna** visar vilka funktioner som är anslutna i
 miljön. Modellkörningar startas genom respektive arbetsyta.
 
 ## Session, rättigheter och livslängd
@@ -107,6 +129,13 @@ Den gemensamma renderingen tillhandahåller `operator_user` och `operator_csrf`.
 Bolagsfrågornas formulär använder `operator_csrf`; den gamla `csrf_token`
 är handläggningens processtoken och godtas inte av den nya hjälparen.
 `operator_actor(request)` finns för läsvägar som behöver verifierad operatör.
+
+Arbete som fler roller än operatören får göra i en arbetsyta använder
+`area_actor(request)` och `area_action(request, form)`. De ger den inloggade rollens
+identitet om rollen har ytan enligt `roles.yaml`. Ett beslut använder
+`decision_action(request, form, "<beslut>")`, som också kräver att beslutet står
+i rollens `decisions` (operatören har alla). Renderingen tillhandahåller
+`area_user`, `area_csrf` och `may_decide("<beslut>")` för formulären.
 Försäkringsvägar använder `handler_ctx` och `check_csrf` för aktör och
 formulärskydd. Bolagets godkännanden och försäkringens förslag skiljs åt på servern.
 

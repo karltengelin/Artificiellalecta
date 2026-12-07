@@ -42,6 +42,26 @@ SWITCHABLE_DATABASES = {
 
 _HANDLER_ID = re.compile(r"^[a-z0-9][a-z0-9_.-]{0,99}$")
 
+#: Teamrollernas konton (B-062 G6), ett namngivet konto per roll i `.env`:
+#: roll → (variabel för inloggningsnamn, variabel för Argon2id-hash, standardnamn).
+#: Operatören och handläggaren har sina äldre variabler (OPERATOR_*, HANDLAGGARE_*).
+TEAM_ACCOUNTS = {
+    "aktuarie": ("AKTUARIE_LOGIN_ID", "AKTUARIE_PASSWORD_HASH", "aktuarie"),
+    "kapitalforvaltare": ("KAPITALFORVALTARE_LOGIN_ID", "KAPITALFORVALTARE_PASSWORD_HASH", "kapitalforvaltare"),
+    "compliance": ("COMPLIANCE_LOGIN_ID", "COMPLIANCE_PASSWORD_HASH", "compliance"),
+    "utvecklare": ("UTVECKLARE_LOGIN_ID", "UTVECKLARE_PASSWORD_HASH", "utvecklare"),
+}
+
+
+def team_accounts_from(values) -> tuple[tuple[str, str, str], ...]:
+    """(roll, inloggningsnamn, hash) för de teamroller som har en hash i miljön eller `.env`."""
+    accounts = []
+    for role, (id_key, hash_key, default) in TEAM_ACCOUNTS.items():
+        encoded = (values.get(hash_key) or "").strip()
+        if encoded:
+            accounts.append((role, (values.get(id_key) or "").strip() or default, encoded))
+    return tuple(accounts)
+
 
 class WebConfigError(ValueError):
     """Ogiltig inställning för handläggar-UI:t."""
@@ -60,6 +80,8 @@ class WebSettings:
     operator_password_hash: str | None = field(default=None, repr=False)
     handler_login_id: str = "handlaggare"
     handler_password_hash: str | None = field(default=None, repr=False)
+    #: (roll, inloggningsnamn, hash) för aktuarie, kapitalförvaltare, compliance och utvecklare
+    team_accounts: tuple[tuple[str, str, str], ...] = field(default=(), repr=False)
     # Webbstarter från miljön använder plattformsinloggning. Explicita äldre
     # appinstanser kan fortfarande använda den avgränsade operatörsinloggningen.
     portal_login: bool = False
@@ -92,6 +114,15 @@ class WebSettings:
             raise WebConfigError("Ogiltigt HANDLAGGARE_LOGIN_ID – små bokstäver, siffror, _ . -, högst 100 tecken")
         if self.handler_password_hash and self.handler_login_id == self.operator_id:
             raise WebConfigError("Handläggare och operatör måste ha olika inloggningsnamn")
+        names = [self.operator_id] + ([self.handler_login_id] if self.handler_password_hash else [])
+        for role, user_id, _ in self.team_accounts:
+            if role not in TEAM_ACCOUNTS:
+                raise WebConfigError(f"Okänd roll för ett webbkonto: {role}")
+            if not _HANDLER_ID.fullmatch(user_id):
+                raise WebConfigError(f"Ogiltigt {TEAM_ACCOUNTS[role][0]} – små bokstäver, siffror, _ . -, högst 100 tecken")
+            names.append(user_id)
+        if len(names) != len(set(names)):
+            raise WebConfigError("Varje roll måste ha ett eget inloggningsnamn")
         if not re.fullmatch(REPOSITORY_PATTERN, self.development_github_repository):
             raise WebConfigError("DEVELOPMENT_GITHUB_REPOSITORY ska anges som ägare/repo")
         from web.operator_auth import validate_password_hash
@@ -99,6 +130,8 @@ class WebSettings:
         try:
             validate_password_hash(self.operator_password_hash)
             validate_password_hash(self.handler_password_hash, variable="HANDLAGGARE_PASSWORD_HASH")
+            for role, _, encoded in self.team_accounts:
+                validate_password_hash(encoded, variable=TEAM_ACCOUNTS[role][1])
         except ValueError as exc:
             raise WebConfigError(str(exc)) from None
 
@@ -128,6 +161,7 @@ class WebSettings:
             operator_password_hash=os.environ.get("OPERATOR_PASSWORD_HASH") or None,
             handler_login_id=os.environ.get("HANDLAGGARE_LOGIN_ID", "handlaggare").strip() or "handlaggare",
             handler_password_hash=os.environ.get("HANDLAGGARE_PASSWORD_HASH") or None,
+            team_accounts=team_accounts_from(os.environ),
             portal_login=True,
             actuary_workspace=_enabled("WEB_ACTUARY_WORKSPACE"),
             company_orchestrator=_enabled("WEB_COMPANY_ORCHESTRATOR"),

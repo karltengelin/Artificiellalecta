@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from starlette.concurrency import run_in_threadpool
 
-from web.handler import templates
+from web.handler import render, templates
 from web.operator_auth import (
     LIFETIME_SECONDS,
     LoginRejected,
@@ -89,7 +89,7 @@ def entry(request: Request, *, open_dialog: bool):
     check_transport(request)
     item = current_session(request)
     if item is not None and item.user_id is not None:
-        return RedirectResponse(home_for(item.role), status_code=303, headers=HEADERS)
+        return RedirectResponse(home_for(request, item.role), status_code=303, headers=HEADERS)
     if item is not None:
         return login_page(request, session=item, open_dialog=open_dialog)
     try:
@@ -121,7 +121,7 @@ async def submit_login(request: Request):
             message = "För många misslyckade försök. Vänta fem minuter innan du försöker igen."
         return login_page(request, session=item, message=message, status_code=exc.status_code, retry_after=exc.retry_after)
     log.info("operator_login_succeeded")
-    response = RedirectResponse(home_for(authenticated.role), status_code=303, headers=HEADERS)
+    response = RedirectResponse(home_for(request, authenticated.role), status_code=303, headers=HEADERS)
     set_session_cookie(request, response, token)
     return response
 
@@ -136,4 +136,17 @@ async def logout(request: Request):
     response = RedirectResponse("/" if request.app.state.settings.portal_login else "/central",
                                 status_code=303, headers=HEADERS)
     response.delete_cookie(cookie_name(request), path="/", secure=True, httponly=True, samesite="strict")
+    return response
+
+
+@router.get("/start")
+def start(request: Request):
+    """Startsidan för en roll som ännu saknar arbetsyta (B-062 G4); andra roller går till sin start."""
+    item = current_session(request)
+    roles = request.app.state.roles
+    role = item.role if item is not None and item.user_id is not None else None
+    if role is None or roles.start_for(role) != "/start":
+        return RedirectResponse(home_for(request, role) if role else "/", status_code=303, headers=HEADERS)
+    response = render(request, "start.html", {"role_config": roles.role(role)}, check_database=False)
+    response.headers.update(HEADERS)
     return response

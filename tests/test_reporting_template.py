@@ -235,3 +235,83 @@ def test_cover_text_cannot_overlap_other_components(tmp_path, field, message):
         new_report(tmp_path / "invalid.pdf").cover(
             replace(cover, **{field: "Long content " * 110})
         )
+
+
+def test_number_columns_get_right_aligned_header_and_tabular_figures(
+    tmp_path, monkeypatch
+):
+    captured = []
+    real_table = template.Table
+
+    def spy(rows, *args, **kwargs):
+        captured.append(rows)
+        return real_table(rows, *args, **kwargs)
+
+    monkeypatch.setattr(template, "Table", spy)
+    report = new_report(tmp_path / "numbers.pdf")
+    report.begin("numbers", "TEST", "Numbers")
+    report.table(
+        [
+            "| Item | Note | Amount |",
+            "| Alpha | text 1 | 1 200 kr |",
+            "| Beta | 7 | -42,50 |",
+        ]
+    )
+    header, *body = captured[0]
+    assert [cell.style.alignment for cell in header] == [0, 0, 2]
+    assert all(isinstance(row[2], template.Figures) for row in body)
+    assert isinstance(body[0][1], template.Paragraph)
+
+
+def test_figures_give_every_digit_the_same_width():
+    class Canvas:
+        def __init__(self):
+            self.calls = []
+
+        def setFillColor(self, color):
+            pass
+
+        def setFont(self, font, size):
+            pass
+
+        def drawString(self, x, y, s):
+            self.calls.append((x, s))
+
+    widths = {}
+    for text in ["11", "88"]:
+        figures = template.Figures(text, "Helvetica", 9, 12, C["text"])
+        figures.wrap(100, 100)
+        figures.canv = Canvas()
+        figures.draw()
+        slots = [
+            x - (figures.slot - template.pdfmetrics.stringWidth(s, "Helvetica", 9)) / 2
+            for x, s in figures.canv.calls
+        ]
+        widths[text] = sorted(slots)
+    assert widths["11"] == pytest.approx(widths["88"])
+    assert widths["11"][-1] + figures.slot == pytest.approx(100)
+
+
+def test_certa_mark_is_drawn_as_vector_and_unknown_marks_fail(tmp_path):
+    path = tmp_path / "certa.pdf"
+    report = Report(
+        path,
+        ReportMetadata(title="Certa", author="Certa", mark="certa"),
+        fonts=Fonts.helvetica(),
+    )
+    report.begin("mark", "TEST", "Mark")
+    report.finish("mark")
+    report.c.save()
+    page = page_streams(path)[0]
+    assert b"Certa" in page
+    # Every Bézier segment of the mark paths is drawn; no square is drawn.
+    curves = sum(d.count("C") for d, _ in template.CERTA_MARK)
+    assert len(re.findall(rb"\d c\n|\d c ", page)) >= curves
+    assert b" re f" not in page.split(b"rg\n", 2)[2].split(b"BT")[0]
+    broken = Report(
+        tmp_path / "broken.pdf",
+        ReportMetadata(title="x", mark="circle"),
+        fonts=Fonts.helvetica(),
+    )
+    with pytest.raises(ValueError, match="Okänt märke"):
+        broken.begin("mark", "TEST", "Mark")

@@ -52,7 +52,7 @@ ai = ["*.yaml"]
 agents = ["*.yaml"]
 design = ["*.json"]
 services = ["*.yaml"]
-web = ["templates/*.html", "templates/partials/*.html", "static/*"]
+web = ["*.yaml", "templates/*.html", "templates/partials/*.html", "static/*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

@@ -22,7 +22,7 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
-from reportlab.platypus import Paragraph, Table, TableStyle
+from reportlab.platypus import Flowable, Paragraph, Table, TableStyle
 
 TOKENS = json.loads(
     (
@@ -35,6 +35,30 @@ WHITE = C["surface"]
 W, H = A4
 M = 48
 CW = W - 2 * M
+
+# Certas märke (G1, B-062), samma vägar som i webbens inloggning, viewBox 0 0 40 40.
+CERTA_MARK = (
+    (
+        (
+            "M23.5 11.5C20.2 7.7 14.3 7.6 10.1 11.1C5.4 15.0 4.6 22.3 8.4 27.1C11.8 31.4 17.8 32.3"
+            " 22.4 29.3C24.8 27.7 26.8 25.1 28.5 22.2L35.4 10.2C36.0 9.1 37.5 9.2 37.9 10.4C38.1 11.1"
+            " 38.0 11.9 37.6 12.6L28.6 26.6C24.6 32.9 17.1 36.1 10.3 33.7C3.2 31.2 -0.8 23.4 1.1 16.0"
+            "C3.1 8.4 10.7 3.7 18.4 5.3C21.6 6.0 24.4 7.7 26.5 10.0C27.1 10.7 26.6 11.8 25.7 11.8"
+            "C24.9 11.8 24.1 11.7 23.5 11.5Z"
+        ),
+        C["brand"],
+    ),
+    (
+        (
+            "M16.2 29.8C19.6 29.6 22.7 27.6 24.9 24.4L31.4 14.5C31.9 13.7 31.1 12.8 30.3 13.3"
+            "C27.2 15.3 24.8 18.5 22.6 21.8C20.4 25.1 18.2 27.8 14.5 29.2C15.0 29.6 15.6 29.8 16.2 29.8Z"
+        ),
+        colors.HexColor("#B3A3F2"),
+    ),
+)
+# Märkets synliga yta i viewBox-enheter: x -0.8–38.1, y 3.7–36.1.
+CERTA_BOX = (-0.8, 3.7, 38.1, 36.1)
+NUMERIC_CELL = re.compile(r"^[+\-]?[\d\s,.]+(?: %| kr)?$")
 
 
 @dataclass(frozen=True)
@@ -85,6 +109,7 @@ class ReportMetadata:
     author: str = "Artificiellalecta"
     subject: str = f"Digital klarhet v{TOKENS['version']} / {TOKENS['decision']}."
     eyebrow: str = "BESTÅNDSÖVERSIKT / RAPPORT"  # sidhuvudets etikett i rapportexporten
+    mark: str = "square"  # "square" eller "certa" (Certas märke, G1 i B-062)
 
 
 @dataclass(frozen=True)
@@ -134,6 +159,51 @@ class ChartStyle:
             x += pdfmetrics.stringWidth(label, self.fonts.regular, 9) + 29
 
 
+def _cap_height(font: str, size: float) -> float:
+    face = pdfmetrics.getFont(font).face
+    return getattr(face, "capHeight", 700) / 1000 * size
+
+
+class Figures(Flowable):
+    """Right-aligned number with equal-width digits.
+
+    DM Sans has proportional digits and ReportLab cannot switch on tabular figures,
+    so each digit gets a slot as wide as the widest of 2–9 and is centred in it.
+    Columns of amounts then line up digit by digit, not only at the right edge.
+    """
+
+    def __init__(self, text: str, font: str, size: float, leading: float, color):
+        super().__init__()
+        self.text, self.font, self.size, self.leading, self.color = (
+            text,
+            font,
+            size,
+            leading,
+            color,
+        )
+        self.slot = max(pdfmetrics.stringWidth(d, font, size) for d in "23456789")
+
+    def wrap(self, avail_width, avail_height):
+        self.width = avail_width
+        self.height = self.leading
+        return avail_width, self.leading
+
+    def draw(self):
+        c = self.canv
+        c.setFillColor(self.color)
+        c.setFont(self.font, self.size)
+        x = self.width
+        baseline = self.leading - self.size  # same first baseline as Paragraph
+        for ch in reversed(self.text):
+            if ch.isdigit():
+                x -= self.slot
+                glyph = pdfmetrics.stringWidth(ch, self.font, self.size)
+                c.drawString(x + (self.slot - glyph) / 2, baseline, ch)
+            else:
+                x -= pdfmetrics.stringWidth(ch, self.font, self.size)
+                c.drawString(x, baseline, ch)
+
+
 def markup(s):
     s = escape(s)
     return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", s)
@@ -168,8 +238,64 @@ class Report:
         self.c.setFont(font or self.fonts.regular, size)
         self.c.drawString(x, y, s)
 
+    def brand(self, x, baseline, size):
+        """Draw the mark and the author name, the mark centred on the capital height."""
+        c = self.c
+        middle = baseline + _cap_height(self.fonts.bold, size) / 2
+        if self.metadata.mark == "certa":
+            x0, y0, x1, y1 = CERTA_BOX
+            scale = size * 1.1 / (y1 - y0)
+            top = middle + (y1 - y0) * scale / 2
+
+            def pt(px, py):
+                return x + (px - x0) * scale, top - (py - y0) * scale
+
+            for d, color in CERTA_MARK:
+                path = c.beginPath()
+                tokens = re.findall(r"[MCLZ]|-?\d*\.?\d+", d)
+                i = 0
+                while i < len(tokens):
+                    op = tokens[i]
+                    if op == "M":
+                        path.moveTo(*pt(float(tokens[i + 1]), float(tokens[i + 2])))
+                        i += 3
+                    elif op == "L":
+                        path.lineTo(*pt(float(tokens[i + 1]), float(tokens[i + 2])))
+                        i += 3
+                    elif op == "C":
+                        n = [float(t) for t in tokens[i + 1 : i + 7]]
+                        path.curveTo(*pt(n[0], n[1]), *pt(n[2], n[3]), *pt(n[4], n[5]))
+                        i += 7
+                    elif op == "Z":
+                        path.close()
+                        i += 1
+                    else:
+                        raise ValueError(f"Okänt kommando i märkets väg: {op}")
+                c.setFillColor(color)
+                c.drawPath(path, fill=1, stroke=0)
+            text_x = x + (x1 - x0) * scale + size * 0.4
+        elif self.metadata.mark == "square":
+            side = round(size * 0.82)
+            c.setFillColor(PURPLE)
+            c.roundRect(x, middle - side / 2, side, side, side / 4, fill=1, stroke=0)
+            text_x = x + side + size * 0.6
+        else:
+            raise ValueError(f"Okänt märke: {self.metadata.mark}")
+        self.label(text_x, baseline, self.metadata.author, size, NAVY, self.fonts.bold)
+
     def paragraph(self, s):
         p = Paragraph(markup(s), self.style)
+        _, hh = p.wrap(CW, 1000)
+        self.place(hh + 8)
+        p.drawOn(self.c, M, self.y - hh)
+        self.y -= hh + 8
+
+    def bullet(self, s):
+        """List item with a hanging indent, so wrapped lines align with the text."""
+        style = ParagraphStyle(
+            "Bullet", parent=self.style, leftIndent=11, bulletIndent=0
+        )
+        p = Paragraph(markup(s), style, bulletText="•")
         _, hh = p.wrap(CW, 1000)
         self.place(hh + 8)
         p.drawOn(self.c, M, self.y - hh)
@@ -188,9 +314,7 @@ class Report:
         c.rect(0, 0, W, H, fill=1, stroke=0)
         c.bookmarkPage(ident)
         c.addOutlineEntry(title, ident, level=0)
-        c.setFillColor(PURPLE)
-        c.roundRect(M, H - 47, 9, 9, 2, fill=1, stroke=0)
-        self.label(M + 16, H - 45, self.metadata.author, 11, font=self.fonts.bold)
+        self.brand(M, H - 45, 11)
         c.setFont(self.fonts.regular, 9)
         c.setFillColor(C["text_muted"])
         c.drawRightString(W - M, H - 44, self.metadata.header)
@@ -247,17 +371,31 @@ class Report:
             raise ValueError(
                 "Table widths must be positive, match the columns and fill the content width"
             )
+        # A column whose filled body cells are all numbers is a number column:
+        # its header is right-aligned too, so it sits above the figures.
+        numeric_columns = [
+            any(row[j] for row in rows[1:])
+            and all(not row[j] or NUMERIC_CELL.match(row[j]) for row in rows[1:])
+            for j in range(n)
+        ]
         rendered = []
         for i, row in enumerate(rows):
             cells = []
-            for cell in row:
+            for j, cell in enumerate(row):
                 st = ParagraphStyle(
                     "CellLocal",
                     parent=self.cellstyle,
                     fontName=self.fonts.medium if i == 0 else self.fonts.regular,
                 )
-                # Right-align genuinely numeric columns, not mixed explanatory text.
-                if i and re.match(r"^[+\-]?[\d\s,.]+(?: %| kr)?$", cell):
+                # Right-align genuinely numeric cells, not mixed explanatory text.
+                if i and NUMERIC_CELL.match(cell):
+                    cells.append(
+                        Figures(
+                            cell, st.fontName, st.fontSize, st.leading, st.textColor
+                        )
+                    )
+                    continue
+                if i == 0 and numeric_columns[j]:
                     st.alignment = 2
                 cells.append(Paragraph(markup(cell), st))
             rendered.append(cells)
@@ -317,9 +455,7 @@ class Report:
         c.addOutlineEntry("Omslag", "cover", 0)
         c.setFillColor(WHITE)
         c.rect(0, 0, W, H, fill=1, stroke=0)
-        c.setFillColor(PURPLE)
-        c.roundRect(M, H - 60, 12, 12, 3, fill=1, stroke=0)
-        self.label(M + 22, H - 58, self.metadata.author, 14, NAVY, self.fonts.bold)
+        self.brand(M, H - 58, 14)
         self.label(M, H - 105, content.eyebrow, 10, PURPLE, self.fonts.medium)
         for i, title in enumerate(content.title_lines):
             self.label(M, H - 163 - i * 45, title, 39, NAVY, self.fonts.bold)
@@ -404,7 +540,7 @@ class Report:
                 header = [s.strip() for s in rows[0].strip().strip("|").split("|")]
                 self.table(rows, widths=table_widths(header) if table_widths else None)
             elif line0.startswith("- "):
-                self.paragraph("• " + line0[2:])
+                self.bullet(line0[2:])
                 i += 1
             else:
                 para = [line0]

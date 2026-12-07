@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="{{ page_referrer_policy|default('no-referrer') }}">
-  <title>{% block title %}Handläggare{% endblock %} · Artificiellalecta</title>
+  <title>{% block title %}Arbetsyta{% endblock %} · Certa</title>
   {# HTMX: felsvar (4xx/5xx) visas också; ingen sidhistorik i webbläsarens lagring (personuppgifter) #}
   <meta name="htmx-config" content='{"historyCacheSize": 0, "refreshOnHistoryMiss": true, "responseHandling": [{"code": "204", "swap": false}, {"code": "[23]..", "swap": true}, {"code": "[45]..", "swap": true, "error": true}]}'>
   {# Digital klarhet (B-034): DM Sans utan referer (adresserna kan innehålla personnummer); reserv system-ui #}
@@ -15,104 +15,86 @@
   <script src="https://unpkg.com/htmx.org@2.0.4" integrity="sha384-HGfztofotfshcF7+8n44JQL2oJmowVChPTg48S+jvZoztPfvwD79OC/LTtG6dMp+" crossorigin="anonymous"></script>
   <script src="/static/environment.js?v={{ static_version }}" defer></script>
 </head>
-<body hx-boost="true">
+<body hx-boost="true" class="shell-body{% if settings.is_production %} shell-body--prod{% endif %}">
   {% set path = request.url.path %}
-  {% set insurance_area = not operator_page %}
   {% set environment_name = {'demo': 'Demo', 'svc_test': 'Test', 'lakebase': 'Lakebase'}[settings.database] %}
   {% set insurance_home = '/sok' if settings.portal_login else '/' %}
   {% set management_access = not settings.portal_login or operator_user %}
-  {% macro nav(href, label, active, compact=none) %}
-    <a href="{{ href }}"{% if active %} aria-current="page"{% endif %}{% if compact %} aria-label="{{ label }}"{% endif %}>
-      {%- if compact %}<span class="nav__full">{{ label }}</span><span class="nav__compact">{{ compact }}</span>{% else %}{{ label }}{% endif %}
-      {{- caller() if caller }}</a>
-  {% endmacro %}
-  {% macro platform_links() %}
-    {% if management_access %}{{ nav('/central', 'Centralen', path.startswith('/central') and not path.startswith(('/central/fragor', '/central/utveckling'))) }}{% endif %}
-    {{ nav(insurance_home, 'Försäkring', insurance_area) }}
-    {% if management_access %}
-      {{ nav('/team/aktuarie', 'Aktuarieteamet', path.startswith('/team/aktuarie')) }}
-      {% if settings.database == 'demo' and operator_user %}{{ nav('/team/kapital', 'Kapitalförvaltning', path.startswith('/team/kapital')) }}{% endif %}
-      {% if not settings.portal_login or settings.database == 'demo' %}{{ nav('/central/fragor', 'Fråga bolaget', path.startswith('/central/fragor')) }}{% endif %}
-      {% if settings.database == 'demo' %}{{ nav('/central/utveckling', 'Utveckling', path.startswith('/central/utveckling')) }}{% endif %}
-    {% endif %}
-  {% endmacro %}
-  {% macro stock_links() %}
-    {{ nav(insurance_home, 'Sök', path in ('/', '/sok')) }}
-    {{ nav('/forsakrade', 'Bestånd', path.startswith(('/forsakrade', '/forsakringar'))) }}
-  {% endmacro %}
-  <header class="topbar{% if settings.is_production %} topbar--prod{% endif %}">
-    <div class="topbar__bar">
-      <a class="brand" href="{{ '/central' if operator_page else insurance_home }}"><span class="brand__mark" aria-hidden="true"></span>Artificiellalecta</a>
-      <nav class="mainnav mainnav--desktop" aria-label="Plattformen">{{ platform_links() }}</nav>
-      <details class="nav-disclosure topbar__environment">
-        <summary class="db db--{{ settings.database }}" aria-label="Miljö och konto, {{ settings.database_label }}">{{ environment_name }}</summary>
-        <div class="nav-disclosure__panel environment-panel">
-          <p><strong>{{ settings.database_label }}</strong></p>
-          {% if not settings.is_production %}<p class="muted">Uppgifterna är separata från Lakebase och synkas inte dit.</p>{% endif %}
-          {% if settings.portal_login and web_user %}
-          <div class="account-panel">
-            <p>{{ 'Operatör' if operator_user else 'Handläggare' }} <strong>{{ web_user }}</strong></p>
-            <form method="post" action="/logga-ut" hx-boost="false">
-              <input type="hidden" name="csrf_token" value="{{ web_csrf }}">
-              <button type="submit" class="secondary">Logga ut</button>
-            </form>
-          </div>
-          {% elif not settings.portal_login and (insurance_area or operator_user or operator_auth_enabled) %}
-          <div class="account-panel">
-            {% if insurance_area %}<p>Handläggare: <strong>{{ settings.handler_id }}</strong></p>{% endif %}
-            {% if operator_user %}
-            <p>Operatör: <strong>{{ operator_user }}</strong></p>
-            <form method="post" action="/logga-ut" hx-boost="false">
-              <input type="hidden" name="csrf_token" value="{{ operator_csrf }}">
-              <button type="submit" class="secondary">Logga ut</button>
-            </form>
-            {% elif operator_auth_enabled %}<a href="/logga-in" hx-boost="false">Logga in</a>{% endif %}
-          </div>
+  {# Skalet (B-062 G1–G3): sidomenyn byggs ur rollens arbetsytor i web/roles.yaml och är densamma i alla miljöer. #}
+  <div class="shell">
+  <aside class="sidebar" aria-label="Meny">
+    <div class="sidebar__top">
+      <a class="sidebar__brand" href="{{ web_home }}">{% include "partials/certa_mark.html" %}<span><b>Certa</b><small>{{ web_role.label if web_role else 'Tjänstepension' }}</small></span></a>
+      {% if menu_areas %}<label class="sidebar__toggle" for="sidebar-menu-toggle">Meny</label>{% endif %}
+    </div>
+    {% if menu_areas %}
+    <input type="checkbox" id="sidebar-menu-toggle" class="sidebar__toggle-state visually-hidden" aria-label="Visa menyn">
+    <nav class="sidebar__nav" aria-label="Arbetsytor">
+      <ul class="sidebar__areas">
+      {% for area in menu_areas %}
+        {% set is_current = current_area and current_area.id == area.id %}
+        <li>
+          {% set expanded = is_current or menu_areas | length == 1 %}
+          <a class="sidebar__area{% if is_current %} is-current{% endif %}" href="{{ area.pages[0].path if area.pages[0].path != '/sok' else insurance_home }}">{{ area.label }}
+            {%- if not expanded and pending_approvals and area.pages | selectattr('count', 'equalto', 'approvals') | list %}<span class="count" aria-label="{{ pending_approvals }} väntande förslag" title="Väntande förslag">{{ pending_approvals }}</span>{% endif %}</a>
+          {% if expanded %}
+          <ul class="sidebar__pages">
+            {% for page in area.pages %}
+            <li><a href="{{ page.path if page.path != '/sok' else insurance_home }}"{% if is_current and page.is_current(menu_path, area.pages) %} aria-current="page"{% endif %}>{{ page.label }}
+              {%- if page.count == 'approvals' and pending_approvals %}<span class="count" aria-label="{{ pending_approvals }} väntande förslag" title="Väntande förslag">{{ pending_approvals }}</span>{% endif %}</a></li>
+            {% endfor %}
+          </ul>
           {% endif %}
-          <form class="environment-picker" data-environment-picker data-current-database="{{ settings.database }}"
-                method="post" action="/miljo" hx-boost="false">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <label for="environment-database">Datakälla</label>
-            <select id="environment-database" name="database">
-              {% if settings.database == 'svc_test' %}<option value="svc_test" selected disabled>{{ settings.database_label }}</option>{% endif %}
-              {% for database, label in environment_choices.items() %}
-              <option value="{{ database }}"{% if database == settings.database %} selected{% endif %}>{{ label }}</option>
-              {% endfor %}
-            </select>
-            <button type="submit" class="secondary">Byt miljö</button>
-            <span data-environment-message role="status" aria-live="polite" hidden></span>
-            <noscript>JavaScript behövs för varning om osparade ändringar vid miljöbyte.</noscript>
+        </li>
+      {% endfor %}
+      </ul>
+    </nav>
+    {% endif %}
+    <details class="sidebar__account">
+      <summary>
+        <span class="sidebar__who">{% if web_user %}<b>{{ web_user }}</b><small>{{ web_role.label if web_role else '' }}</small>{% elif not settings.portal_login %}<b>{{ settings.handler_id }}</b><small>Lokal start</small>{% else %}<b>Inte inloggad</b>{% endif %}</span>
+        <span class="db db--{{ settings.database }}" aria-label="Miljö: {{ settings.database_label }}">{{ environment_name }}</span>
+      </summary>
+      <div class="sidebar__account-panel">
+        <p><strong>{{ settings.database_label }}</strong></p>
+        {% if not settings.is_production %}<p class="muted">Uppgifterna är separata från Lakebase och synkas inte dit.</p>{% endif %}
+        {% if settings.portal_login and web_user %}
+        <div class="account-panel">
+          <p>{{ web_role.label if web_role else '' }} <strong>{{ web_user }}</strong></p>
+          <form method="post" action="/logga-ut" hx-boost="false">
+            <input type="hidden" name="csrf_token" value="{{ web_csrf }}">
+            <button type="submit" class="secondary">Logga ut</button>
           </form>
         </div>
-      </details>
-      <details class="nav-disclosure topbar__menu">
-        <summary>Meny</summary>
-        <nav class="mainnav nav-disclosure__panel" aria-label="Plattformen">{{ platform_links() }}</nav>
-      </details>
-    </div>
-    {% if insurance_area %}
-    <div class="topbar__context">
-      <nav class="mainnav topbar__bar" aria-label="Försäkringsteamets arbetsyta">
-        <span class="nav__full nav__stock">{{ stock_links() }}</span>
-        {{ nav('/arenden', 'Ärenden', path.startswith('/arenden')) }}
-        {{ nav('/premier', 'Premier och betalningar', path.startswith('/premier'), 'Premier') }}
-        {{ nav('/pensioner', 'Pensioner och utbetalningar', path.startswith('/pensioner'), 'Pensioner') }}
-        {% call nav('/godkannanden', 'Godkännanden', path.startswith('/godkannanden')) %}{% if pending_approvals %}<span class="count" aria-label="{{ pending_approvals }} väntande förslag" title="Väntande förslag">{{ pending_approvals }}</span>{% endif %}{% endcall %}
-        <details class="nav-disclosure nav__more">
-          <summary{% if path.startswith(('/arbetsgivare', '/handelselogg', '/parametrar')) %} class="is-current"{% endif %}>Mer</summary>
-          <div class="nav-disclosure__panel">
-            <div class="nav__compact nav__stock">{{ stock_links() }}</div>
-            {{ nav('/arbetsgivare', 'Arbetsgivare', path.startswith('/arbetsgivare')) }}
-            {% if management_access %}
-              {{ nav('/handelselogg', 'Händelselogg', path.startswith('/handelselogg')) }}
-              {{ nav('/parametrar', 'Parametrar', path.startswith('/parametrar')) }}
-            {% endif %}
-          </div>
-        </details>
-      </nav>
-    </div>
-    {% endif %}
-  </header>
+        {% elif not settings.portal_login and (operator_user or operator_auth_enabled) %}
+        <div class="account-panel">
+          {% if operator_user %}
+          <p>Operatör: <strong>{{ operator_user }}</strong></p>
+          <form method="post" action="/logga-ut" hx-boost="false">
+            <input type="hidden" name="csrf_token" value="{{ operator_csrf }}">
+            <button type="submit" class="secondary">Logga ut</button>
+          </form>
+          {% elif operator_auth_enabled %}<a href="/logga-in" hx-boost="false">Logga in</a>{% endif %}
+        </div>
+        {% endif %}
+        <form class="environment-picker" data-environment-picker data-current-database="{{ settings.database }}"
+              method="post" action="/miljo" hx-boost="false">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <label for="environment-database">Datakälla</label>
+          <select id="environment-database" name="database">
+            {% if settings.database == 'svc_test' %}<option value="svc_test" selected disabled>{{ settings.database_label }}</option>{% endif %}
+            {% for database, label in environment_choices.items() %}
+            <option value="{{ database }}"{% if database == settings.database %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="secondary">Byt miljö</button>
+          <span data-environment-message role="status" aria-live="polite" hidden></span>
+          <noscript>JavaScript behövs för varning om osparade ändringar vid miljöbyte.</noscript>
+        </form>
+      </div>
+    </details>
+  </aside>
+  <div class="shell__main">
   {% if settings.is_production %}
   <div class="prodbanner" role="alert"><div class="topbar__bar">Lakebase-beståndet: ändringar sparas på riktigt och loggas i händelseloggen.</div></div>
   {% endif %}
@@ -125,6 +107,18 @@
     {% endif %}
     {% block content %}{% endblock %}
   </main>
+  <footer class="footer">
+    {% if path.startswith("/team/aktuarie") %}Källbundna analyser, versionerade grunder och mänskligt granskade leveranser.
+    {% elif path.startswith("/team/kapital") %}Versionssatta källor och mänskligt granskade portföljställningstaganden i Demo.
+    {% elif path.startswith("/central/fragor") %}Bolagsfrågor med källbundet underlag och mänskligt granskade leveranser.
+    {% elif path.startswith("/central/utveckling") %}Manuell ändringshantering i lokal demo.
+    {% elif operator_page %}Ledningsaggregat via försäkringstjänsten. Agentekonomi från deklarerade loggkällor. Läsbar översikt enligt B-038.
+    {% elif current_area and current_area.id == 'forsakring' %}
+    Alla läsningar och ändringar går via tjänstelagret och loggas med handläggare och motivering (B-028).
+    {% endif %}
+  </footer>
+  </div>
+  </div>
   <dialog class="environment-confirm" data-environment-confirm aria-labelledby="environment-confirm-title">
     <h2 id="environment-confirm-title">Osparade ändringar</h2>
     <p>Du har osparade ändringar. Vill du lämna dem och öppna den andra miljöns startsida?</p>
@@ -133,15 +127,6 @@
       <button type="button" data-environment-decision="discard">Byt miljö och lämna ändringarna</button>
     </div>
   </dialog>
-  <footer class="footer">
-    {% if path.startswith("/team/aktuarie") %}Källbundna analyser, versionerade grunder och mänskligt granskade leveranser.
-    {% elif path.startswith("/team/kapital") %}Versionssatta källor och mänskligt granskade portföljställningstaganden i Demo.
-    {% elif path.startswith("/central/fragor") %}Bolagsfrågor med källbundet underlag och mänskligt granskade leveranser.
-    {% elif path.startswith("/central/utveckling") %}Manuell ändringshantering i lokal demo.
-    {% elif operator_page %}Ledningsaggregat via försäkringstjänsten. Agentekonomi från deklarerade loggkällor. Läsbar översikt enligt B-038.
-    {% else %}
-    Alla läsningar och ändringar går via tjänstelagret och loggas med handläggare och motivering (B-028).
-    {% endif %}
-  </footer>
+
 </body>
 </html>

@@ -36,6 +36,7 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: .9em; }
 .topbar__context { border-top: 1px solid var(--color-border); }
 .topbar__context .topbar__bar { padding-block: var(--space-1); }
 .brand { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--color-text); text-decoration: none; font-weight: var(--font-weight-heading); letter-spacing: -.01em; }
+.brand .certa-mark { width: 22px; height: 22px; flex: none; }
 .brand__mark { width: 14px; height: 14px; flex: none; border-radius: var(--space-1); background: var(--color-brand); transform: rotate(-9deg); }
 .mainnav, .nav__stock { display: flex; gap: var(--space-1); flex-wrap: wrap; }
 .mainnav a, .nav-disclosure > summary { display: inline-flex; align-items: center; padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); color: var(--color-text); text-decoration: none; font-size: .875rem; font-weight: var(--font-weight-label); }
@@ -352,17 +353,10 @@ pre.draft { white-space: pre-wrap; background: var(--color-background); border-r
 
 /* Ärendebundet agentstöd återanvänder Digital klarhets paneler och formulär. */
 /* A3: teamets specialistyta, samma gemensamma designvärden. */
-.actuary-shell { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: var(--space-5); align-items: start; }
 .actuary-body, .actuary-grid > * { min-width: 0; }
 .actuary-body { overflow-wrap: anywhere; }
 .actuary-register td, .actuary-register th { overflow-wrap: normal; }
 .actuary-body .pill { white-space: nowrap; }
-.actuary-nav { padding: var(--space-4); background: var(--color-surface); border-radius: var(--radius-card); }
-.actuary-nav__mobile { display: none; }
-.actuary-nav nav { display: grid; gap: var(--space-2); }
-.actuary-nav a, .actuary-nav__unavailable { display: block; padding: var(--space-2) var(--space-3); border-radius: var(--radius-control); }
-.actuary-nav a[aria-current=page] { background: var(--color-accent-soft); font-weight: 700; color: var(--color-brand); }
-.actuary-nav__unavailable { color: var(--color-text-muted); font-size: .875rem; }
 .actuary-intro { max-width: 45rem; margin-bottom: var(--space-5); }
 .actuary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
 .actuary-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); padding: var(--space-3) 0; border-top: 1px solid var(--color-border); }
@@ -382,8 +376,8 @@ pre.draft { white-space: pre-wrap; background: var(--color-background); border-r
 .metrics--summary dd { white-space: normal; overflow-wrap: anywhere; }
 .valuation-segments { min-width: 65rem; }
 .valuation-segments th:first-child { min-width: 14rem; width: 16rem; }
-@media (max-width: 900px) { .actuary-shell, .actuary-grid { grid-template-columns: minmax(0, 1fr); } .actuary-nav__desktop { display: none; } .actuary-nav__mobile { display: block; } .actuary-nav nav { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: var(--space-3); } .actuary-nav nav p { grid-column: 1 / -1; } }
-@media (max-width: 500px) { .actuary-facts { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); } .actuary-facts dd { margin-bottom: var(--space-3); } .actuary-form button { width: 100%; } .actuary-nav { padding: var(--space-3); } }
+@media (max-width: 900px) { .actuary-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 500px) { .actuary-facts { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); } .actuary-facts dd { margin-bottom: var(--space-3); } .actuary-form button { width: 100%; } }
 .case-desk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(20rem, 27rem); gap: 1.25rem; align-items: start; }
 .case-desk__case, .case-desk__assistant { min-width: 0; }
 .case-desk__case .case-info { grid-template-columns: 1fr; }
@@ -493,3 +487,53 @@ pre.draft { white-space: pre-wrap; background: var(--color-background); border-r
 }
 
 .capital-form .paper-checkbox input { width: auto; }
+
+/* Skalet (projekt 12, B-062 G1–G3): Certa och en sidomeny med rollens arbetsytor. */
+.shell { flex: 1; display: flex; min-height: 100vh; }
+.shell__main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--color-background); }
+.sidebar { position: sticky; top: 0; align-self: flex-start; width: 256px; flex: none; height: 100vh; overflow: auto; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4) var(--space-3); background: var(--color-surface); border-right: 1px solid var(--color-border); }
+.shell-body--prod .sidebar { border-top: 4px solid var(--status-error-text); }
+.sidebar__top { display: flex; align-items: center; gap: var(--space-2); }
+.sidebar__brand { display: flex; align-items: center; gap: 10px; padding: var(--space-1) var(--space-2) var(--space-3); color: var(--color-text); text-decoration: none; }
+.sidebar__brand .certa-mark { width: 30px; height: 30px; flex: none; }
+.sidebar__brand b { display: block; font-size: 1.25rem; font-weight: var(--font-weight-heading); letter-spacing: -.01em; line-height: 1; }
+.sidebar__brand small { display: block; color: var(--color-text-muted); font-size: .75rem; line-height: 1.3; }
+.sidebar__toggle { display: none; }
+.sidebar__nav { flex: 1; }
+.sidebar__areas, .sidebar__pages { list-style: none; margin: 0; padding: 0; }
+.sidebar__areas > li + li { margin-top: 2px; }
+.sidebar__area, .sidebar__pages a { display: flex; align-items: center; gap: var(--space-2); padding: 7px var(--space-3); border-radius: var(--radius-control); color: var(--color-text); text-decoration: none; font-size: .9375rem; }
+.sidebar__area { font-weight: var(--font-weight-label); }
+.sidebar__area.is-current { color: var(--color-link); }
+.sidebar__pages { margin: 2px 0 var(--space-2) var(--space-3); padding-left: var(--space-2); border-left: 1px solid var(--color-border); }
+.sidebar__pages a { font-size: .875rem; padding-block: 5px; }
+.sidebar__area:hover, .sidebar__pages a:hover { background: var(--color-background); }
+.sidebar__pages a[aria-current=page] { background: var(--color-accent-soft); color: var(--color-link); font-weight: var(--font-weight-emphasis); }
+.sidebar .count { margin-left: auto; min-width: 1.4em; padding: 0 .45em; border-radius: 1em; background: var(--color-brand); color: var(--color-on-brand); font-size: .75rem; line-height: 20px; text-align: center; font-weight: var(--font-weight-emphasis); }
+.sidebar__account { position: relative; margin-top: auto; border-top: 1px solid var(--color-border); padding-top: var(--space-2); }
+.sidebar__account > summary { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2); border-radius: var(--radius-control); cursor: pointer; list-style: none; }
+.sidebar__account > summary::-webkit-details-marker { display: none; }
+.sidebar__account > summary:hover { background: var(--color-background); }
+.sidebar__who { min-width: 0; font-size: .875rem; line-height: 1.25; }
+.sidebar__who b, .sidebar__who small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar__who small { color: var(--color-text-muted); }
+.sidebar .db { margin-left: auto; flex: none; border: 1px solid var(--color-border); border-radius: 999px; padding: 1px var(--space-2); font-size: .75rem; font-weight: var(--font-weight-emphasis); background: var(--status-success-bg); color: var(--status-success-text); }
+.sidebar .db--lakebase { background: var(--status-error-bg); border-color: var(--status-error-line); color: var(--status-error-text); }
+.sidebar .db--svc_test { background: var(--status-warning-bg); border-color: var(--status-warning-line); color: var(--status-warning-text); }
+.sidebar__account-panel { margin-top: var(--space-2); padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-surface); font-size: .875rem; }
+.sidebar__account-panel p { margin: 0 0 var(--space-2); overflow-wrap: anywhere; }
+.sidebar__account-panel select { max-width: 100%; }
+.shell .page { max-width: 1180px; }
+.notice-page { max-width: 40rem; padding: var(--space-6) 0; }
+.notice-page .button { display: inline-block; padding: var(--space-2) var(--space-4); border-radius: var(--radius-control); background: var(--color-brand); color: var(--color-on-brand); text-decoration: none; font-weight: var(--font-weight-label); }
+@media (max-width: 900px) {
+  .shell { flex-direction: column; }
+  .sidebar { position: static; width: auto; height: auto; overflow: visible; border-right: 0; border-bottom: 1px solid var(--color-border); padding: var(--space-2) var(--space-4); }
+  .sidebar__top { justify-content: space-between; }
+  .sidebar__brand { padding-bottom: var(--space-1); }
+  .sidebar__toggle { display: inline-flex; align-items: center; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-control); font-size: .875rem; font-weight: var(--font-weight-label); cursor: pointer; }
+  .sidebar__toggle-state:not(:checked) ~ .sidebar__nav { display: none; }
+  .sidebar__toggle-state:focus-visible + .sidebar__nav { outline: var(--focus-width) solid var(--focus-color); }
+  .sidebar__account { margin-top: 0; }
+}
+@media (pointer: coarse) { .sidebar__area, .sidebar__pages a, .sidebar__toggle { min-height: 44px; } }

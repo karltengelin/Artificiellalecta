@@ -1,0 +1,107 @@
+# Roller och arbetsytor i webben (projekt 12, B-062 G4–G5).
+#
+# En granskad källa för både menyn och servern: sidomenyn visar en rolls arbetsytor och
+# sidor härifrån, och servern släpper bara igenom adresser som hör till rollens arbetsytor.
+# Ändringar här ändrar alltså vad en roll får se och göra – granska dem som kod.
+#
+# areas:  arbetsytorna, sidomenyns första nivå.
+#   prefixes:  adresserna som hör till ytan. Den längsta matchande adressen avgör ytan,
+#              så /central/fragor hör till Fråga bolaget och inte till Bolaget.
+#   pages:     sidomenyns andra nivå. "also" markerar sidan som aktiv även under andra adresser.
+#   environments: miljöerna där ytan (eller en enskild sida) finns. I andra miljöer står
+#              den kvar i menyn och sidan visar en notis (G3).
+# roles:  start är sidan efter inloggning. areas är rollens arbetsytor, eller all.
+#   decisions: godkännandeoperationer och beslut rollen får fatta, eller all. Beslut
+#              utanför listan kräver operatören, även på en sida rollen får öppna.
+# common: adresser alla inloggade roller når (byte av datakälla, G8, och startsidan för
+#         roller utan arbetsyta).
+
+version: 1
+
+common: [/miljo, /start]
+
+areas:
+  forsakring:
+    label: Försäkring
+    prefixes: [/sok, /forsakrade, /forsakringar, /arbetsgivare, /arenden, /premier, /pensioner, /godkannanden, /berakna]
+    pages:
+      - {path: /sok, label: Sök}
+      - {path: /forsakrade, label: Bestånd, also: [/forsakringar]}
+      - {path: /arbetsgivare, label: Arbetsgivare}
+      - {path: /arenden, label: Ärenden}
+      - {path: /premier, label: Premier och betalningar}
+      - {path: /pensioner, label: Pensioner och utbetalningar}
+      - {path: /godkannanden, label: Godkännanden, count: approvals}
+  bolaget:
+    label: Bolaget
+    prefixes: [/central, /handelselogg, /parametrar]
+    pages:
+      - {path: /central, label: Bolagsläge, also: [/central/team, /central/kostnader, /central/underlag]}
+      - {path: /central/premierapporter, label: Premierapporter}
+      - {path: /handelselogg, label: Händelselogg}
+      - {path: /parametrar, label: Parametrar}
+  fraga_bolaget:
+    label: Fråga bolaget
+    prefixes: [/central/fragor, /central/bolagsuppdrag, /central/uppdragsarkiv, /floden]
+    pages:
+      - {path: /central/fragor, label: Uppdrag, also: [/central/bolagsuppdrag], environments: [demo]}
+      - {path: /central/uppdragsarkiv, label: Uppdragsarkiv, also: [/floden]}
+  aktuarie:
+    label: Aktuarie
+    prefixes: [/team/aktuarie]
+    pages:
+      - {path: /team/aktuarie/dialog, label: Samtal med aktuarien}
+      - {path: /team/aktuarie, label: Översikt}
+      - {path: /team/aktuarie/varderingar, label: Värderingar}
+      - {path: /team/aktuarie/antaganden, label: Antaganden}
+  kapital:
+    label: Kapitalförvaltning
+    prefixes: [/team/kapital]
+    environments: [demo]
+    pages:
+      - {path: /team/kapital, label: Rapportanalys}
+      - {path: /team/kapital/bevakning, label: Morgonbevakning}
+      - {path: /team/kapital/order, label: Order}
+  utveckling:
+    label: Utveckling
+    prefixes: [/central/utveckling]
+    environments: [demo]
+    pages:
+      - {path: /central/utveckling, label: Ändringsärenden}
+
+roles:
+  operator:
+    label: Operatör
+    start: /central
+    areas: all
+    decisions: all
+  handlaggare:
+    label: Handläggare
+    start: /sok
+    areas: [forsakring]
+    decisions: [enroll_insured_person, receive_premium_payment, register_salary_report, set_policy_paid_up]
+  aktuarie:
+    label: Aktuarie
+    start: /team/aktuarie
+    areas: [aktuarie]
+    # Att anta grunder och fastställa värderingar förblir operatörens beslut tills vidare.
+    decisions: []
+  kapitalforvaltare:
+    label: Kapitalförvaltare
+    start: /start
+    # Kapitalförvaltningens yta drivs av Codex och öppnas för rollen efter samordning (B-062 G4).
+    areas: []
+    decisions: []
+    pending: Kapitalförvaltarens arbetsyta öppnas efter samordning med kapitalförvaltningens projekt.
+  compliance:
+    label: Compliance
+    start: /start
+    areas: []
+    decisions: []
+    pending: Compliance får en första arbetsyta i ett senare byggsteg.
+  utvecklare:
+    label: Utvecklare
+    start: /central/utveckling
+    areas: [utveckling]
+    # Införande av en ändring förblir operatörens beslut.
+    decisions: []

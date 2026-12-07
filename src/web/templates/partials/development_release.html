@@ -1,6 +1,6 @@
 {% macro release_button(action, label) %}
 <form method="post" action="{{ base }}/{{ item.id }}/inforande/{{ action }}" class="form" hx-boost="false">
-  <input type="hidden" name="csrf_token" value="{{ operator_csrf }}">
+  <input type="hidden" name="csrf_token" value="{{ area_csrf }}">
   {% if action == 'approve' %}
   <input type="hidden" name="review" value="{{ release.preview.fingerprint }}">
   {% else %}

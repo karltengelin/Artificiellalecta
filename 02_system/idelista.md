@@ -189,3 +189,32 @@ DM Sans Bold (700). [Digital klarhet](../06_design/designsprak.md)
   och ljust ordmärke (`#F4F2FF`) på mörk indigo (`#252440`).
 
 ![Den valda Certa-logotypen i ljus grundversion och mörk presentationsversion](../06_design/koncept/certa-digital-klarhet.png)
+
+## Rapporter och arkiv med mappar som agenten väljer
+
+*Idé från Karl 2026-12-06, under skisserna i [projekt 12](../projekt/12_arbetsytor_och_granssnitt/SKISSER.md).*
+
+**Bakgrund.** Enligt B-061 är operatörens startsida en dialogyta mot bolagsorkestratören. Där
+kan operatören beställa rapporter, presentationer och bilder i Digital klarhet, till exempel
+rapporten *Från faktura till kapital*. Skisserna har en arbetsyta i sidomenyn som heter
+*Rapporter och arkiv*, men det är inte bestämt vad den innehåller. I dag hamnar leveranserna
+under respektive uppdrag i Fråga bolaget, i aktuariedialogen eller i uppdragsarkivet. Det finns
+inget gemensamt ställe där operatören själv ordnar det som är värt att spara.
+
+**Idén.** I *Rapporter och arkiv* finns mappar (fack) där rapporter och andra leveranser kan sparas
+undan. Operatören säger till exempel "spara den här" i samtalet eller klickar på *Spara* på ett
+rapportkort. Agenten väljer då en befintlig mapp utifrån innehållet, till exempel *Premier och
+fakturering* eller *Månadsstängningar*, eller föreslår en ny mapp när ingen passar. Operatören kan
+flytta, byta namn på och ta bort mappar själv.
+
+**Att tänka på när idén tas upp:**
+
+- Det sparade ska vara en låst version med kontrollsumma, period, källor och körspår, så att det
+  går att se vad rapporten byggde på även om underlaget ändras senare.
+- Agentens mappval bör synas och gå att ändra med ett klick. En ny mapp kan kräva operatörens OK
+  så att arkivet inte växer okontrollerat.
+- Behörighet per mapp och roll, så att till exempel aktuariens rapporter inte syns för handläggaren
+  (B-061).
+- Personuppgifter ska inte sparas i den allmänna dokumentytan (harness §5.2).
+- Hör ihop med de gemensamma förmågorna för rapporter och presentationer (`create_documentation`
+  och `create_presentation`) och med uppdragsarkivet, som i dag bara rymmer historiska körningar.

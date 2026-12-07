@@ -12,7 +12,7 @@ from services.change_requests import STATUS_MOVES, ChangeRequestDraft, ChangeReq
 from services.development_demo import OutcomeUnknown
 from services.errors import ConflictError
 from web.handler import render
-from web.operator_auth import operator_action, operator_actor
+from web.operator_auth import area_action, area_actor, decision_action
 from web.routes.auth import HEADERS, auth_form
 
 BASE = "/central/utveckling"
@@ -39,7 +39,7 @@ def respond(request: Request, template: str, context: dict, *, status_code: int 
 
 @router.get("")
 def list_requests(request: Request):
-    actor = operator_actor(request)
+    actor = area_actor(request)
     items = workspace(request).list(actor)
     github = request.app.state.development_github
     columns = {status: [] for status in STATUSES}
@@ -55,7 +55,7 @@ def list_requests(request: Request):
 
 @router.get("/ny")
 def new_request(request: Request):
-    operator_actor(request)
+    area_actor(request)
     workspace(request)
     return respond(request, "form_change_request.html", {"request_id": uuid4(), "values": {}, "errors": {}})
 
@@ -64,7 +64,7 @@ def new_request(request: Request):
 async def create_request(request: Request):
     form = await auth_form(request, {"csrf_token", "request_id", *ChangeRequestDraft.model_fields},
                            max_bytes=128 * 1024)
-    actor = operator_action(request, form)
+    actor = area_action(request, form)
     store = workspace(request)
     form.pop("csrf_token", None)
     try:
@@ -98,7 +98,7 @@ async def create_request(request: Request):
 
 @router.get("/{request_id}")
 def request_detail(request: Request, request_id: str):
-    actor = operator_actor(request)
+    actor = area_actor(request)
     store = workspace(request)
     item = store.get(actor, parse_request_id(request_id))
     if item is None:
@@ -118,7 +118,7 @@ async def release_action(request: Request, request_id: str, action: str):
     if action not in ("approve", *STEPS):
         raise HTTPException(404)
     form = await auth_form(request, {"csrf_token", "review" if action == "approve" else "approval_id"})
-    actor = operator_action(request, form)
+    actor = decision_action(request, form, "release_change_request")
     workspace(request)
     releases = request.app.state.change_releases
     identifier = parse_request_id(request_id)
@@ -153,7 +153,7 @@ def parse_request_id(request_id: str) -> UUID:
 @router.post("/{request_id}/status")
 async def move_request(request: Request, request_id: str):
     form = await auth_form(request, {"csrf_token", "previous", "status", "code_ref", "test_ref"})
-    actor = operator_action(request, form)
+    actor = area_action(request, form)
     store = workspace(request)
     identifier = parse_request_id(request_id)
     try:
@@ -176,7 +176,7 @@ async def move_request(request: Request, request_id: str):
 @router.post("/{request_id}/ta-over")
 async def take_over_request(request: Request, request_id: str):
     form = await auth_form(request, {"csrf_token", "run_id"})
-    actor = operator_action(request, form)
+    actor = area_action(request, form)
     store = workspace(request)
     identifier = parse_request_id(request_id)
     try:
@@ -195,7 +195,7 @@ async def take_over_request(request: Request, request_id: str):
 @router.post("/{request_id}/github")
 async def link_request(request: Request, request_id: str):
     form = await auth_form(request, {"csrf_token", "previous", "github_url"})
-    actor = operator_action(request, form)
+    actor = area_action(request, form)
     store = workspace(request)
     identifier = parse_request_id(request_id)
     if "github_url" not in form or "previous" not in form:

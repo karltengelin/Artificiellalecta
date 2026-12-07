@@ -84,16 +84,20 @@ report.render(content, drawings={"volume": chart},
 ## Innehåll och layout
 
 - `ReportMetadata` styr PDF-metadata, avsändare, sidhuvud och sidfot.
+  `mark="certa"` ritar Certas märke framför avsändaren i stället för den lila
+  kvadraten (G1 i B-062). Märket och kvadraten centreras mot avsändarens versalhöjd.
 - Varje sida börjar med `<!-- page: unikt-id | överrubrik | titel -->`.
   Mallen skapar bokmärken och sidnummer. `render()` sparar PDF-filen.
 - Brödtext, `**fetstil**`, `## underrubriker`, enkla `-`-listor och enkla
   pipe-tabeller stöds. HTML behandlas som text. Detta är en avgränsad delmängd
   av Markdown; länkar, nästlade listor och escaped pipe-tecken i tabellceller
-  har ingen särskild tolkning.
+  har ingen särskild tolkning. Listpunkter har hängande indrag.
 - `<!-- kpis: summary -->` placerar anroparens lista med
   `(etikett, värde, kommentar)`. Direktanropet `report.kpis(items, columns=3)`
   stöder en till tre kolumner och valfritt antal rader som ryms på sidan.
 - Tabeller får lika breda kolumner som standard och numeriska celler högerställs.
+  Siffrorna i dem får lika bredd, så att beloppen linjerar siffra för siffra.
+  Rubriken över en kolumn med bara tal högerställs också.
   `report.table(lines, widths=[...])` anger bredder i punkter, med summan `CW`.
   `render(..., table_widths=callback)` låter rapporten välja bredder från
   rubrikcellerna, som i agentnyttjandeexemplet.
