@@ -414,3 +414,82 @@ def test_actuarial_migration_and_concurrent_submission_postgres():
             assert "policy_id" not in json.dumps(computed.model_dump())
         finally:
             role_engine.dispose()
+
+
+# --- sidochatten med vyns kontext (projekt 12 steg 4, B-062 G12) ----------------------------------------
+
+
+def test_view_context_only_uses_operations_the_actuary_agent_may_read():
+    import yaml
+
+    from web.view_context import SOURCES
+
+    register = yaml.safe_load(open("src/services/access_register.yaml", encoding="utf-8"))
+    flat = {name: level for section in register.values() if isinstance(section, dict)
+            for name, level in section.items()}
+    assert {name: flat.get(name) for name in SOURCES} == dict.fromkeys(SOURCES, "AGENT")
+
+
+def test_side_chat_sends_the_chosen_view_context_and_the_numbers_are_read(web, tmp_path):
+    from web.view_context import valuation
+
+    run_id = saved_run(web)
+    run = web.service.execute("get_valuation_run", SYSTEM, {"run_id": run_id}).output
+    read = tool_call_result("get_valuation_run", {"data": {"run_id": run_id}, "reason": "Läser värderingen i vyn"},
+                            call_id="read-1")
+    summary = f"Värderingen {run.valuation_date.isoformat()} omfattar {run.policies} värderade försäkringar."
+    done = text_result(json.dumps({"status": "answered", "summary": summary, "questions": [], "limitations": [],
+                                   "analysis_refs": []}, ensure_ascii=False))
+    ai, fake = client([read, done])
+    web.app.state.actuarial_dialogue = ActuarialDialogue(web.service, web.service, ai, journal_dir=tmp_path)
+    web.app.state.operator_auth = OperatorAuth("karl", PasswordHasher().hash("syntetisk-dialoglosenfras"))
+    origin = {"Origin": "https://testserver"}
+    view_url = f"/team/aktuarie/varderingar/{run_id}"
+    with TestClient(web.app, base_url="https://testserver") as http:
+        assert 'id="sidechat"' not in http.get(view_url).text  # utan inloggning ingen sidochatt
+        login = http.get("/logga-in")
+        http.post("/logga-in", data={"username": "karl", "password": "syntetisk-dialoglosenfras",
+                  "csrf_token": login.context["session_csrf"]}, headers=origin)
+        page = http.get(view_url)
+        side = page.context["side"]
+        assert 'id="sidechat"' in page.text and 'id="vyns-kontext"' in page.text and "Tabell: läge och födelsekohort" in page.text
+        assert side["machine"]["nyckel"] == f"vardering:{run_id}" and side["machine"]["källa"] == "get_valuation_run"
+        url = f"/team/aktuarie/dialog/{side['ident']}/vy"
+        form = {"csrf_token": page.context["operator_csrf"], "submission_key": side["submission_key"],
+                "vy": side["view"].key, "message": "Vad är det för tabell?", "ctx-nyckeltal": "1"}
+        # Nyckeln avgör vad som byggs; webbläsaren kan inte skicka egen text eller okända fält
+        assert http.post(url, data={**form, "vy": "../hemligt"}, headers=origin).status_code == 404
+        assert http.post(url, data={**form, "ctx-annat": "1"}, headers=origin).status_code == 400
+        assert http.post(url, data={**form, "vy": f"vardering:{uuid4()}"}, headers=origin).status_code == 409
+        posted = http.post(url, data=form, headers={**origin, "HX-Request": "true"})
+        assert posted.status_code == 200
+        assert 'id="sidechat"' in posted.text and "Vad är det för tabell?" in posted.text
+        conversation = web.app.state.actuarial_dialogue.view(side["ident"], HUMAN)
+        (turn,) = conversation["turns"]
+        assert turn["status"] == "completed" and turn["context"] == [{"id": "nyckeltal", "label": "Nyckeltal"}]
+        # Modellen fick den valda delen, byggd på servern, och läste talet själv
+        background = fake.requests[0].messages[0].text
+        assert "Vyns kontext" in background and str(run_id) in background and "Tabell: läge" not in background
+        assert turn["result"]["output"]["evidence"]["readings"][0]["operation"] == "get_valuation_run"
+        fragment = http.get(f"{url}?vy={side['view'].key}")
+        assert summary in fragment.text and "Nyckeltal" in fragment.text
+        assert summary in http.get(f"/team/aktuarie/dialog/{side['ident']}").text
+    assert [i.id for i in valuation(run).items] == ["nyckeltal", "kontroller", "segment", "ej-beraknat"]
+
+
+def test_every_actuary_view_describes_itself_for_the_side_chat(web, tmp_path):
+    ai, _ = client([])
+    web.app.state.actuarial_dialogue = ActuarialDialogue(web.service, web.service, ai, journal_dir=tmp_path)
+    web.app.state.operator_auth = OperatorAuth("karl", PasswordHasher().hash("syntetisk-dialoglosenfras"))
+    origin = {"Origin": "https://testserver"}
+    with TestClient(web.app, base_url="https://testserver") as http:
+        login = http.get("/logga-in")
+        http.post("/logga-in", data={"username": "karl", "password": "syntetisk-dialoglosenfras",
+                  "csrf_token": login.context["session_csrf"]}, headers=origin)
+        for url, key in [("/team/aktuarie", "oversikt"), ("/team/aktuarie/varderingar", "varderingar"),
+                         ("/team/aktuarie/antaganden", "antaganden"),
+                         ("/team/aktuarie/antaganden/SIM-V-2026-01", "antagande:SIM-V-2026-01")]:
+            page = http.get(url)
+            side = page.context["side"]
+            assert page.status_code == 200 and side["view"].key == key and side["view"].items, url
+            assert all(len(item.text) <= 3000 for item in side["view"].items)

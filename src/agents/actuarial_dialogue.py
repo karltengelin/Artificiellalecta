@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -27,6 +28,10 @@ from services.errors import (
 )
 
 log = logging.getLogger(__name__)
+#: Vyns kontext från sidochatten (B-062 G12): högst åtta delar, var och en kort och utan styrtecken.
+CONTEXT_ITEMS, CONTEXT_TEXT = 8, 3000
+_CONTEXT_ID = re.compile(r"^[a-z0-9-]{1,40}$")
+_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 STATUSES = {"queued": "Köat", "running": "Aktuarien arbetar", "completed": "Svar finns",
             "needs_human": "Behöver uppföljning", "failed": "Körningen misslyckades", "interrupted": "Avbrutet"}
 
@@ -64,16 +69,34 @@ class ActuarialDialogue:
             deliveries = session.scalars(select(ActuarialAnalysis).where(ActuarialAnalysis.conversation_id == ident)
                                           .order_by(ActuarialAnalysis.created_at)).all()
             return {"id": row.id, "title": row.title,
-                    "turns": [{k: getattr(t, k) for k in ("id", "instruction", "status", "result", "run_id", "created_at")}
+                    "turns": [{**{k: getattr(t, k) for k in ("id", "instruction", "status", "result", "run_id",
+                                                               "created_at")},
+                               "context": [{"id": c["id"], "label": c["label"]} for c in t.result.get("context", ())]}
                               for t in turns],
                     "deliveries": [{k: getattr(d, k) for k in ("id", "kind", "title", "checksum", "run_id")}
                                    for d in deliveries], "statuses": STATUSES,
                     "active": any(t.status in {"queued", "running"} for t in turns)}
 
-    def submit(self, ident, message, *, actor, key):
+    @staticmethod
+    def _context(items) -> list[dict]:
+        """Vyns kontext byggs av webbens betrodda kod; här kontrolleras bara form och storlek."""
+        items = list(items or ())
+        if len(items) > CONTEXT_ITEMS:
+            raise InvalidInputError(f"Vyns kontext får ha högst {CONTEXT_ITEMS} delar")
+        clean = []
+        for item in items:
+            ident, label, text = str(item.get("id", "")), str(item.get("label", "")), str(item.get("text", ""))
+            if (not _CONTEXT_ID.match(ident) or not 1 <= len(label) <= 80 or not 1 <= len(text) <= CONTEXT_TEXT
+                    or _CONTROL.search(label + text)):
+                raise InvalidInputError("Vyns kontext har fel form")
+            clean.append({"id": ident, "label": label, "text": text})
+        return clean
+
+    def submit(self, ident, message, *, actor, key, context=None):
         from agents.gateways.drafts import _check_content
 
         self._human(actor)
+        context = self._context(context)
         message = message.strip()
         if not 1 <= len(message) <= 6000 or len(key) != 32 or len(ident) != 32:
             raise InvalidInputError("Meddelandet ska vara 1–6 000 tecken och ha ett giltigt beställnings-id")
@@ -96,7 +119,8 @@ class ActuarialDialogue:
                 existing = session.scalar(select(ActuarialTurn).where(
                     ActuarialTurn.conversation_id == ident, ActuarialTurn.submission_key == key))
                 if existing:
-                    if existing.instruction != message or existing.submitted_by != actor.id:
+                    if (existing.instruction != message or existing.submitted_by != actor.id
+                            or existing.result.get("context", []) != context):
                         raise ConflictError("Beställnings-id används för ett annat meddelande")
                     return existing.id
                 active = session.scalar(select(ActuarialTurn.id).where(
@@ -106,7 +130,8 @@ class ActuarialDialogue:
                 turn = ActuarialTurn(id=uuid4().hex, conversation_id=ident, submission_key=key,
                     instruction=message, submitted_by=actor.id, status="queued", run_id="run-"+uuid4().hex[:20],
                     created_at=datetime.now(UTC),
-                    result={"limits": Ecosystem.load().agent_limits("actuary_agent").model_dump()})
+                    result={"limits": Ecosystem.load().agent_limits("actuary_agent").model_dump(),
+                            **({"context": context} if context else {})})
                 session.add(turn)
                 return turn.id
         except IntegrityError as exc:
@@ -121,10 +146,15 @@ class ActuarialDialogue:
             turn = session.get(ActuarialTurn, turn_id)
             ident, message, run_id = turn.conversation_id, turn.instruction, turn.run_id
             limits = Limits(**turn.result["limits"])
+            context = turn.result.get("context", [])
             previous = session.scalars(select(ActuarialTurn).where(ActuarialTurn.conversation_id == ident,
                 ActuarialTurn.id != turn_id).order_by(ActuarialTurn.created_at.desc()).limit(8)).all()
             background = "\n\n".join("Operatör: "+t.instruction+"\nTidigare svar (kontrollera källan igen): "+
                 str(t.result.get("summary", "")) for t in reversed(previous))[-18000:]
+        if context:  # det operatören ser i vyn, först i bakgrunden (G12)
+            view = "\n\n".join(f"[{c['label']}]\n{c['text']}" for c in context)
+            background = ("Vyns kontext – det operatören ser på sidan när frågan ställs. Läs talen med dina "
+                          "verktyg innan du använder dem:\n" + view + ("\n\n" + background if background else ""))
         try:
             eco = Ecosystem.load()
             request = RunRequest(task_id=turn_id, target_team="aktuarie", goal=message, background=background, limits=limits,
@@ -148,6 +178,8 @@ class ActuarialDialogue:
             log.exception("actuarial_dialogue_run_failed", extra={"run_id": run_id})
             state, result = "failed", {"summary": "Körningen kunde inte slutföras. Kontrollera leveranser och körspår innan nytt uppdrag.",
                                         "run_id": run_id}
+        if context:
+            result = {**result, "context": context}
         with self.session_factory() as session:
             session.execute(update(ActuarialTurn).where(ActuarialTurn.id == turn_id,
                 ActuarialTurn.status == "running").values(status=state, result=result))
