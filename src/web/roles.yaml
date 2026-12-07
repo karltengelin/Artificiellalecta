@@ -10,6 +10,8 @@
 #   pages:     sidomenyns andra nivå. "also" markerar sidan som aktiv även under andra adresser.
 #   environments: miljöerna där ytan (eller en enskild sida) finns. I andra miljöer står
 #              den kvar i menyn och sidan visar en notis (G3).
+#   dialog:    rollens dialogyta (G9). Menyn visar den som Nytt samtal och Senaste samtal
+#              överst, inte som en arbetsyta.
 # roles:  start är sidan efter inloggning. areas är rollens arbetsytor, eller all.
 #   decisions: godkännandeoperationer och beslut rollen får fatta, eller all. Beslut
 #              utanför listan kräver operatören, även på en sida rollen får öppna.
@@ -21,6 +23,12 @@ version: 1
 common: [/miljo, /start]
 
 areas:
+  samtal:
+    label: Samtal
+    dialog: true
+    prefixes: [/samtal]
+    pages:
+      - {path: /samtal, label: Nytt samtal}
   forsakring:
     label: Försäkring
     prefixes: [/sok, /forsakrade, /forsakringar, /arbetsgivare, /arenden, /premier, /pensioner, /godkannanden, /berakna]
@@ -72,7 +80,7 @@ areas:
 roles:
   operator:
     label: Operatör
-    start: /central
+    start: /samtal
     areas: all
     decisions: all
   handlaggare:

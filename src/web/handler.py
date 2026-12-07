@@ -80,6 +80,22 @@ def handler_approval_scope(request: Request) -> tuple[str, ...] | None:
     return None
 
 
+RECENT_CONVERSATIONS = 8
+
+
+def recent_conversations(request: Request, session) -> tuple[dict[str, Any], ...]:
+    """Operatörens senaste samtal i menyn: bolagsorkestratörens uppdrag (B-062 G10)."""
+    pilot = getattr(request.app.state, "company_missions", None)
+    if pilot is None or session is None or session.operator_id is None:
+        return ()
+    try:
+        rows = pilot.store.list(Actor.human(session.operator_id))[:RECENT_CONVERSATIONS]
+    except Exception:  # noqa: BLE001 – menyn ska visas även om uppdragslagret inte svarar
+        return ()
+    return tuple({"id": row["id"], "title": row["state"]["briefs"][0]["goal"],
+                  "waiting": row["state"]["status"] == "waiting_review"} for row in rows)
+
+
 def shell(request: Request, session) -> dict[str, Any]:
     """Skalets meny och konto ur rollkonfigurationen (B-062 G1–G3)."""
     roles = request.app.state.roles
@@ -95,8 +111,11 @@ def shell(request: Request, session) -> dict[str, Any]:
     menu_path = "/sok" if path == "/" and not config.portal_login else path
     current = roles.area_for(menu_path)
     area_user = session.user_id if session and session.user_id and role and roles.allows(role, path) else None
+    dialog = roles.dialog_for(role)
     return {
         "menu_areas": areas,
+        "menu_dialog": dialog,
+        "recent_conversations": recent_conversations(request, session) if dialog else (),
         "menu_path": menu_path,
         "current_area": current,
         "web_role": roles.role(role) if role else None,
