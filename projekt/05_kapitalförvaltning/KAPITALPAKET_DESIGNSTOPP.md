@@ -287,7 +287,8 @@ månadsstängningar hanteras fortsatt i paket B:s etablerade ordning.
 [Steg 4 och kapitalteamets agentberedning](KAPITALPAKET_STEG_4.md) ·
 [Steg 5 och engångsbevakningen](KAPITALPAKET_STEG_5.md) ·
 [Steg 6 och den avstämda provmånaden](KAPITALPAKET_STEG_6.md) ·
-[Steg 7 och förberedelser för första läsperioden](KAPITALPAKET_STEG_7.md).
+[Steg 7 och förberedelser för första läsperioden](KAPITALPAKET_STEG_7.md) ·
+[Steg 7:s fristående helprov och körväg](KAPITALPAKET_STEG_7_HELPROV.md).
 
 | Steg | Leverans | Beroende och godkänt när |
 | --- | --- | --- |
