@@ -8,7 +8,7 @@ from decimal import ROUND_DOWN, Decimal
 import pytest
 from sqlalchemy import select
 
-from capital.month import Funding, Mark, MonthError, Statement, reconcile_month, replay_month, verify_month
+from capital.month import Funding, Mark, MonthError, StandaloneFunding, Statement, reconcile_month, replay_month, verify_month
 from capital.month_sources import Transfer, avk_proposal, opening_funding, payout_flows, premium_flows
 from capital.order_risk import OrderMarket, risk_report
 from models import BankEvent, InsuredPerson, PayoutPlan, PayoutReceipt, ValuationBasis
@@ -223,3 +223,39 @@ def test_fall_18_noll_saknad_kalla_differens_och_rattelse():
     serialized["body"]["twr"] = "0"
     with pytest.raises(MonthError, match="kontrollsumma"):
         verify_month(serialized)
+
+
+def test_fristående_testfinansiering_låses_spelas_upp_och_kan_inte_bli_avk():
+    amount = D("100000.00")
+    portfolio, marks, opening, closing = market_month(amount, trade=False)
+    receipt = {"source": "synthetic_fixture", "scenario": portfolio.scenario_code, "currency": "SEK",
+               "amount_sek": str(amount), "simulated_date": OPEN.isoformat(), "decision_reference": "D7-SIM/operatör"}
+    receipt["checksum"] = canonical_hash(receipt)
+    portfolio.funding_basis = receipt
+    funding = StandaloneFunding(receipt)
+    refs = {key: "fristående prov" for key in ("premium", "pension", "tax", "prices", "cutoff")}
+    inputs = dict(funding=funding, flows=(), marks=marks, opening=opening, closing=closing, source_refs=refs)
+
+    record = reconcile_month(portfolio, MONTH, **inputs)
+    assert record["body"]["funding"] == {"kind": "standalone", "receipt": receipt}
+    assert record["body"]["closing_nav_sek"] == D("100900.00")
+    assert replay_month(json.loads(json.dumps(record, default=str))) == record
+    with pytest.raises(MonthError, match="AVK-förslag"):
+        avk_proposal(record, record["checksum"], prior_assumptions={}, prior_code="AVK-SIM", code="AVK-SIM-next")
+    with pytest.raises(MonthError, match="sitt eget kvitto"):
+        reconcile_month(portfolio, MONTH, **(inputs | {"funding": ()}))
+    with pytest.raises(MonthError, match="kontrollsumman"):
+        reconcile_month(portfolio, MONTH, **(inputs | {"funding": StandaloneFunding(receipt | {"amount_sek": "1"})}))
+
+    future = {key: value for key, value in receipt.items() if key != "checksum"} | {"simulated_date": MONTH.isoformat()}
+    future["checksum"] = canonical_hash(future)
+    portfolio.funding_basis = future
+    with pytest.raises(MonthError, match="senast på öppningsdagen"):
+        reconcile_month(portfolio, MONTH, **(inputs | {"funding": StandaloneFunding(future)}))
+
+    amended = {key: value for key, value in receipt.items() if key != "checksum"} | {"decision_reference": "ändrat beslut"}
+    amended["checksum"] = canonical_hash(amended)
+    portfolio.funding_basis = amended
+    with pytest.raises(MonthError, match="får inte byta"):
+        reconcile_month(portfolio, MONTH, **(inputs | {"funding": StandaloneFunding(amended)}),
+                        previous=record, correction="ny källversion")

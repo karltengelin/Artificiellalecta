@@ -2,7 +2,7 @@
 
 from dataclasses import asdict, dataclass
 from datetime import date, datetime, timedelta
-from decimal import ROUND_HALF_UP, Decimal, localcontext
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation, localcontext
 from typing import Literal
 
 from models import Portfolio, PortfolioHolding, Trade
@@ -26,6 +26,13 @@ class Funding:
     available_sek: Decimal
     invested_sek: Decimal = ZERO
     transfer: str | None = None
+
+
+@dataclass(frozen=True)
+class StandaloneFunding:
+    """Portföljens egna, hashbundna beslut om syntetisk startkassa."""
+
+    receipt: dict[str, str]
 
 
 @dataclass(frozen=True)
@@ -75,6 +82,41 @@ def _funding_total(funding: tuple[Funding, ...]) -> Decimal:
         if row.invested_sek and (row.kind != "insurance" or not (row.transfer or "").strip()):
             raise MonthError("Kundkollektivets portfölj kräver en egen överföring av försäkringskapital.")
     return sum((row.invested_sek for row in funding), ZERO)
+
+
+def _lock_funding(
+    portfolio: Portfolio, funding: tuple[Funding, ...] | StandaloneFunding, opening_date: date, nav: Decimal,
+) -> list[dict] | dict:
+    if not isinstance(funding, StandaloneFunding):
+        basis = portfolio.funding_basis
+        if isinstance(basis, dict) and basis.get("source") == "synthetic_fixture" and "checksum" in basis:
+            raise MonthError("Fristående testfinansiering ska redovisas med sitt eget kvitto.")
+        if _funding_total(funding) != nav:
+            raise MonthError("Öppningens finansiering stämmer inte mot ingående NAV.")
+        return [asdict(row) for row in sorted(funding, key=lambda row: row.kind)]
+
+    if not isinstance(funding.receipt, dict):
+        raise MonthError("Fristående testfinansiering saknar kvitto.")
+    receipt = dict(funding.receipt)
+    if (
+        portfolio.scenario_type != "standalone" or receipt != portfolio.funding_basis
+        or set(receipt) != {"source", "scenario", "currency", "amount_sek", "simulated_date",
+                            "decision_reference", "checksum"}
+        or not all(isinstance(value, str) and value.strip() for value in receipt.values())
+        or receipt["source"] != "synthetic_fixture" or receipt["currency"] != "SEK"
+        or receipt["scenario"] != portfolio.scenario_code
+        or receipt["checksum"] != canonical_hash({key: value for key, value in receipt.items() if key != "checksum"})
+    ):
+        raise MonthError("Kvitto för fristående testfinansiering stämmer inte mot portföljen eller kontrollsumman.")
+    try:
+        amount = Decimal(receipt["amount_sek"])
+        funded_on = date.fromisoformat(receipt["simulated_date"])
+    except (InvalidOperation, ValueError) as exc:
+        raise MonthError("Testfinansieringen saknar giltigt belopp eller simulerat datum.") from exc
+    if not amount.is_finite() or amount <= ZERO or amount != portfolio.opening_cash_sek or funded_on > opening_date:
+        raise MonthError("Testfinansieringen måste stämma mot startkassan och vara daterad senast på öppningsdagen.")
+    _check_money(amount)
+    return {"kind": "standalone", "receipt": receipt}
 
 
 def _flows(month: date, rows: tuple[CashFlow, ...]) -> tuple[CashFlow, ...]:
@@ -138,7 +180,7 @@ def _trade_rows(portfolio: Portfolio, opening: date, end: date) -> list[dict]:
 
 
 def reconcile_month(
-    portfolio: Portfolio, month: date, *, funding: tuple[Funding, ...], flows: tuple[CashFlow, ...],
+    portfolio: Portfolio, month: date, *, funding: tuple[Funding, ...] | StandaloneFunding, flows: tuple[CashFlow, ...],
     marks: tuple[Mark, ...], opening: Statement, closing: Statement, source_refs: dict[str, str],
     previous: dict | None = None, correction: str | None = None,
 ) -> dict:
@@ -170,8 +212,7 @@ def reconcile_month(
     ]
     initial = locked_values[0]
     _statement(marks[0], opening, initial, ZERO)
-    if _funding_total(funding) != initial.nav_sek:
-        raise MonthError("Öppningens finansiering stämmer inte mot ingående NAV.")
+    funding_record = _lock_funding(portfolio, funding, start, initial.nav_sek)
     cumulative = sum((row.amount_sek for row in flow_rows), ZERO)
     _statement(marks[-1], closing, locked_values[-1], cumulative)
     with localcontext() as ctx:
@@ -186,13 +227,16 @@ def reconcile_month(
         prior = verify_month(previous)
         if prior["period"] != month.isoformat() or prior["portfolio"] != portfolio.scenario_code or not (correction or "").strip():
             raise MonthError("Rättelsen kräver samma månad och portfölj, och en motivering.")
+        if isinstance(funding_record, dict) or isinstance(prior["funding"], dict):
+            if prior["funding"] != funding_record:
+                raise MonthError("En rättelse får inte byta typ eller kvitto för fristående finansiering.")
         version, replaces = prior["version"] + 1, previous["checksum"]
     elif correction is not None:
         raise MonthError("Rättelsen saknar den tidigare låsta versionen.")
     body = {
         "method": METHOD, "currency": "SEK", "period": month.isoformat(), "portfolio": portfolio.scenario_code,
         "version": version, "replaces": replaces, "correction": correction, "sources": source_refs,
-        "funding": [asdict(row) for row in sorted(funding, key=lambda row: row.kind)],
+        "funding": funding_record,
         "portfolio_cash_basis_sek": portfolio.opening_cash_sek,
         "guideline_checksum": portfolio.guideline_hash,
         "settlement_model": portfolio.settlement_model,
@@ -258,6 +302,32 @@ def verify_month(record: dict) -> dict:
     return body
 
 
+def read_marks(rows: list[dict]) -> tuple[Mark, ...]:
+    return tuple(Mark(
+        datetime.fromisoformat(str(row["at"])), datetime.fromisoformat(str(row["known_at"])),
+        {key: ClosingPrice(
+            key, datetime.fromisoformat(quote["observed_at"]), Decimal(quote["price"]), quote["source"],
+            datetime.fromisoformat(quote["available_at"]) if "available_at" in quote else None,
+            quote.get("price_kind"),
+        ) for key, quote in row["prices"].items()},
+        date.fromisoformat(str(row["price_date"])) if row["price_date"] else None,
+    ) for row in rows)
+
+
+def read_flows(rows: list[dict]) -> tuple[CashFlow, ...]:
+    return tuple(CashFlow(
+        row["kind"], row["origin"], row["evidence"], date.fromisoformat(str(row["settlement"])),
+        Decimal(row["amount_sek"]),
+    ) for row in rows)
+
+
+def read_statement(row: dict) -> Statement:
+    return Statement(
+        row["source"], Decimal(row["cash_sek"]), Decimal(row["receivable_sek"]),
+        Decimal(row["payable_sek"]), {key: Decimal(qty) for key, qty in row["positions"].items()},
+    )
+
+
 def replay_month(record: dict, *, previous: dict | None = None) -> dict:
     """Återskapa beräkningen ur en JSON-läst låsning, utan databas eller kursanrop."""
     body = verify_month(record)
@@ -283,32 +353,21 @@ def replay_month(record: dict, *, previous: dict | None = None) -> dict:
             execution_price_basis=row["execution_price"], status="executed",
             execution_basis={"settlement_date": str(row["settlement"]), "recorded_at": row["recorded_at"]},
         ))
-    marks = tuple(Mark(
-        datetime.fromisoformat(str(row["at"])), datetime.fromisoformat(str(row["known_at"])),
-        {key: ClosingPrice(
-            key, datetime.fromisoformat(quote["observed_at"]), Decimal(quote["price"]), quote["source"],
-            datetime.fromisoformat(quote["available_at"]) if "available_at" in quote else None,
-            quote.get("price_kind"),
-        ) for key, quote in row["prices"].items()},
-        date.fromisoformat(str(row["price_date"])) if row["price_date"] else None,
-    ) for row in body["marks"])
-    funding = tuple(Funding(
-        row["kind"], row["source"], Decimal(row["available_sek"]), Decimal(row["invested_sek"]), row["transfer"],
-    ) for row in body["funding"])
-    flows = tuple(CashFlow(
-        row["kind"], row["origin"], row["evidence"], date.fromisoformat(str(row["settlement"])),
-        Decimal(row["amount_sek"]),
-    ) for row in body["flows"])
-
-    def statement(row):
-        return Statement(
-            row["source"], Decimal(row["cash_sek"]), Decimal(row["receivable_sek"]), Decimal(row["payable_sek"]),
-            {key: Decimal(qty) for key, qty in row["positions"].items()},
-        )
-
+    funding_record = body["funding"]
+    if isinstance(funding_record, dict):
+        if set(funding_record) != {"kind", "receipt"} or funding_record["kind"] != "standalone":
+            raise MonthError("Okänd form för fristående finansiering i månadsunderlaget.")
+        portfolio.scenario_type = "standalone"
+        portfolio.funding_basis = funding_record["receipt"]
+        funding = StandaloneFunding(funding_record["receipt"])
+    else:
+        funding = tuple(Funding(
+            row["kind"], row["source"], Decimal(row["available_sek"]), Decimal(row["invested_sek"]), row["transfer"],
+        ) for row in funding_record)
     replayed = reconcile_month(
-        portfolio, date.fromisoformat(body["period"]), funding=funding, flows=flows, marks=marks,
-        opening=statement(body["opening"]), closing=statement(body["closing"]), source_refs=body["sources"],
+        portfolio, date.fromisoformat(body["period"]), funding=funding, flows=read_flows(body["flows"]),
+        marks=read_marks(body["marks"]), opening=read_statement(body["opening"]),
+        closing=read_statement(body["closing"]), source_refs=body["sources"],
         previous=previous, correction=body["correction"],
     )
     if replayed["checksum"] != record["checksum"]:

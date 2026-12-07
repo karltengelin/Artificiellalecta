@@ -122,6 +122,8 @@ def payout_flows(session: Session, month: date, tax_payments: tuple[Transfer, ..
 def avk_proposal(record: dict, reviewed_checksum: str, *, prior_assumptions: dict, prior_code: str, code: str) -> dict:
     """Förbereder argument till propose_valuation_basis efter aktuariens kontrollsummegranskning."""
     body = verify_month(record)
+    if not isinstance(body["funding"], list):
+        raise MonthError("Ett fristående portföljprov kan inte ligga till grund för ett AVK-förslag.")
     if reviewed_checksum != record["checksum"]:
         raise MonthError("Aktuariens granskning avser en annan version av månadsunderlaget.")
     month = date.fromisoformat(body["period"])

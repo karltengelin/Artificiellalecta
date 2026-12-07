@@ -200,7 +200,7 @@ paths = ["src/capital/**", "src/services/paper_portfolio.py", "src/simulation/pa
 suites = ["capital"]
 
 [[rules]]
-paths = ["scripts/simulation/replay_capital_month.py", "data/examples/capital_month_2026_11.json"]
+paths = ["scripts/simulation/replay_capital_month.py", "scripts/simulation/close_standalone_capital_month.py", "data/examples/capital_month_2026_11.json"]
 suites = ["capital"]
 
 [[rules]]
