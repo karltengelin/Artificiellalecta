@@ -33,12 +33,12 @@ Skills som agenter kan få som verktyg, enligt `src/agents/ecosystem.yaml`. Varj
 | `delegate_to_specialist` | `delegering` | harness `delegate_to_specialist` | read | Nej | – (registrerad specialist och uppdragets `specialist_target`) | portfolio_manager_agent (Portföljförvaltningsagent) |
 | `delegate_to_team` | `delegering` | harness `delegate_to_team` | read | Nej | – (körpolicyns delegeringsmål och uppdragets `delegation_targets`) | compliance_agent (Compliance-agent) |
 | `estimate_parameter_change_impact` | `bestand` | `estimate_parameter_change_impact` | read | Nej | AGENT, kräver godkänt parameterförslag | actuary_agent (Aktuarieagent) |
-| `get_capital_buffer_check` | `aktuariell` | `get_capital_buffer_check` | read | Nej | AGENT | actuary_agent (Aktuarieagent) |
+| `get_capital_buffer_check` | `aktuariell` | `get_capital_buffer_check` | read | Nej | AGENT | actuary_agent (Aktuarieagent), company_orchestrator (Bolagsorkestratör) |
 | `get_case` | `kunddata` | `get_case` | read | Ja | AGENT | case_handler (Handläggaragent) |
-| `get_company_metrics` | `bestand` | `get_company_metrics` | read | Nej | AGENT | actuary_agent (Aktuarieagent) |
+| `get_company_metrics` | `bestand` | `get_company_metrics` | read | Nej | AGENT | actuary_agent (Aktuarieagent), company_orchestrator (Bolagsorkestratör) |
 | `get_insured_overview` | `kunddata` | `get_insured_overview` | read | Ja | AGENT | case_handler (Handläggaragent) |
-| `get_portfolio_snapshot` | `bestand` | `get_portfolio_snapshot` | read | Nej | AGENT | actuary_agent (Aktuarieagent) |
-| `get_premium_flows` | `bestand` | `get_premium_flows` | read | Nej | AGENT | actuary_agent (Aktuarieagent) |
+| `get_portfolio_snapshot` | `bestand` | `get_portfolio_snapshot` | read | Nej | AGENT | actuary_agent (Aktuarieagent), company_orchestrator (Bolagsorkestratör) |
+| `get_premium_flows` | `bestand` | `get_premium_flows` | read | Nej | AGENT | actuary_agent (Aktuarieagent), company_orchestrator (Bolagsorkestratör) |
 | `get_premium_history` | `kunddata` | `get_premium_history` | read | Ja | AGENT | case_handler (Handläggaragent) |
 | `get_product_parameters` | `regelverk` | `get_product_parameters` | read | Nej | AGENT | actuary_agent (Aktuarieagent), compliance_agent (Compliance-agent) |
 | `get_salary_reports` | `kunddata` | `get_salary_reports` | read | Ja | AGENT | case_handler (Handläggaragent) |

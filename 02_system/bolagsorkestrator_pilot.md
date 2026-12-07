@@ -60,7 +60,13 @@ demo kör `python scripts/testing/run_tests.py --suite orchestration --run`.
   den autentiserade operatören. Miljö, dataset, kontrakt, policy, rotbudget,
   preciseringar, anspråk, resultat och beslut binds i betrodd kod.
 - Samordningsprofilen tillhör centralen tekniskt. Den har källverktyg och ett
-  uppdragsbundet samordningsverktyg. Compliance och aktuarien kör sina
+  uppdragsbundet samordningsverktyg. Den läser också bolagets aggregat utan
+  personuppgifter (projekt 12 steg 3, B-062 G13b): `get_company_metrics`,
+  `get_portfolio_snapshot`, `get_premium_flows` och `get_capital_buffer_check`
+  ur poddarna `bestand` och `aktuariell`, via tjänstelagret utan agentroll.
+  Beräkningen och värderingskörningarna i samma poddar är nekade för centralen.
+  Harness sparar varje läsning med kontrollsumma som underlag i svaret, och
+  varje tal i ett direktsvar ska finnas i en läst källa eller läsning. Compliance och aktuarien kör sina
   ordinarie ledarprofiler med avgränsat verktygsurval. Utveckling får en
   U4-beställning via `ChangeRequests`. Parametermandat binds till nyckel,
   värde, giltighetsdag och tio års horisont efter operatörens tolkningsbeslut.

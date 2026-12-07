@@ -56,6 +56,8 @@ MAX_RUNS = 18
 # Ordningen följer sparade anspråk och resultat. Varje klick kör högst ett segment.
 ACTIONS = {"queued", "waiting_external", "reconciliation_required"}
 SOURCE_SKILLS = ("list_regulatory_documents", "read_regulatory_document")
+#: Bolagets aggregat utan personuppgifter som orkestratorn läser själv (B-062 G13b)
+READING_SKILLS = ("get_company_metrics", "get_portfolio_snapshot", "get_premium_flows", "get_capital_buffer_check")
 
 
 def policy_ref(ecosystem, ai):
@@ -92,8 +94,11 @@ class CompanyMissions:
         self.team_services = {team: ServiceLayer(session_factory=factory, validation_session_factory=factory,
                              registry=trusted.registry, register=trusted.register, rules=trusted.rules,
                              agent_role=f"agent_{team}") for team in ("aktuarie", "compliance")}
-        # Ingen anslutning till specialistdata i orkestratörens profil.
+        # Kapitalberedningen har ingen anslutning till specialistdata. Orkestratorn läser bolagets aggregat
+        # (READING_SKILLS) utan agentroll; verktyg med personuppgifter visas därför aldrig för den.
         self.profile_service = ServiceLayer(registry=trusted.registry, register=trusted.register, rules=trusted.rules)
+        self.reading_service = ServiceLayer(session_factory=factory, validation_session_factory=factory,
+                                            registry=trusted.registry, register=trusted.register, rules=trusted.rules)
         self.capital = CompanyCapital(capital_path, self.profile_service, lambda: self.ai) if capital_path else None
 
     def start(self, ident, actor, goal):
@@ -283,10 +288,10 @@ class CompanyMissions:
                 task_id=ident, target_team=TEAM, limits=limits, **links,
                 goal=state["briefs"][-1]["goal"],
                 background=("Ursprunglig beställning: " + state["briefs"][0]["goal"] if len(state["briefs"]) > 1 else ""),
-                result_schema="CoordinationAnswer", only_skills=(*SOURCE_SKILLS, SKILL),
+                result_schema="CoordinationAnswer", only_skills=(*SOURCE_SKILLS, *READING_SKILLS, SKILL),
                 constraints=("Använd status för aktuellt sparat läge. Lägg aldrig fram ett verksamhetsresultat utan underlag.",),
             )
-            service = self.profile_service
+            service = self.reading_service
             gateways = replace(gateways, coordination=Coordination(
                 self.store, gateways, ident, actor, claim, teams=self.teams,
                 capital=self.capital,

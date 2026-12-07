@@ -43,7 +43,7 @@ CAPABILITIES = {"interpret_rule": "Regeltolkning", "estimate_premium_effect": "P
 #: regeländringar (DESIGNSTOPP §3 steg 2). Lägesfrågor och rapporter kommer med steg 3.
 SUGGESTIONS = (
     ("Villkoren", "Vad gäller för fribrev enligt försäkringsvillkoren?"),
-    ("Produktreglerna", "Hur beräknas premien för en försäkrad enligt produktreglerna?"),
+    ("Bolagets läge", "Hur ser beståndet och de inbetalda premierna ut den senaste månaden?"),
     ("Tolkningar", "Vilka tolkningar finns av reglerna om premiebefrielse?"),
     ("Regeländring", "Utred källan K-SIM-PARAM-2027 och visa premieeffekten om den behövs för beslutet."),
 )

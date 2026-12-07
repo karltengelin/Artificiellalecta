@@ -12,6 +12,7 @@ import pytest
 from argon2 import PasswordHasher
 from fastapi.testclient import TestClient
 
+from agents import compile_profile
 from agents.company_capabilities import (
     ACTIVATE,
     APPROVE_INTERPRETATION,
@@ -23,6 +24,7 @@ from agents.company_team_catalog import team_catalog
 from agents.company_tools import SKILL, TEAM, CoordinationInput
 from agents.deliveries import DeliveryStore, sha256
 from agents.gateways import GatewayError, RegulatoryGateway
+from agents.loop import MAX_RESULT_CORRECTIONS
 from ai import AIClient, AIConfig
 from ai.providers.fake import FakeProvider, text_result
 from ai.tracing import MemoryTraceSink
@@ -442,6 +444,39 @@ def test_direktsvar_precisering_och_tillgang(demo):
     assert len(demo.state["briefs"]) == 2 and demo.state["briefs"][0]["goal"].startswith("Vad anger")
     demo.process(answer("needs_information", summary="Vilken del av garantin avses?"))
     assert demo.state["status"] == "needs_information"
+
+
+def test_orkestratorn_laser_bolagets_aggregat_och_talen_kontrolleras(demo):
+    """B-062 G13b: aggregat utan personuppgifter läses direkt; varje tal i svaret ska finnas i läsningen."""
+    profile = compile_profile(demo.pilot.eco, demo.pilot.skills, demo.pilot.reading_service,
+                              agent_id="company_orchestrator")
+    reads = {d.skill for d in profile.visible() if d.kind.value == "read" and d.pod in {"bestand", "aktuariell"}}
+    assert reads == {"get_company_metrics", "get_portfolio_snapshot", "get_premium_flows", "get_capital_buffer_check"}
+    assert not any(d.pii for d in profile.visible())
+    metrics = demo.pilot.reading_service.execute(
+        "get_company_metrics", OperationContext(actor=Actor.agent("company_orchestrator")), {"month": "2026-10-01"},
+    ).output.model_dump(mode="json")
+    assert metrics["insured_count"] and metrics["paid_sek"], "demodatan har bestånd och premier i oktober"
+    count, paid = metrics["insured_count"], int(float(metrics["paid_sek"]))
+    reading = call("get_company_metrics", {"month": "2026-10-01"}, 1)
+
+    demo.start("Hur många försäkrade har bolaget och vad betalades in i oktober?")
+    demo.process(reading, answer("answered", summary=f"I oktober 2026 var {count} försäkrade registrerade och "
+                                                     f"{paid:,} kr betalades in.".replace(",", " ")))
+    assert demo.state["status"] == "answered", demo.state.get("stop")
+    evidence = demo.state["messages"][-1]["answer"]["output"]["evidence"]
+    assert [r["operation"] for r in evidence["readings"]] == ["get_company_metrics"] and not evidence["sources"]
+    assert len(evidence["readings"][0]["sha256"]) == 64
+    assert "Läst ur bolaget: Bolagets mått" in demo.web.get(demo.url).text
+    assert "Bolagets mått · läst ur bolagets data" in demo.web.get(f"/samtal/{demo.ident}").text
+
+    demo.start("Vad betalades in i oktober?")
+    wrong = answer("answered", summary=f"I oktober betalades {paid + 1000} kr in.")
+    demo.process(reading, *[wrong] * (MAX_RESULT_CORRECTIONS + 1))
+    stopped = demo.state["messages"][-1]["answer"]
+    assert demo.state["status"] == "needs_human" and stopped["status"] == "needs_human" and not stopped["output"]
+    assert any("saknar stöd i det lästa källutdraget eller i bolagets aggregat" in note
+               for note in stopped["uncertainties"]), stopped
 
 
 def test_kalla_andras_eller_saknas_avslag_och_overtagande(demo):
