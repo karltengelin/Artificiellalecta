@@ -76,6 +76,27 @@ class TestRegelverkIRepot:
             read(regelverk, "BESLUTSLOGG")
         assert exc.value.code == "not_found"
 
+    def test_processer_och_systembeskrivningar_utan_personuppgifter(self, regelverk):
+        """Projekt 12 steg 3 (B-062 G13a): orkestratorn kan svara på hur bolaget arbetar."""
+        import re
+
+        docs = {d.handle: d for d in regelverk.list_documents(ListRegulatoryDocumentsInput()).documents}
+        assert docs["processer"].kind == "process"
+        system = {h for h, d in docs.items() if d.kind == "systembeskrivning"}
+        assert system == {"regelandringsflodet", "fta-manaden", "varderingarna", "operatorscentralen"}
+        assert "handlaggar-ui" not in docs, "handläggar-UI:t har syntetiska personnummer i exemplen"
+        personal_id = re.compile(r"\b(?:19|20)?\d{6}[-+]?\d{4}\b")
+        for handle in {"processer", *system}:
+            text, offset = "", 0
+            while True:
+                part = read(regelverk, handle, offset=offset)
+                text += part.text
+                if part.complete:
+                    break
+                offset = part.next_offset
+            assert not personal_id.search(text), handle
+        assert "premie" in read(regelverk, "processer").text.lower()
+
     def test_urval_pa_slag(self, regelverk):
         rules = regelverk.list_documents(ListRegulatoryDocumentsInput(kind="produktregel")).documents
         assert len(rules) == 34 and all(d.handle.startswith("PR-ITP1-") for d in rules)

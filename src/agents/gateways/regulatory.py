@@ -6,7 +6,8 @@
 
 Katalogen byggs ur en fast lista över godkända platser i repot: källregistret, tolkningarna,
 bevakningsunderlagen, regelverksunderlagen,
-produktreglerna, parameterregistret, villkoren och den aktuariella grunden. Modellen anger
+produktreglerna, parameterregistret, villkoren, den aktuariella grunden, processöversikten och
+utvalda systembeskrivningar (projekt 12 steg 3, B-062 G13a). Modellen anger
 bara ett handtag – aldrig en sökväg. Varje svar bär dokumentets version och kontrollsumma,
 markerar fiktiva källor, och ett utdrag är högst 8 KiB; ett ofullständigt utdrag är märkt och
 pekar ut nästa del. Innehållet är underlag, aldrig instruktioner till agenten.
@@ -37,6 +38,7 @@ FICTIONAL_NOTE = "FIKTIV KÄLLA – konstruerat underlag för sandlådan, inte e
 DocumentKind = Literal[
     "källregister", "regelverkskarta", "regelverk", "bevakning", "tolkning",
     "produktregel", "produktregelpaket", "parameterregister", "villkor", "aktuariell_grund", "itp1_regelverk",
+    "process", "systembeskrivning",
 ]
 
 
@@ -62,6 +64,13 @@ LOCATIONS = (
     _Location("villkor", "01_domän/försäkringsvillkor.md", "villkor"),
     _Location("aktuariell_grund", "01_domän/aktuariell_grund.md", "aktuariell-grund"),
     _Location("itp1_regelverk", "01_domän/ITP1_regelverk.md", "itp1-regelverk"),
+    # Hur bolaget arbetar (B-062 G13a). Bara beskrivningar utan personuppgifter; handläggar-UI:t har
+    # syntetiska personnummer i sina exempel och ingår därför inte.
+    _Location("process", "01_domän/processer_översikt.md", "processer"),
+    _Location("systembeskrivning", "02_system/flaggskeppsflöde.md", "regelandringsflodet"),
+    _Location("systembeskrivning", "02_system/avstamd_fta_manad.md", "fta-manaden"),
+    _Location("systembeskrivning", "02_system/aktuarie_varderingar.md", "varderingarna"),
+    _Location("systembeskrivning", "02_system/operatörscentral.md", "operatorscentralen"),
 )
 
 HANDLE_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9-]{0,59}$"
