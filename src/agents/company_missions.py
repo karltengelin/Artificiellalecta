@@ -18,6 +18,7 @@ from agents.company_capabilities import (
     DEVELOP,
     IMPACT,
     INTERPRET,
+    QUESTION,
     activation_evidence,
     check_drafts,
     current_items,
@@ -59,6 +60,10 @@ SOURCE_SKILLS = ("list_regulatory_documents", "read_regulatory_document")
 #: Bolagets aggregat utan personuppgifter som orkestratorn läser själv (B-062 G13b)
 READING_SKILLS = ("get_company_metrics", "get_portfolio_snapshot", "get_premium_flows", "get_capital_buffer_check",
                   "get_case_overview", "get_receivables_overview", "get_pension_overview")
+#: Aktuariens läsverktyg för en öppen fråga från centralen (B-062 G13c). Arbetsbänken hör till aktuariedialogen.
+ACTUARY_READS = ("get_company_metrics", "get_portfolio_snapshot", "get_premium_flows", "list_valuation_runs",
+                 "get_valuation_run", "get_valuation_close", "get_capital_buffer_check", "list_valuation_bases",
+                 "get_valuation_basis")
 
 
 def policy_ref(ecosystem, ai):
@@ -314,6 +319,18 @@ class CompanyMissions:
                     "tolkning är möjlig utan regeländring, och unsupported när verksamhetsstöd saknas.",
                     "only_skills": (*SOURCE_SKILLS, "get_product_parameters", "write_draft"),
                 })
+            elif item["capability"] == QUESTION:
+                request = RunRequest(
+                    task_id=item["id"], target_team="aktuarie", limits=limits, **links, goal=inputs["goal"],
+                    result_schema="ActuarialAnswer", only_skills=(*SOURCE_SKILLS, *ACTUARY_READS),
+                    constraints=(
+                        "Frågan kommer från bolagsorkestratorn för operatörens räkning. Svara ur de läsverktyg du har.",
+                        "Skriv tal exakt som verktygen returnerar dem och ange period eller datum.",
+                        "Grunder och värderingar fastställs av människa. Inga personuppgifter.",
+                        "Ställ frågor i questions och välj needs_information när frågan behöver preciseras.",
+                    ),
+                    expected_output="Slutsats, underlag och osäkerhet i några meningar.",
+                )
             else:
                 basis = interpretation_for(state, inputs["basis"])
                 if basis["result_hash"] != inputs["hash"]:

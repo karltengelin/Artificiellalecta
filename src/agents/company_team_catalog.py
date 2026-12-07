@@ -6,7 +6,11 @@ from services.change_requests import DEVELOPER
 
 PILOT_INTAKE = {
     "compliance": "Tar emot ett mål och handtaget till en fiktiv bevakningskälla. Lämnar tolkning och regelutkast.",
-    "aktuarie": "Tar emot en granskningsbunden parameterändring för premieanalys. Lämnar skyddade aggregat.",
+    "aktuarie": (
+        "Tar emot en öppen aktuariell fråga (target_team aktuarie, goal och key, utan basis) och svarar ur "
+        "bestånd, värderingar, antaganden och kapitalbuffert. Med basis: en granskningsbunden parameterändring "
+        "för premieanalys som lämnar skyddade aggregat."
+    ),
     "utveckling": "Efter operatörens regelbeslut kan centralen lämna ett ändringsärende till projekt 11 och läsa dess kvitton.",
 }
 DEVELOPMENT_MANDATE = (

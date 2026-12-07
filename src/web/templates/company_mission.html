@@ -107,7 +107,7 @@
   <h2>Deluppdrag</h2>
   {% for item in state.assignments.values() %}
     <article class="request" id="uppdrag-{{ item.id }}">
-      <h3>{{ teams[item.team] }} · {{ {'interpret_rule': "Regeltolkning", 'estimate_premium_effect': "Premieeffekt", 'analyze_capital_report': "Rapport och portfölj"}[item.capability] }}</h3>
+      <h3>{{ teams[item.team] }} · {{ {'interpret_rule': "Regeltolkning", 'estimate_premium_effect': "Premieeffekt", 'analyze_capital_report': "Rapport och portfölj", 'answer_actuarial_question': "Aktuariell fråga"}[item.capability] }}</h3>
       <p>{{ statuses.get(item.status, item.status) }} · Beställning v{{ item.brief }}{% if item.inputs.goal %} · {{ item.inputs.goal }}{% endif %}</p>
       {% if item.run %}<a href="{{ base }}/{{ mission.id }}/spar/{{ item.run }}">Körspår</a>{% endif %}
       {% set report = capital.get(item.id) %}

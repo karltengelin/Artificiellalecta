@@ -180,6 +180,7 @@ Aggregat via `bestand`, regel- och källdokument via `regelverk`, produktparamet
 
 ### Agentinteraktioner
 - Tar emot delegerade uppdrag från Compliance-agenten (3c-1, B-039). Agenten delegerar inte själv vidare.
+- Tar emot öppna frågor från bolagsorkestratören (projekt 12 steg 3, B-062 G13c) och svarar med läsverktygen för bestånd, värderingar, antaganden och kapitalbuffert. Talen i svaret kontrolleras mot läsningarna.
 - Planerat: underlag från Data scientist-agenten, leveranser till Rapporteringsagenten och samarbete med Portföljförvaltningsagenten om ALM. Dessa agentfunktioner är inte byggda.
 - I ett regeländringsuppdrag får agenten den tolkning som operatören godkänt. Bolagsorkestratören styr överlämningen (flödesmotorn avvecklades 2026-11-14).
 

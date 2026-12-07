@@ -74,6 +74,19 @@ demo kör `python scripts/testing/run_tests.py --suite orchestration --run`.
   ordinarie ledarprofiler med avgränsat verktygsurval. Utveckling får en
   U4-beställning via `ChangeRequests`. Parametermandat binds till nyckel,
   värde, giltighetsdag och tio års horisont efter operatörens tolkningsbeslut.
+- Aktuarien tar också emot en öppen fråga (projekt 12 steg 3, B-062 G13c):
+  en beställning med `goal` och nyckel men utan `basis` blir förmågan
+  `answer_actuarial_question` med resultatschemat `ActuarialAnswer`. Aktuarien
+  svarar med sina läsverktyg för bestånd, värderingar, antaganden och
+  kapitalbuffert samt källverktygen; beräkningen, arbetsbänken och
+  skrivverktygen ingår inte. Aktuariedialogens arbetsbänk hör till
+  aktuariens egen yta. Tal i aktuariens svar ska finnas i lästa läsningar, och
+  orkestratorns tal i ett svar som bygger på frågan ska stå i aktuariens svar.
+- Budgettaket sågs över för G13c 2026-12-07. Aktuariens svar körs som ett eget
+  segment med teamets tak (1,00 USD och 16 verktygsanrop) inom uppdragets
+  rotbudget (5,00 USD). Orkestratorns segmenttak (0,50 USD och 12
+  verktygsanrop) belastas därför inte av analysen och är oförändrat tills ett
+  modellprov visar att läsningar och beställning inte ryms.
 - Kapital tar emot en avgränsad fråga om Atlas Copco B:s rapport för tredje
   kvartalet 2026. Beställningen låser källversion, kunskapstid och kursdag.
   Kapitalytan äger analys och beslut. Centralen visar beräkning, väntan och

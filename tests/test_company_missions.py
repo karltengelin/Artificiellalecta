@@ -479,6 +479,60 @@ def test_orkestratorn_laser_bolagets_aggregat_och_talen_kontrolleras(demo):
                for note in stopped["uncertainties"]), stopped
 
 
+def actuarial_answer(summary, status="answered"):
+    return text_result(json.dumps({"status": status, "summary": summary, "questions": [], "limitations": [],
+                                   "analysis_refs": []}, ensure_ascii=False))
+
+
+def ask_actuary(demo, goal, summary):
+    demo.start(goal)
+    demo.process(tool("order", target_team="aktuarie", key="fraga", goal=goal), answer())
+    demo.process(call("get_company_metrics", {"month": "2026-10-01"}, 1), actuarial_answer(summary))
+    item = demo.state["assignments"]["fraga"]
+    assert item["status"] == "completed", item["result"]
+    return item
+
+
+def test_oppen_fraga_till_aktuarien_och_talen_foljer_svaret(demo):
+    """B-062 G13c: centralen beställer en öppen fråga; aktuarien svarar ur sina läsverktyg."""
+    count = demo.pilot.reading_service.execute(
+        "get_company_metrics", OperationContext(actor=Actor.agent("actuary_agent")), {"month": "2026-10-01"},
+    ).output.insured_count
+    goal = "Hur stort var beståndet i oktober 2026 och vad betyder det för värderingen?"
+    summary = (f"I oktober 2026 var {count} försäkrade registrerade. Värderingen bygger på det låsta beståndet "
+               "och påverkas inte av en enskild månad.")
+    item = ask_actuary(demo, goal, summary)
+    assert (item["capability"], item["schema"], item["inputs"]) == (
+        "answer_actuarial_question", "ActuarialAnswer", {"goal": goal})
+    assert [r["operation"] for r in item["result"]["output"]["evidence"]["readings"]] == ["get_company_metrics"]
+
+    demo.process(tool("status"), answer("answered", assignments=[item["id"]],
+                                        summary=f"Aktuarien bekräftar {count} försäkrade i oktober 2026."))
+    assert demo.state["status"] == "answered", demo.state["messages"][-1]["answer"]
+    page = demo.web.get(f"/samtal/{demo.ident}").text
+    assert "Aktuarie: Aktuariell fråga" in page and "Underlag: Bolagets mått" in page
+
+    item = ask_actuary(demo, goal, summary)
+    wrong = answer("answered", assignments=[item["id"]], summary=f"Aktuarien räknar med {count + 3} försäkrade.")
+    demo.process(tool("status"), *[wrong] * (MAX_RESULT_CORRECTIONS + 1))
+    stopped = demo.state["messages"][-1]["answer"]
+    assert stopped["status"] == "needs_human"
+    assert any("aktuariens svar" in note for note in stopped["uncertainties"]), stopped["uncertainties"]
+
+
+def test_oppen_fraga_kraver_mal_utan_kalla(demo):
+    demo.start()
+    with demo.pilot.store.edit(demo.ident, OPERATOR) as state:
+        state["claim"] = "test-fraga"
+    coord = Coordination(demo.pilot.store, demo.pilot.gateways, demo.ident, OPERATOR, "test-fraga",
+                         teams=demo.pilot.teams)
+    for bad in ({}, {"goal": "Vad gäller?", "source": SOURCE}):
+        with pytest.raises(GatewayError, match="Ange frågan till aktuarien"):
+            coord.invoke(TEAM, "test-fraga", CoordinationInput(action="order", target_team="aktuarie", key="f", **bad))
+    assert not demo.state["assignments"]
+    assert "öppen aktuariell fråga" in demo.pilot.teams["aktuarie"]["company_intake"]
+
+
 def test_kalla_andras_eller_saknas_avslag_och_overtagande(demo):
     root = code_sources(demo, CODE_SOURCE)
     demo.start()

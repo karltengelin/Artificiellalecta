@@ -37,7 +37,7 @@ AUTO_SEGMENTS = 8
 #: Lägen där bolaget arbetar och sidan frågar efter nytt läge var tredje sekund (G10).
 WORKING = {"queued", "running"}
 CAPABILITIES = {"interpret_rule": "Regeltolkning", "estimate_premium_effect": "Premieeffekt",
-                "analyze_capital_report": "Rapport och portfölj"}
+                "analyze_capital_report": "Rapport och portfölj", "answer_actuarial_question": "Aktuariell fråga"}
 
 #: Förslagen på startsidan gäller det orkestratorn klarar i dag: regler, villkor och
 #: regeländringar (DESIGNSTOPP §3 steg 2). Lägesfrågor och rapporter kommer med steg 3.

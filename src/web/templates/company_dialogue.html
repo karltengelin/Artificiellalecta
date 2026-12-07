@@ -81,6 +81,7 @@
               <summary><b>{{ teams[item.team] }} · {{ capabilities.get(item.capability, item.capability) }}</b> <span class="muted">{{ statuses.get(item.status, item.status) }}</span></summary>
               <p>{{ item.result.summary }}</p>
               {% if item.result.uncertainties %}<ul>{% for note in item.result.uncertainties %}<li>{{ note }}</li>{% endfor %}</ul>{% endif %}
+              {% if item.result.output and item.result.output.evidence.readings %}<p class="muted">Underlag: {% for reading in item.result.output.evidence.readings %}{{ reading.title }}{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
               {% if item.result.output %}{% for draft in item.result.output.evidence.drafts %}<p><a href="{{ mission_url }}/utkast/{{ item.id }}/{{ draft.name }}" hx-boost="false">{{ draft.title }} (Markdown)</a></p>{% endfor %}{% endif %}
             </details>
           {% endfor %}

@@ -44,7 +44,15 @@ READINGS = {
     "get_case_overview": "Ärendeläget",
     "get_receivables_overview": "Premiefordringarna",
     "get_pension_overview": "Uttagsflödet",
+    # Aktuariens läsningar när centralen ställer en öppen fråga (B-062 G13c)
+    "list_valuation_runs": "Värderingskörningarna",
+    "get_valuation_run": "Värderingskörningen",
+    "get_valuation_close": "Kvartalsbokslutets underlag",
+    "list_valuation_bases": "Antagandebiblioteket",
+    "get_valuation_basis": "Värderingsgrunden",
 }
+#: Centralens öppna fråga till aktuarien; orkestratorns tal ska finnas i aktuariens svar
+QUESTION = "answer_actuarial_question"
 
 
 class _Strict(BaseModel):
@@ -182,7 +190,7 @@ def verify(
                 if "id" in delivery and "content" in delivery:
                     analyses[delivery["id"]] = delivery
             read_case |= operation == "get_case"
-            if operation in READINGS and isinstance(result, CoordinationAnswer):
+            if operation in READINGS and isinstance(result, (CoordinationAnswer, ActuarialAnswer)):
                 readings.append({"operation": operation, "title": READINGS[operation], "output": output})
             if operation == READ_DOCUMENT:
                 doc = output["document"]
@@ -226,12 +234,18 @@ def verify(
                for ref in refs):
             problems += [f"beskriv analysen i ord och hänvisa till den sparade beräkningen i stället för talet {n}"
                          for n in _unsupported([result.summary], set(), set())]
-        elif result.status == "answered" and not refs:
+        elif result.status == "answered" and (not refs or all(
+                assignments.get(ref, {}).get("capability") == QUESTION for ref in refs)):
+            # Tal i ett svar som bygger på aktuariens svar ska stå i det svaret (B-062 G13c)
+            source_snippets += [text for ref in refs for text in _answer_texts(assignments.get(ref, {}))]
             values, dates = _values_and_dates([r["output"] for r in readings])
             doc_numbers = {n for n in _unsupported([result.summary], values, dates)
                            if not any(re.search(rf"(?<!\d){re.escape(n)}(?!\d)", snippet)
                                       for snippet in source_snippets)}
-            where = "i det lästa källutdraget eller i bolagets aggregat" if readings else "i det lästa källutdraget"
+            places = ["det lästa källutdraget", *(["bolagets aggregat"] if readings else []),
+                      *(["aktuariens svar"] if refs else [])]
+            where = "i " + (" eller i ".join(places) if len(places) < 3 else
+                            f"{places[0]}, i {places[1]} eller i {places[2]}")
             problems += [f"talet {n} saknar stöd {where}" for n in sorted(doc_numbers)]
         evidence["assignments"] = [assignments[ref] for ref in refs if ref in assignments]
         evidence["readings"] = [{"operation": r["operation"], "title": r["title"], "sha256": _sha(r["output"])}
@@ -240,6 +254,9 @@ def verify(
         problems += [f"analysen {ref} har inte lästs eller skapats i körningen"
                      for ref in result.analysis_refs if ref not in analyses]
         cited = [analyses[ref]["content"] for ref in result.analysis_refs if ref in analyses]
+        cited += [r["output"] for r in readings]
+        evidence["readings"] = [{"operation": r["operation"], "title": r["title"], "sha256": _sha(r["output"])}
+                                for r in readings]
         if cited:
             values, dates = _values_and_dates(cited)
             values |= {Decimal(n) for n in (0, 1, 2, 10, 95, 100)}
@@ -271,6 +288,12 @@ _NUMBER = re.compile(rf"(?<![\w§.,-])\d{{1,3}}(?:{_SPACES}\d{{3}})+(?:[.,]\d+)?
                      r"|(?<![\w§.,-])\d+(?:[.,]\d+)?(?![\w-])")
 
 
+
+
+def _answer_texts(view: dict) -> list[str]:
+    """Texten i ett läst specialistsvar som orkestratorn får återge."""
+    answer = view.get("result") or {}
+    return [answer.get("summary") or "", *answer.get("limitations", ()), *answer.get("questions", ())]
 
 
 def _sha(value: Any) -> str:
