@@ -125,6 +125,148 @@ från sin `AGENTS.md`. Pröva att automatiskt föreslå uppdateringar via pull r
 och använda gemensamma CI-kontroller där reglerna går att testa. Ange vem som äger
 reglerna och hur lokala undantag dokumenteras och godkänns.
 
+## Lokal modell för bolagets agenter
+
+*Införandeförslag från diskussionen 2026-12-07. Installation och modellprov återstår.*
+
+Ge bolagets agenter en lokal modell som tredje leverantör bredvid OpenAI och
+Anthropic. Börja med svenska dokumentfrågor, sammanfattningar, ärendeklassning
+och extraktion av uppgifter. Modellen ska också kunna hämta underlag genom
+behöriga läsverktyg. Första leveransen är ett manuellt startat, skrivskyddat
+bolagsuppdrag i demo som hämtar en intern ITP1-rutin och svarar med
+källhänvisning. Samma modellserver kan senare provas för utvecklingsarbete.
+
+### 1. Installera och välj en modell på den egna datorn
+
+Den kontrollerade Windowsdatorn har GTX 1070 med 8 GiB grafikminne och 16 GiB RAM.
+**Qwen3.5 4B** är första kandidaten. Ollamas paket på omkring 4 GB ger utrymme
+att prova kort svensk text och verktygsanrop. Jämför med **Gemma 4 E4B** i
+varianten `gemma4:e4b-it-qat` (omkring 6,1 GB) om Qwen missar en förmåga
+piloten behöver. **Qwen4-35B-A3B** kan provas separat på en maskin med mer
+minnesutrymme. Ollamas paket listas kring 36–37 GB redan före minnet som
+behövs för körningen. Välj modell efter faktisk kvalitet, svarstid och
+minnesförbrukning på pilotfallen.
+[Qwen3.5 4B](https://ollama.com/library/qwen3.5:4b),
+[Gemma 4 E4B](https://ollama.com/library/gemma4:e4b-it-qat),
+[Qwen4](https://ollama.com/library/qwen4)
+
+Installera Ollama med Windowsinstallationen. Låt servern lyssna på
+`127.0.0.1:11434`, sätt `OLLAMA_NO_CLOUD=1` i serverns miljö och starta om
+Ollama. Ladda sedan ner den lokala modellen och ge den en kort svensk
+uppgift.
+[Windowsinstallation](https://docs.ollama.com/windows),
+[Ollamas lokala läge](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features)
+
+```powershell
+ollama pull qwen3.5:4b
+ollama run qwen3.5:4b
+```
+
+Börja runt 4 000 tokens kontext och kontrollera faktiskt kontextfönster och
+fördelning mellan GPU och CPU med `ollama ps` i en annan terminal medan
+modellen är laddad. Prova en svensk uppgift utan internet efter nedladdningen.
+Anteckna modellversion, svarstid vid första och följande anrop samt hur lång
+kontext som fungerar med rimlig svarstid. Öka kontexten först när ett valt
+arbetsfall kräver det. [Kontext och minnesanvändning](https://docs.ollama.com/context-length)
+
+### 2. Prova bolagets uppgifter med facit
+
+Använd syntetiska fall i demo. Kör samma fall med dagens `fast`-modell som
+referens och med en andra lokal modell om utfallet motiverar det.
+
+| Arbetsfall | Kontroll |
+|---|---|
+| Sammanfatta ett svenskt Markdown-underlag | Centrala fakta och källhänvisningar stämmer. Modellen anger när uppgifter saknas. |
+| Klassificera ett handläggningsärende | Ärendet får förväntad typ. Ofullständiga eller motstridiga underlag markeras för granskning. |
+| Extrahera period och belopp | Resultatet följer svarsschemat och värdena stämmer mot underlaget. |
+| Slå upp en intern rutin genom ett läsverktyg | Modellen väljer rätt verktyg och argument, får tillbaka underlaget i nästa modellsteg och svarar med en verifierbar källhänvisning. |
+
+Återanvänd [AI-lagrets röktest](../scripts/diagnostics/smoke_test_ai.py) för
+text, strukturerat svar och verktygsloop. Anteckna sakfel, schemafel,
+verktygsutfall och svarstid per fall. Prova även avstängd modellserver,
+för lång kontext och en fråga där källan saknar svaret. Godkänn varje
+arbetsfall för sig.
+
+### 3. Anslut modellen genom AI-lagret
+
+Bolagets agenter använder redan rollerna `fast`, `standard` och `deep`.
+Registrera Ollama som egen leverantör i en separat demokonfiguration via
+`AI_CONFIG_FILE`. Prova att återanvända OpenAI-adaptern med lokal
+`base_url` och en lokal platshållare för SDK:ns nyckelfält. Stäng av
+OpenAI-specifika anropsflaggor som den lokala servern saknar stöd för,
+till exempel begäran om krypterad resonemangshistorik.
+Ollama stöder den statslösa formen av Responses API. Verifiera särskilt
+verktygsresultat över flera modellsteg och Pydantic-validerade svar. Om
+anrop eller svar behöver översättas, gör det i `src/ai/providers/`.
+Agentloopen, tjänstelagret, verktygsmandaten och granskningsstegen kan
+återanvändas för piloten.
+[AI-abstraktionen](ai_abstraktion.md),
+[Ollamas Responses-stöd](https://docs.ollama.com/api/openai-compatibility#responses-api)
+
+Välj en uttrycklig lokal modellkedja för pilotuppdraget. En överstyrning
+med bara `AI_ROLE_<ROLL>` lämnar rollens befintliga reserver kvar. I lokalt
+läge ska hela uppdraget, inklusive eventuella barnkörningar och återupptag,
+använda lokalt tillåtna modeller. Om modellen är nere ska körningen stanna
+med ett begripligt fel. En blandad kedja med molnreserv kan prövas senare
+för uppdrag vars underlag får skickas till den leverantören.
+
+### 4. Hantera nollpris och körgränser
+
+Sätt modellens pris till 0 USD för in- och utdatatokens. Ett
+konfigurationsprov har visat att AI-lagret då räknar 0 USD även med
+tokenförbrukning. Dollartaket för själva körningen måste vara positivt i
+dag. Okänd anropskostnad stoppar körningen. Modellsteg, verktygsanrop,
+kontextstorlek, utdatatokens och aktiv tid begränsas som vanligt. Sätt
+pilotens anropstimeout utifrån mätt svarstid. Visa leverantör, modell,
+tokenförbrukning, tid och API-kostnad i körjournalen.
+[Körgränserna](harness.md#63-tak-och-kostnader)
+
+Den schemalagda handläggningen reserverar hela ärendets återstående
+dollartak från en dagsbudget före start. Den kan därför reservera pengar
+även när bara en lokal modell körs. Börja med ett manuellt uppdrag i demo.
+Om schemalagd lokal handläggning blir aktuell ska reservationen ta hänsyn
+till vilka modeller körningen får använda. Dagens tak för antalet ärenden
+och de vanliga körgränserna gäller även vid noll API-pris.
+[Handläggningens budgetreservation](../src/agents/case_workspace.py)
+
+### 5. Godkänn pilot och utöka användningen
+
+Första piloten är godkänd när det skrivskyddade ITP1-uppdraget hämtar rätt
+källa, ger ett verifierbart svenskt svar och visar den lokala modellen,
+verktygsanropet och 0 USD i körjournalen. Kontrollera också att en avstängd
+modellserver ger ett synligt fel utan molnanrop och att en källfråga utan
+svar markeras som sådan. Kör berörda grupper med projektets
+[testkörare](teststrategi.md). Om en lokal modell läggs i standardkatalogen
+behöver konfigurationstesterna uttryckligen tillåta nollpris för den och en
+lokal roll utan molnreserv.
+
+Öppna därefter lokal routing för de arbetsfall som klarat jämförelsen.
+Använd demokonfigurationen i piloten och anslut senare modellvalet till
+OC-5 och 3b-9 när den gemensamma styrningen införs. Piloten kan stängas av
+genom att återgå till ordinarie demokonfiguration.
+[Modellpolicy och körgränser i backloggen](../ATT_GORA.md#-operatörscentral-på-vd-nivå--projekt-10)
+
+### 6. Prova utvecklaragenten med samma modellserver
+
+Projekt 11 har ett eget kodkontrakt, `Coder.propose`. B-060 omfattar
+Codex CLI och Claude Code med personlig licens eller API-nyckel. Codex har
+en första adapter och Claude-adaptern är beslutad. Ett lokalt CLI-läge
+föreslås som ett tillägg till B-060. Codex CLI kan använda Ollamas
+Responses-gränssnitt och Claude Code kan använda dess Anthropic-kompatibla
+gränssnitt.
+[B-060](../BESLUTSLOGG.md#b-060--2026-12-06--utvecklingsspåret-kör-modeller-via-leverantörernas-clier-med-val-mellan-licens-och-api-nycklar),
+[Projekt 11](../projekt/11_utveckling_och_andringshantering/PROJEKTPLAN.md),
+[Codex med Ollama](https://docs.ollama.com/integrations/codex),
+[Claude Code med Ollama](https://docs.ollama.com/integrations/claude-code)
+
+Prova Codex först eftersom adaptern finns. Kör samma lilla ändringsärende
+med lokal och ordinarie modell i den isolerade körmiljön. Använd syntetiska
+underlag eller bolagets egen källkod enligt B-060. Kräv ett giltigt
+`EditProposal` och samma testbevis och granskning för båda körningarna.
+Upprepa med Claude Code när adaptern är byggd. Journalför CLI, modell och
+körläge. Betrodd kod tillämpar och testar ändringen enligt projekt 11:s
+befintliga godkännandeflöde.
+
 ## Behörighetstrappa för utvecklaragentens ändringar
 
 Utvecklaragenten kan ta ändringsärenden även utanför försäkringssystemet. Ändringsärendets
