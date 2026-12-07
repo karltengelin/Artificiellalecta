@@ -214,6 +214,7 @@ stoppunkten. Operatören ska före start godkänna den namngivna portföljen,
 den frysta källversionen och vem som signerar varje avstämning.
 Den befintliga driftrollen läser statusvyn. Periodens sifferunderlag
 lämnas som ett avgränsat, låst aggregat från respektive sakägare.
+[Öppningsunderlag och verifierat lokalt prov](KAPITALPAKET_OPPNINGSUNDERLAG_2026_12.md).
 
 | Underlag | Status 2026-12-07 | Kontroll före periodgodkännande |
 | --- | --- | --- |
