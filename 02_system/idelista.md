@@ -350,13 +350,45 @@ om åtgärder. Låt godkända ändringsbehov bli underlag för
 [regelförändringsflödet](Agentsystem/regelförändringsflöde.md).
 
 Gör sambanden sökbara åt båda håll. Från ett krav ska man kunna hitta vilka
-kontroller, vyer, arbetsmoment och tester som berörs. Från en kontroll, som den
-föreslagna AI-tillsynsvyn, ska systemet kunna svara varför den finns och visa
-källan, bolagets bedömning och vilket belägg kontrollen ger. Använd stabila
+kontroller, vyer, arbetsmoment och tester som berörs. I
+[AI-tillsynsvyn](#ai-tillsyn-av-agenter-och-agentteam) ska man till exempel
+kunna utgå från en kontroll och se varför den finns, vilken källa och
+bedömning den bygger på och vilket belägg den ger. Använd stabila
 referenser i tjänstelagret eller i versionsstyrd metadata bakom gränssnittet,
 så att behöriga användare kan få fram motiveringen på begäran i Fråga bolaget.
 Ange när en kontroll följer av ett bedömt krav och när den är en intern åtgärd
 som bolaget har valt.
+
+## AI-tillsyn av agenter och agentteam
+
+Ge Compliance en gemensam arbetsyta där en behörig människa vid behov kan
+visa vilka AI-system bolaget använder, vad agenterna gör och hur användningen
+följs upp. Utgå från [agentkartan](agentkarta.md) och registrera avsett ändamål,
+ansvarig, modellversion, dokumenterad riskbedömning och tillämpliga krav per
+användningsfall. Knyt bedömningen till
+[regelverksuppslaget](#regelverksuppslag-bevakning-och-spårbara-kontroller)
+och ange vilka kontroller bolaget valt utifrån
+[AI-förordningen](../04_regulatoriskt/02_tvärgående/ai_forordningen.md).
+
+Ge varje team kontroller för sina uppgifter. Försäkring & kund kan följa
+missade fel och onödiga kompletteringar i löneunderlag. Aktuarie & analys kan
+följa avvikelser mot fastställda beräkningar. Vid individpåverkan ska det gå
+att följa modellens förslag, handläggarens beslut och det faktiska utfallet.
+Visa vid behov gruppjämförelser efter exempelvis kön och ålder för jämförbara
+ärenden. Redovisa antal och osäkerhet så att skillnader kan utredas.
+
+Hämta belägg från körjournalen och tjänstelagrets händelser. Ge
+granskningsjournalen ett eget skrivskydd mot alla agenter. Kontrollregler,
+riskklassningar och avslut av avvikelser kräver en verifierad mänsklig
+behörighet. Från en avvikelse ska granskaren kunna följa underlaget, se vem
+som beslutade vad och vid behov pausa AI-stödet för just den uppgiften.
+Vid granskning ska Compliance kunna ta fram versionsbundet underlag över
+bedömningar, kontroller och åtgärder.
+
+Börja gärna med löneunderlag som ett befintligt fall av möjlig individpåverkan.
+En separat, syntetisk högriskanvändning i
+[den digitala tvillingen](#digital-tvilling-för-förändringar-och-försök)
+kan visa hur samma tillsyn skulle fungera när högriskkraven är tillämpliga.
 
 ## Dataklasser som får lämna bolaget
 
