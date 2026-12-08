@@ -11,7 +11,7 @@ Varje agent tillhör ett team (B-026). Teamets ledande agent är dess orkestrera
 
 | Team | Agent | Roll i teamet | Funktionsområde | Status |
 |------|-------|---------------|-----------------|--------|
-| Försäkring & kund (`forsakring`) | [Handläggaragent](agenter/handlaggaragent.md) | Ledande (orkestrerare) | Kundadministration & ärendehantering | 🟡 Byggd för `salary_report` (F5-1–4); hela ärendeflödet verifierat i Lakebase 2026-11-02 (F5-5–6). Dagligt urval valt i B-043 och verifierat i demo, `svc_test` och Lakebase 2026-11-02; driften schemalagd 2026-11-03 med första körning 2026-11-04, fler ärendetyper återstår |
+| Försäkring & kund (`forsakring`) | [Handläggaragent](agenter/handlaggaragent.md) | Ledande (orkestrerare) | Kundadministration & ärendehantering | 🟡 Byggd för `salary_report` (F5-1–4); hela ärendeflödet verifierat i Lakebase 2026-11-02 (F5-5–6). Dagligt urval valt i B-043 och verifierat i demo, `svc_test` och Lakebase 2026-11-02; driften schemalagd 2026-11-03 med första körning 2026-11-04. Samtal och sidochattar med handläggaren byggda 2026-12-08 (B-063, [handlaggare_dialog.md](handlaggare_dialog.md)); fler ärendetyper återstår |
 | Kommunikation (`kommunikation`) | [Kommunikationsagent](agenter/kommunikationsagent.md) | Ledande (orkestrerare) | Kund- & intressentkommunikation | 🔲 Ej påbörjad |
 | Kapitalförvaltning (`kapital`) | [Portföljförvaltningsagent](agenter/portfoljforvaltningsagent.md) | Ledande (orkestrerare) | Kapitalförvaltning | 🟡 Beredning i lokal demo med portföljbedömning och valfritt orderutkast |
 | Kapitalförvaltning (`kapital`) | [Aktieanalytikeragent](agenter/aktieanalytikeragent.md) | Specialist | Bolagsanalys | 🟡 Låst rapport- och marknadsanalys på beställning av teamledaren |

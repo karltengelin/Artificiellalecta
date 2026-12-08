@@ -371,6 +371,14 @@ Tjänstelagret behöver skriva godkännande- och händelserader även vid vissa 
 
 `bestand` får inte implementeras som ”hämta alla individer och be modellen summera”. Aggregatet beräknas i betrodd kod. Startskyddet är att dölja celler med färre än **10** individer, grova segment och förbud mot upprepade överlappande urval som kan avslöja en person genom differenser. Talet 10 är en vald försiktig startgräns, ingen garanti för anonymitet. Tills en kontrollerad aggregattjänst finns saknar dessa team beståndsverktyg.
 
+**Arbetslistmandatet (projekt 12 steg 5, B-063 H5):** handläggarens arbetslistor (`list_cases`,
+`list_insured_persons`, `list_invoices`, `get_receivables` och gatewayverktyget `start_case_work`) har
+`worklist_mandate: true` i podden `arbetslistor`. De prövas mot ett `WorklistMandate` (`agents.scope`) i
+stället för mot ett personscope: webbens betrodda kod bygger mandatet för den inloggade handläggaren och det
+hör till uppdragets `worklist_ref`. Utan mandat är skillsen dolda; profilen, dispatchern och loopen kräver
+samma referens, och en specialist kan inte få mandatet genom delegering. Personuppgifter i samtalet läses
+med ett vanligt `ExecutionScope` som betrodd kod bygger ur handläggarens val ([handlaggare_dialog.md](handlaggare_dialog.md)).
+
 **Första aggregattjänsten byggd i 3c-B (2026-10-25, B-035):** `estimate_parameter_change_impact` (`tjänstelager.md` §9.5) döljer celler med 1–9 individer, döljer vid behov fler så att en dold cell inte kan räknas fram ur totalen, och avrundar belopp till hela tusental kronor. Den skyddar varje enskilt svar. Skyddet mot differenser mellan upprepade anrop ligger i parametermandatet sedan 3c-T: i podden `bestand` får aktuarieagenten bara anropa den med exakt den parameter, det värde, den giltighetsdag och den horisont som uppdragets godkända förslag anger.
 
 **Aktuarieteamets roll (3c-V, förberett 2026-10-26):** `agent_aktuarie` (`AKTUARIE` i `src/utils/agent_roles.py`) får `SELECT` på `base_amounts`, `insured_persons`, `policies`, `policy_states` och `product_parameters` och `INSERT` på `operation_events` (för nekade försök), men inga löner, ärenden, arbetsgivare eller förslag i kön. Sedan OC-3a val D (2026-10-27) får rollen också kolumnbegränsad `SELECT` för ledningsaggregatet `get_company_metrics`: `policy_benefits` (`id`, `policy_id`) och `premium_transactions` (`benefit_id`, `transaction_type`, `status`, `paid_date`, `amount_sek`), inte pensionsgrundande lön eller beräkningsunderlag ([designstoppet](fragekedja_beslutsforslag.md) §4). Kolumnrätterna sätts i Lakebase först efter operatörens OK. Anslutningen heter `AGENT_AKTUARIE_DATABASE_URL` (`services.db.AGENT_ROLES`), och bolagsorkestratören använder aktuarieteamets tjänstelager för dess uppdrag. Rättigheterna är provade mot isolerad Postgres (`tests/test_agents_postgres_aktuarie.py`). Operatören skapar rollen i Lakebase; därefter `grant_agent_role.py --team aktuarie --apply` efter OK (AGENTS.md §4.5). Sedan A4 (B-042) har rollen också `SELECT` på `valuation_bases`. Rättigheterna, inklusive kolumnrätterna, sattes i Lakebase 2026-10-31 efter backup och operatörens OK.
@@ -812,7 +820,8 @@ dialog, policybild och dagsreservationer är varaktiga i databasen. Ett atomiskt
 anspråk hindrar dubbel körning; okänt utfall kräver uttrycklig avstämning och
 återställer inte budget. En betrodd arbetare följer upp verkställighet och
 avslut. Samma kö används av webben och dagliga regler; urvalet filtreras på
-ärendets sort och källa och har ett eget dagstak (`case-work-v2`, B-043).
+ärendets sort och källa och har ett eget dagstak (`case-work-v3`, B-043; gränserna för avslut utan
+godkännande enligt B-063 H9 i `automation`).
 `CaseWorkspace.follow_up` visar öppna ärenden vars senaste uppdrag väntar på
 människa, för arbetarens statusrad och listan *Att följa upp*. Detta är ingen ny
 generell agentloop eller färdig flerteamdialog. Se

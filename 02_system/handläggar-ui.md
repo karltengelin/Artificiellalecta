@@ -190,6 +190,7 @@ Agentförslagen prövas mot regelpaketet som om det redan gällde, men bara i de
 
 | Adress | Innehåll | Operationer |
 |---|---|---|
+| `/forsakring/samtal` | Handläggarens startsida: samtal med handläggaragenten om ärenden, bestånd och regler, och ärendeuppdrag på begäran (B-063, [handlaggare_dialog.md](handlaggare_dialog.md)) | Agentens läsningar och `start_case_work` i harness |
 | `/sok` och `/sok?q=` | Personnummer (ÅÅÅÅMMDD-NNNN) och försäkringsnummer (AL-…) öppnar översikten; namnsökning öppnar beståndsurvalet | – |
 | `/forsakrade` | Bestånd: namnsökning, person-/försäkringsnummer, arbetsgivare, nuvarande försäkringsläge, antal och sidindelning | `list_insured_persons`, `list_employers` |
 | `/forsakrade/{pnr}` | Översikt: person, anställning, aktuell lön, försäkringar med läge och kapital | `get_insured_overview` |
@@ -198,6 +199,8 @@ Agentförslagen prövas mot regelpaketet som om det redan gällde, men bara i de
 | `/forsakringar/{nr}/premier` | Premiehistorik med urval på månader och summa betalt | `get_insured_overview`, `get_premium_history` |
 
 Varje sidvisning loggas som läsning av personuppgifter (vem tittade på vem). Läsresultatet loggas inte.
+
+Sidochatten med handläggaragenten (B-063 H3) står till höger i översikten, i ärendelistan, i beståndet utan urval och på *Premier och betalningar* utan urval. Den börjar stängd bakom knappen *Fråga handläggaragenten om vyn* och kommer ihåg handläggarens val. I ärendevyn är agentstödet ärendets sidochatt med etiketter och beslutskort för väntande förslag.
 
 **Bestånd.** Menyvalet **Bestånd** och länken **Visa beståndet** öppnar listan i den datakälla
 som sidhuvudet visar. Den läser direkt från vald databas via tjänstelagret; ingen lokal kopia
@@ -211,7 +214,7 @@ inte historiska perioder. Alla personens försäkringar visas i raden. Personens
 visas separat. Sidorna har 25, 50 eller 100 personer; urvalet följer med sidlänkarna och ett nytt
 urval börjar på första sidan. Länkarna öppnar befintliga person- och försäkringsöversikter.
 
-`list_insured_persons` är `HUMAN_ONLY` och PII-klassad. Varje sökning eller sidbyte loggas med
+`list_insured_persons` är PII-klassad och `AGENT` sedan B-063 H5, bara för handläggarens samtal med arbetslistmandat. Varje sökning eller sidbyte loggas med
 handläggare och urval, utan resultatlistan. Databasfel visas som fel och ger inget tomt reservbestånd.
 
 **Skrivformulär (S2).** Formulären visar operationens beskrivning, produktregler med status och vad

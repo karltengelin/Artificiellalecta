@@ -193,6 +193,14 @@ Period 2026-11 (novemberlönerna, Karls val P1–P5 2026-11-29) följer paket B:
 | [smoke_test_actuarial_dialogue.py](../scripts/diagnostics/smoke_test_actuarial_dialogue.py) | Separat lokal demodatabas; `--run-model` provar katalog, grundläsning, analys, diagram och rapport mot riktig modell inom teamets budget |
 
 Dialogen ansluts till ordinarie webbstart med `--actuary-workspace`.
+
+## Handläggarens samtal, tillbyggnad 2026-12-08 (B-063)
+
+| Skript | Syfte och gräns |
+|---|---|
+| [migrate_team_conversations.py](../scripts/migrations/migrate_team_conversations.py) | Teamens samtal (`team_conversations`, `team_turns`), tomma. Torrkörning som standard; skarp körning kräver `--apply --backup`, backup och operatörens OK |
+
+Samtalet ansluts i webben när handläggaragenten och ärendedialogen finns ([handlaggare_dialog.md](handlaggare_dialog.md)).
 Se [arbetsväg och drift](aktuarie_dialog.md).
 
 ## Typiska arbetsflöden
@@ -247,7 +255,7 @@ Gamla schemalagda kommandon och instruktioner utanför repot behöver uppdateras
 - `scripts/agents/run_case_worker.py --db demo --once|--serve`: hämtar den
   varaktiga kön, följer upp beslut och tillämpar aktiverade dagliga regler.
   Använder AI-lager/harness/tjänstelager och kan göra modellanrop och
-  policytillåtna affärsändringar. Policyn `case-work-v2` (B-043) väljer från 07.00
+  policytillåtna affärsändringar. Policyn `case-work-v3` (B-043, B-063) väljer från 07.00
   högst 5 ärenden per dag: arbetsgivarens nya rapporter och rättelser, inte manuella
   underlag. Inget körs förrän arbetaren startas; i drift `--once` från Windows
   Schemaläggaren. Varje varv skriver en tidsstämplad rad med antal uppdrag att följa upp.
