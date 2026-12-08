@@ -359,6 +359,28 @@ så att behöriga användare kan få fram motiveringen på begäran i Fråga bol
 Ange när en kontroll följer av ett bedömt krav och när den är en intern åtgärd
 som bolaget har valt.
 
+### Compliance i Certa
+
+Föreslagen första uppdelning av Compliance-ytan:
+
+- **Regelverk och styrdokument** för källor, tolkningar, gällande versioner och de interna dokument som omsätter kraven.
+- **Granskning och åtgärder** för nya regeländringar, eskaleringar från team, öppna avvikelser och uppföljning av ansvarig, tidsfrist och belägg.
+- **[AI-tillsyn](#ai-tillsyn-av-agenter-och-agentteam)** för användningsfall, riskbedömningar och teamens kontrollmått.
+
+Använd samma mönster för dialog och vykontext som i
+[projekt 12, B-062 G9 och G12](../projekt/12_arbetsytor_och_granssnitt/DESIGNSTOPP.md#dialogytan).
+Samtalet med compliance-agenten är rollens startsida. I respektive vy ska
+användaren kunna markera exempelvis ett diagram, en tabellrad, ett regelavsnitt
+eller en avvikelse och fråga om det i sidochatten. Visa valen både i vyn och
+som etiketter som kan tas bort före frågan, enligt
+[aktuarievyn i skiss 4](../projekt/12_arbetsytor_och_granssnitt/SKISSER.md#de-fem-skisserna).
+Ett diagram över kompletteringar i löneunderlag och den kontroll som gav
+utslag kan exempelvis markeras tillsammans för frågan ”Vad behöver vi
+undersöka här?”. Servern hämtar period, version, källa och behörigt innehåll
+för de markerade objekten. Markeringen ger agenten underlag att läsa, samtidigt
+som beslut om regler och stängning av avvikelser följer den mänskliga
+godkännandevägen.
+
 ## AI-tillsyn av agenter och agentteam
 
 Ge Compliance en gemensam arbetsyta där en behörig människa vid behov kan
