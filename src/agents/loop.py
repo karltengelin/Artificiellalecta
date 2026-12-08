@@ -53,7 +53,7 @@ from agents.journal import FileJournal, Journal, JournalError, digest, mask, tex
 from agents.profile import EffectiveProfile
 from agents.results import ResultError, schema_for, summary_of, verify
 from agents.run import RunRequest, RunResult, RunStatus
-from agents.scope import ExecutionScope, ParameterChangeMandate
+from agents.scope import ExecutionScope, ParameterChangeMandate, WorklistMandate
 from ai import AIClient, AIError, Message, ModelResponse, ToolSpec
 from services import ServiceLayer
 
@@ -166,6 +166,7 @@ def run_agent(
     *,
     scope: ExecutionScope | None = None,
     parameter_change: ParameterChangeMandate | None = None,
+    worklist: WorklistMandate | None = None,
     gateways: Gateways | None = None,
     run_id: str | None = None,
     journal: Journal | None = None,
@@ -187,6 +188,8 @@ def run_agent(
         raise HarnessError("Profilen är inte byggd för det här uppdraget (execution_scope_ref)")
     if profile.parameter_change_ref != request.parameter_change_ref:
         raise HarnessError("Profilen är inte byggd för det här uppdraget (parameter_change_ref)")
+    if profile.worklist_ref != request.worklist_ref:
+        raise HarnessError("Profilen är inte byggd för det här uppdraget (worklist_ref)")
     try:
         schema = schema_for(request.result_schema)
     except ValueError as exc:
@@ -227,7 +230,7 @@ def run_agent(
         )
     dispatcher = Dispatcher(
         profile, service, run_id=run_id, case_id=request.case_id, scope=scope, parent_run_id=request.parent_run_id,
-        parameter_change=parameter_change, gateways=gateways, observer=observe, delegator=delegator,
+        parameter_change=parameter_change, worklist=worklist, gateways=gateways, observer=observe, delegator=delegator,
     )
     bound = ai.bind(team=profile.team, agent=profile.agent_id, run_id=run_id)
     tools = profile.tool_specs()
@@ -242,7 +245,7 @@ def run_agent(
         "run_started", task_id=request.task_id, goal=text_ref(request.goal), scope_ref=request.execution_scope_ref,
         case_id=request.case_id, model_role=profile.model_role, versions=_versions(profile),
         limits=profile.limits.model_dump(), root_limits=root_limits.model_dump(),
-        parameter_change_ref=request.parameter_change_ref,
+        parameter_change_ref=request.parameter_change_ref, worklist_ref=request.worklist_ref,
         depth=request.depth, delegation_targets=list(profile.delegation_targets),
         specialist_target=profile.specialist_target,
         delegation_root_limits=delegator.ledger.limits.model_dump(exclude_none=True) if delegator else None,

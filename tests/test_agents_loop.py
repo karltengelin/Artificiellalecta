@@ -93,7 +93,7 @@ class TestLyckadKorning:
         assert (outcome.steps, outcome.tool_calls) == (2, 1)
         assert result.cost_usd == pytest.approx(0.0028)
         # Modellen ser bara det verktyg profilen visar och får resultatet tillbaka
-        assert [t.name for t in fake.requests[0].tools] == ["calculate_premium_preview"]
+        assert sorted(t.name for t in fake.requests[0].tools) == ["calculate_premium_preview", "get_product_parameters", "list_regulatory_documents", "read_regulatory_document"]
         assert "10708.13" in fake.requests[1].messages[-1].tool_results[0].content
         # Anropen är bundna till team, agent, körning och steg
         assert [(r.team, r.agent, r.run_id, r.step) for r in sink.records] == [

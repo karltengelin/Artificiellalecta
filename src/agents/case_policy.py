@@ -35,8 +35,25 @@ class DailySchedule(Strict):
         return value
 
 
+class Automation(Strict):
+    """Gränserna för avslut utan mänskligt godkännande (B-063 H9). Gäller bara när review_required är false.
+
+    Betrodd kod prövar dem i beslutets transaktion (services.case_review); modellen bedömer dem aldrig.
+    """
+
+    #: Ny rapport: lönen får avvika högst så mycket från förra registrerade månaden (andel, 0.20 = ±20 %)
+    new_max_change: float = Field(default=0.20, ge=0, le=0.5)
+    #: Rättelse: lönen får höjas högst så mycket mot den rättade versionen; sänkning kräver alltid människa
+    correction_max_increase: float = Field(default=0.10, ge=0, le=0.25)
+    #: Var n:te automatiska avslut, med början på det första, granskas i efterhand
+    sample_every: int = Field(default=10, ge=1, le=100)
+    #: En dubblett med samma lön som redan registrerad version stängs utan åtgärd
+    close_duplicates: bool = True
+
+
 class CaseTypePolicy(Strict):
     review_required: bool = True
+    automation: Automation = Automation()
     auto_close: bool = True
     max_jobs_per_day: int = Field(default=20, ge=1, le=1000)
     max_daily_cost_usd: float = Field(default=5.0, gt=0, le=1000)

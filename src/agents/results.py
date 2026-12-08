@@ -117,6 +117,33 @@ class ActuarialAnswer(_Strict):
     analysis_refs: list[str] = Field(max_length=15, description="Id:n som arbetsbänken gav eller läste i denna körning")
 
 
+class HandlerAnswer(_Strict):
+    """Handläggarens samtal och sidochattar (projekt 12 steg 5, B-063).
+
+    Talen i svaret ska finnas i det som lästes i körningen. `subjects` är personer, försäkringar eller
+    ärenden ur det lästa som handläggaren kan välja att fråga vidare om; modellen läser dem aldrig själv
+    utan att handläggaren väljer (B-063 H2).
+    """
+
+    status: Literal["answered", "needs_information", "needs_human"]
+    summary: str = Field(min_length=1, max_length=12000)
+    questions: list[str] = Field(max_length=8)
+    limitations: list[str] = Field(max_length=8)
+    subjects: list[str] = Field(max_length=6, description=(
+        "Personnummer (12 siffror), försäkringsnummer (AL-NNNNNN) eller ärendenummer (CASE-NNNNNN) ur det du läst i "
+        "körningen som handläggaren kan välja att fråga vidare om. Tom lista om inga."))
+
+
+#: Handläggarens läsningar som blir underlag i svaret (B-063)
+HANDLER_READINGS = {
+    "list_cases": "Ärendelistan", "list_insured_persons": "Beståndslistan", "list_invoices": "Fakturorna",
+    "get_receivables": "Fordringarna", "get_case": "Ärendet", "get_insured_overview": "Försäkringsöversikten",
+    "get_premium_history": "Premiehistoriken", "get_salary_reports": "Löneunderlagen",
+    "calculate_premium_preview": "Premieberäkningen", "get_product_parameters": "Produktparametrarna",
+    "start_case_work": "Startade ärendeuppdrag",
+}
+
+
 class CoordinationAnswer(_Strict):
     status: Literal["answered", "waiting", "needs_information", "needs_human"]
     summary: str = Field(min_length=1, max_length=2500)
@@ -136,6 +163,7 @@ RESULT_SCHEMAS: dict[str, type[_Strict]] = {
     "CompanyInterpretation": CompanyInterpretation,
     "ActuarialAnswer": ActuarialAnswer,
     "CaseAnswer": CaseAnswer,
+    "HandlerAnswer": HandlerAnswer,
     "InterpretationProposal": InterpretationProposal,
     "PortfolioImpactResult": PortfolioImpactResult,
 }
@@ -200,6 +228,11 @@ def verify(
                 outputs.append(output)
             if operation in READINGS and isinstance(result, (CoordinationAnswer, ActuarialAnswer)):
                 readings.append({"operation": operation, "title": READINGS[operation], "output": output})
+            if operation in HANDLER_READINGS and isinstance(result, HandlerAnswer):
+                title = HANDLER_READINGS[operation]
+                if operation in {"get_case", "start_case_work"} and isinstance(output, dict) and output.get("case_number"):
+                    title = f"{title} · {output['case_number']}"
+                readings.append({"operation": operation, "title": title, "output": output})
             if operation == READ_DOCUMENT:
                 doc = output["document"]
                 sources[doc["handle"]] = {
@@ -282,6 +315,18 @@ def verify(
                          for n in _unsupported([result.summary], {Decimal(0), Decimal(1)}, set())]
         evidence["analyses"] = [{k: v for k, v in analyses[ref].items() if k != "content"}
                                 for ref in result.analysis_refs if ref in analyses]
+    if isinstance(result, HandlerAnswer):
+        # Talkontroll som för aktuarien: talen ska finnas i det som lästes eller räknades i körningen (B-063)
+        values, dates = _values_and_dates(outputs)
+        values |= {Decimal(n) for n in (0, 1, 2, 10, 20, 24, 100)}
+        problems += [f"talet {n} i svaret saknar stöd i det som lästes i körningen"
+                     for n in _unsupported([result.summary, *result.limitations], values, dates)]
+        read_text = json.dumps(outputs, ensure_ascii=False, default=str)
+        problems += [f"{subject} har inte lästs i körningen" for subject in result.subjects
+                     if not _SUBJECT.fullmatch(subject) or subject not in read_text]
+        evidence["readings"] = [{"operation": r["operation"], "title": r["title"], "sha256": _sha(r["output"])}
+                                for r in readings]
+        evidence["sources"] = list(sources.values())
     if documents and not isinstance(result, CoordinationAnswer):
         # Teamens rapporter och bilder: talen ska finnas i det som lästes eller räknades i körningen (G14)
         values, dates = _values_and_dates(outputs)
@@ -301,6 +346,8 @@ def verify(
     }
 
 
+#: Det handläggaren kan välja ur ett svar (B-063 H2): personnummer, försäkrings- eller ärendenummer
+_SUBJECT = re.compile(r"\d{12}|AL-\d{6}|CASE-\d{6}")
 #: Tal som får stå i texten utan att vara mätvärden: småcellsgränsen 1–9/10 och fönstret 11/12 månader
 _STRUCTURAL_NUMBERS = {Decimal(n) for n in (1, 9, 10, 11, 12)}
 _ISO_DATE = re.compile(r"(?<![\w-])(\d{4})-(\d{2})(?:-(\d{2}))?(?![\w-])")

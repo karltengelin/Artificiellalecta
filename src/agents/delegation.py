@@ -217,7 +217,7 @@ class Delegator:
                     ))
                     or child is None or child.agent != specialist or child.target_team != target
                     or child.only_skills is None or child.delegation_targets or child.specialist_target
-                    or child.execution_scope_ref or child.parameter_change_ref
+                    or child.execution_scope_ref or child.parameter_change_ref or child.worklist_ref
                 ):
                     raise DelegationDenied("Specialistbeställningen saknar giltigt mandat", security=True, kind="target")
                 limits = self._child_limits(specialist).narrowed(child.limits)

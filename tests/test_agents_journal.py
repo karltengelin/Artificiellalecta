@@ -96,7 +96,7 @@ def test_journalen_foljer_korningen_i_ordning(calc):
     }
     started, policy, model, intent, done, _, ended = events
     assert started["versions"]["policy_id"] == "harness-v1" and started["root_limits"]["max_steps"] == 12
-    assert [t["skill"] for t in policy["tools"]] == ["calculate_premium_preview"]
+    assert sorted(t["skill"] for t in policy["tools"]) == ["calculate_premium_preview", "get_product_parameters", "list_regulatory_documents", "read_regulatory_document"]
     assert "text" not in model and model["text_length"] == 0 and model["tool_calls"][0]["skill"] == (
         "calculate_premium_preview"
     )

@@ -49,6 +49,7 @@ from .premium_transaction import PremiumTransaction
 from .product_parameter import ProductParameter
 from .salary_file import SalaryFile
 from .salary_report import SalaryReport
+from .team_conversation import TeamConversation, TeamTurn
 from .trade import Trade
 from .valuation_basis import ValuationBasis
 from .valuation_closing import ValuationClosing
@@ -108,6 +109,8 @@ __all__ = [
     "SalaryFile",
     "SalaryReport",
     "TaxStatus",
+    "TeamConversation",
+    "TeamTurn",
     "Trade",
     "ValuationBasis",
     "ValuationClosing",

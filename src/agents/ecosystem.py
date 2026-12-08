@@ -96,6 +96,9 @@ class SkillEntry(_Strict):
     gateway_tool: str | None = None
     harness_tool: str | None = None  # delegering (3c-1)
     parameter_mandate: bool = False
+    # Handläggarens arbetslistor (B-063 H5): kräver ett WorklistMandate i uppdraget i stället för
+    # ett personscope, och anropet prövas inte mot ett personscope.
+    worklist_mandate: bool = False
 
     @model_validator(mode="after")
     def _one_target(self) -> SkillEntry:
@@ -104,6 +107,8 @@ class SkillEntry(_Strict):
             raise ValueError("ange exakt en av service_operation, gateway_tool och harness_tool")
         if self.parameter_mandate and self.service_operation is None:
             raise ValueError("parameter_mandate gäller bara tjänsteoperationer")
+        if self.worklist_mandate and self.harness_tool is not None:
+            raise ValueError("worklist_mandate gäller tjänsteoperationer och gatewayverktyg")
         return self
 
     @property

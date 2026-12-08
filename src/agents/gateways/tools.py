@@ -11,7 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from agents.company_tools import SKILL, CoordinationInput
 from agents.gateways.common import GatewayError
@@ -44,6 +44,7 @@ class GatewayContext:
     coordination: Any = None
     capital: Any = None
     documents: Any = None
+    case_work: Any = None  # handläggarens samtal (B-063 H8): startar ärendeuppdrag för den som frågar
     agent: str | None = None
     parent_run_id: str | None = None
 
@@ -58,12 +59,14 @@ class Gateways:
     coordination: Any = None
     capital: Any = None
     documents: Any = field(default_factory=DocumentGateway)
+    case_work: Any = None
 
     def context(self, team: str, run_id: str, *, agent: str | None = None,
                 parent_run_id: str | None = None) -> GatewayContext:
         return GatewayContext(team=team, run_id=run_id, regulatory=self.regulatory, drafts=self.drafts,
                               actuarial=self.actuarial, coordination=self.coordination, capital=self.capital,
-                              documents=self.documents, agent=agent, parent_run_id=parent_run_id)
+                              documents=self.documents, case_work=self.case_work, agent=agent,
+                              parent_run_id=parent_run_id)
 
 
 @dataclass(frozen=True)
@@ -127,6 +130,24 @@ def _capital_tool(name, pod, effect, input_model, description):
 
 from agents.actuarial_workbench import WorkbenchInput
 
+
+class StartCaseWorkInput(BaseModel):
+    """Ett ärende ur arbetslistan som handläggaren bett agenten handlägga (B-063 H8)."""
+
+    model_config = {"extra": "forbid"}
+    case_number: str = Field(pattern=r"^CASE-\d{6}$", description="Ärendenumret, t.ex. CASE-000031")
+    instruction: str = Field(default="Handlägg hela ärendet enligt ärendepolicyn.", min_length=1, max_length=1000,
+                             description="Kort uppdrag till ärendets handläggning")
+
+
+def _case_work_call(ctx: GatewayContext, data: StartCaseWorkInput) -> BaseModel:
+    if ctx.case_work is None:
+        raise GatewayError("unavailable", "Ärendeuppdrag startas bara från handläggarens samtal")
+    try:
+        return ctx.case_work.invoke(ctx.team, ctx.run_id, data)
+    except (ValueError, ServiceError) as exc:
+        raise GatewayError("invalid", str(exc)[:600]) from None
+
 GATEWAY_TOOLS = {
     tool.name: tool
     for tool in (
@@ -150,6 +171,14 @@ GATEWAY_TOOLS = {
                         "(granskad tolkning) och ett valfritt goal, eller bara goal för en öppen fråga. review tar review_kind och basis "
                         "(tolkningens deluppdrags-id).",
             input_model=CoordinationInput, call=_coordination_call,
+        ),
+        GatewayTool(
+            name="start_case_work", pod="arbetslistor", side_effect="write", pii=True,
+            description="Starta handläggningen av ett ärende ur arbetslistan, när handläggaren uttryckligen ber "
+                        "om det. Uppdraget körs av betrodd kod med ärendets eget mandat och ärendepolicyns tak och "
+                        "granskningskrav. Det är ingen registrering i sig; säg aldrig att ärendet är klart förrän "
+                        "uppdraget redovisat utfallet.",
+            input_model=StartCaseWorkInput, call=_case_work_call,
         ),
         GatewayTool(
             name="actuarial_workbench", pod="analys", side_effect="write", pii=False,
