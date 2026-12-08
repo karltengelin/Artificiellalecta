@@ -1,124 +1,87 @@
 # Projekt 12 steg 5 – handläggaragentens mandat i dialog och sidochatt
 
-> **Status:** Förslag 2026-12-08. Karl valde förslaget i H1, H3, H6 och H7 i chatten samma dag.
-> H2, H4 och H5 och loggningen som beslut väntar på hans OK. Inget är loggat eller byggt.
+> **Status:** Förslag version 2, 2026-12-08. Inget är beslutat, loggat eller byggt.
+> **Historik:** Version 1 (samma dag) gav en försiktig agent som mest svarade på frågor. Karl valde
+> där H1, H3, H6 och H7 men tyckte att agenten blev vag. Han vill att den ska kunna avsluta vissa
+> ärenden utan mänskligt godkännande och läsa listornas rader, och att personnummer i samtalet är
+> godtagbart (berättigat intresse). Han bekräftade att agenten inte får ändra en försäkrad utan ärende.
+> Version 2 bygger på det.
 > **Hör till:** [Projekt 12](PROJEKTPLAN.md), byggsteg 5 i [designstoppet](DESIGNSTOPP.md#3-byggordning).
-> **Berör:** B-033 (ärendet som agentens mandat), B-036 (bara teamets egen agent), B-043
-> (granskning av varje registrering), B-028 (tjänstelagret) och B-062 G9–G12.
+> **Berör:** B-033 (ärendet som agentens mandat), B-043 punkt C (granskning av varje registrering),
+> B-056 (pensionssidan, Z4), B-028 (tjänstelagret), B-036 och B-062 G9–G12.
 
 ## 1. Bakgrund
 
-B-062 ger varje roll en dialogyta som startsida och en sidochatt i vyerna, där vyns innehåll följer
-med som etiketter. För handläggaren kräver det enligt B-062 ett separat beslut, eftersom
-handläggaragenten i dag bara får arbeta i ett ärende:
-
-- **Mandatet är ärendet (B-033).** Betrodd kod bygger körningens scope ur ärendet: en försäkrad,
-  dess försäkringar och arbetsgivare och högst 24 månader. `get_case` når bara körningens ärende.
-- **Verktygen** är podden `kunddata` (översikt, premiehistorik, löneunderlag, ärendet och förslag
-  till registrering) och `berakning` (premieförhandsberäkning). Utan scope visas inga PII-verktyg
-  (`require_execution_scope_for_pii`).
-- **Ärendedialogen finns redan** i ärendevyn (*Agentstöd i detta ärende*): frågor och deluppdrag
-  utan skrivverktyg, överlämning av hela ärendet och övertagande.
+- **Mandatet är i dag ärendet (B-033).** Betrodd kod bygger körningens scope ur ärendet: en
+  försäkrad, dess försäkringar och arbetsgivare och högst 24 månader.
+- **Varje registrering granskas (B-043 C).** `review_required: true` i `case_policy.yaml`. Vägen för
+  automatisk slutbehandling (`complete_case_automatically`) är byggd men avstängd. B-043 sköt upp den
+  tills det fanns en inkommande kanal och betrodda rimlighetskontroller.
+- **Kanalen finns nu.** Sedan paket A (B-046) kommer löneunderlag i arbetsgivarens fil. Raderna som
+  avviker blir ärenden. Rättelser och dubbletter hos kända personer blir löneunderlagsärenden som
+  agenten kan förbereda (`salary_files.py`, källa `employer`).
 - **Handläggarnas listor är `HUMAN_ONLY`:** `list_cases`, `list_insured_persons`, `list_invoices`,
-  `get_receivables`, `get_pension_status`, `list_approval_requests` med flera.
-- **De fyra godkännandena** som handläggarrollen får besluta om (`src/web/roles.yaml`) är
-  `enroll_insured_person`, `receive_premium_payment`, `register_salary_report` och
-  `set_policy_paid_up`. Av dem kan agenten bara föreslå `register_salary_report`, och bara i ett
-  överlämnat ärende. Fribrev nekas i körpolicyn, och anslutning och mottagen betalning är inte
-  monterade för agenten.
-
-Skissen *Hej Elin* lovar mer än detta: "Den ser samma bestånd och ärenden som du", med förslag som
-"Vilka ärenden väntar på mig i dag?" och "Sammanfatta försäkringen AL-000214".
+  `get_receivables`, `get_pension_status`, `list_payout_parts` och `list_approval_requests`.
+- **Handläggarrollens fyra beslut** (`roles.yaml`): `enroll_insured_person`,
+  `receive_premium_payment`, `register_salary_report` och `set_policy_paid_up`.
 
 ## 2. Förslag i korthet
 
-Handläggaragenten får **tre lägen**. Inget av dem kräver att en operation i
-`src/services/access_register.yaml` ändras.
+Handläggaragenten blir en kollega som tar ärenden. Den läser det handläggaren ser i Försäkrings
+listor, arbetar i ärenden på uppdrag från samtalet och avslutar själv en avgränsad klass enkla
+löneunderlagsärenden. Allt den skriver går genom ett ärende.
 
-| Läge | Var | Vad agenten läser | Skriver |
+| Läge | Var | Läser | Gör |
 |---|---|---|---|
-| **Utan ärende** | Startsidan (dialogen) och listvyerna | Regler, villkor och processbeskrivningar, produktparametrar, premieberäkning och bolagets aggregat för ärenden, fordringar och pensioner. Inga personuppgifter | Inget |
-| **Försäkrad** | Sidochatten i en försäkrads vy | Den försäkrade som vyn visar: översikt, premiehistorik och löneunderlag, 24 månader | Inget |
-| **Ärende** | Sidochatten i ärendevyn (dagens ärendedialog) | Som i dag enligt B-033 | Förslag till registrering av löneunderlag, bara i ett överlämnat ärende |
+| **Samtalet** | Startsidan | Regler och processer, parametrar och beräkning. Listorna över ärenden, bestånd, fakturor och fordringar. En person eller ett ärende som handläggaren nämner | Startar arbete i ärenden när handläggaren ber om det (H8) |
+| **Vy** | Sidochatten i listor och i en försäkrads vy | Vyns rader eller personen i vyn | Ingenting skrivs |
+| **Ärende** | Sidochatten i ärendevyn | Ärendet enligt B-033 | Föreslår registrering eller avslutar själv enligt H9 |
 
 ## 3. Valen
 
 | Val | Förslag | Alternativ | Följd |
 |---|---|---|---|
-| **H1 Dialogen utan ärende** | Startsidan är ett samtal med handläggaragenten utan personuppgifter. Den läser regel- och processdokumenten (läsdelen av podden `regelverk`), produktparametrarna, premieförhandsberäkningen och aggregaten `get_case_overview`, `get_receivables_overview` och `get_pension_overview`. Aggregaten läses som hos orkestratorn, med småcellsskydd och utan ärendenummer eller fakturarader. Gäller frågan en person eller ett ärende svarar agenten med en länk till vyn | (a) Ingen dialog: startsidan är Ärenden, och agenten finns bara i ärendet. (b) Bred läsning: agenten får handläggarens listor (`list_cases`, `list_insured_persons`, `list_invoices`) som i skissens text | Skissens text ändras till "Den kan regler, processer och bolagets läge. Om en försäkrad eller ett ärende frågar du i vyn." "Vilka ärenden väntar på mig?" besvaras med antal per typ och status och en länk till Ärenden. Ingen ny databasrättighet för `agent_forsakring` |
-| **H2 Personuppgifter i fritext** | Betrodd kod stoppar ett meddelande till dialogen utan ärende som innehåller något som liknar ett personnummer, innan modellen får det. Handläggaren får en hänvisning till sökningen och vyns sidochatt | Maskera numret och skicka resten. Tillåta det, med loggning | Personnumret når aldrig modellen utanför ett scope. Försäkrings- och ärendenummer tillåts, eftersom agenten ändå inte kan läsa dem utan vyns scope |
-| **H3 Sidochatten i försäkradvyn** | En ny läsväg: när handläggaren har en försäkrads vy öppen bygger betrodd kod ett scope ur vyns adress (en person, dess försäkringar och arbetsgivare, 24 månader till och med innevarande månad). Bara `get_insured_overview`, `get_premium_history` och `get_salary_reports`. Inga skrivverktyg och inget ärende. Vyns nyckel och handläggarens identitet är scopets referens och loggas vid varje läsning | Ingen sidochatt i försäkradvyn: personuppgifter bara genom ett ärende, som i dag | **Detta är den enda utvidgningen av B-033:** en person kan läsas utan ärende, men bara den person som handläggaren själv har öppnat och bara medan frågan ställs därifrån |
-| **H4 Sidochatten i ärendevyn** | Dagens ärendedialog får sidochattens form. Ärendets kontext byggs på servern ur `get_case` med strukturerade fält (typ, status, månad, arbetsgivare, slag, lön och källa), utan motiveringar, anteckningar eller tidigare meddelanden. Frågor och deluppdrag körs utan skrivverktyg. *Lämna över hela ärendet* är fortfarande en egen knapp | Låta agentstödet stå kvar som det är och bara bygga om formen senare | B-033 och B-043 gäller oförändrat: ärendets scope, granskning av varje registrering och övertagande |
-| **H5 Listvyerna** | Ärenden, Premier och betalningar och Pensioner får sidochatt med aggregaten som kontext, inte listornas rader, även när handläggaren ser raderna. Sök, Arbetsgivare och Godkännanden får ingen sidochatt | Rader som kontext, till exempel ärendelistan | Vyns etiketter visar exakt det agenten får. Sidochatten i en listvy kan inte bli en väg runt `HUMAN_ONLY` |
-| **H6 Godkännandena** | De fyra besluten stannar hos handläggarrollen i `roles.yaml` och avgörs bara av en människa. I ärendets sidochatt visas ett väntande förslag i det ärendet som beslutskort (G11) med underlag och knappar. Kortet anropar samma operation som godkännandekön, med handläggarens session och formulärskydd, och loggas likadant | Bara en länk till godkännandekön, som i dag | Ingen ny beslutsväg. Kön är fortfarande källan för väntande beslut. Agenten får aldrig något godkännandeverktyg |
-| **H7 Lagring** | Ärendets sidochatt sparas som i dag (`case_messages`, `case_works`). Dialogen utan ärende och försäkradvyns sidochatt sparas i en ny gemensam samtalsmodell för teamen, två tabeller med team som kolumn, enligt G10:s alternativ "när fler roller får dialog". Aktuariens tabeller ligger kvar | Återanvända aktuariedialogens tabeller. Inga sparade samtal i steg 5 | Två nya tomma tabeller. I Lakebase skapas de först efter backup och ditt separata OK; tills dess visar dialogen en notis där (G3) och fungerar i Demo och Test |
+| **H1 Samtalet** | Startsidan är ett samtal med handläggaragenten. Den läser regel- och processdokument, produktparametrar, premieberäkning och listorna i H5. Personnummer, försäkrings- och ärendenummer får skrivas i samtalet | Bara regler och aggregat, som i version 1 | Skissens "Den ser samma bestånd och ärenden som du" stämmer, utom för pensionerna (H5) |
+| **H2 En person i samtalet** | Nämner handläggaren en person, en försäkring eller ett ärende bygger betrodd kod ett scope för just det: en person och 24 månader, bara läsning. Modellen kan inte själv välja vem den läser. Den kan bara peka ut någon i en lista, och då bekräftar handläggaren med en knapp | Agenten väljer själv person ur listorna | "Sammanfatta försäkringen AL-000214" fungerar. Scopet bär handläggarens identitet och loggas |
+| **H3 Försäkradvyn** | Sidochatten i en försäkrads vy läser den personen, 24 månader, utan ärende och utan skrivverktyg (vald i version 1) | – | Agenten ändrar aldrig en försäkrad utan ärende |
+| **H4 Ärendevyn** | Ärendedialogen flyttar in i sidochatten. Etiketterna visar ärendets uppgifter och ett väntande förslag. Handläggarens anteckningar och tidigare meddelanden följer inte med som etiketter (se skissen). B-033 gäller | Låta anteckningarna följa med | Det agenten ser står ovanför inmatningen och kan tas bort |
+| **H5 Listornas rader** | Agenten får läsa listorna som handläggaren ser: Ärenden (`list_cases`), Bestånd (`list_insured_persons`), Premier och betalningar (`list_invoices`, `get_receivables`). De går från `HUMAN_ONLY` till `AGENT` men monteras bara för försäkringsteamet. Vyns synliga rader följer med som kontext. **Pensioner och utbetalningar behåller aggregaten**, eftersom paket B uttryckligen gav agenter inga rättigheter där (B-056, W12, X12, Y11) | Rader även för pensionerna, vilket i så fall ändrar de besluten. Bara aggregat, som i version 1 | Fyra rader i åtkomstregistret ändras. `agent_forsakring` behöver läsrätt på fakturor och betalningar i Lakebase |
+| **H6 Beslutskort** | Ett väntande förslag i ärendet visas som kort i ärendets sidochatt med Godkänn, Avslå och Öppna i kön. Kortet anropar samma operation som kön och använder handläggarens session (vald i version 1, se skissen) | – | Agenten får aldrig något godkännandeverktyg |
+| **H7 Lagring** | Samtalet och vyernas sidochattar sparas i en ny gemensam samtalsmodell för teamen, och ärendets sidochatt som i dag (vald i version 1) | – | Två nya tabeller. I Lakebase först efter backup och ditt OK |
+| **H8 Arbete från samtalet** | Ber handläggaren om det ("ta de nya löneunderlagen") startar agenten ett ärendeuppdrag för varje ärende med betrodd kod, som när arbetaren gör sitt dagliga urval. Samma policy och samma tak gäller: 20 försök och 5 USD per dag och ärendetyp. Handläggaren kan återta och ta över som i dag | Bara handläggaren startar uppdrag, ett i taget | Samtalet blir en arbetsväg, inte bara frågor och svar |
+| **H9 Avslut utan godkännande** | Löneunderlagsärenden från arbetsgivarens fil avslutas av betrodd kod utan granskning om alla kontroller håller: (a) **dubblett** med samma värden stängs utan åtgärd; (b) **ny rapport** där lönen ligger inom ±20 % av förra registrerade månaden; (c) **rättelse som höjer lönen** med högst 10 %. Dessutom gäller: känd person hos samma arbetsgivare, premiebetalande försäkring, giltiga produktregler och inget annat öppet ärende för samma månad. Varje automatiskt avslut märks `case_automation`, och vart tionde hamnar i en granskning i efterhand | Bara dubbletter. Gränser satta av dig i stället för ±20 % och 10 % | Ersätter B-043 punkt C för dessa fall. Sänkt lön, manuella underlag, okända personer, krockar och allt utanför gränserna går till handläggaren (PR-ITP1-019 och -031: negativa ändringar avgörs av människa) |
 
 ## 4. Vad som aldrig sker utan människa
 
-- Godkänna, avslå eller utföra något av de fyra besluten, eller något annat förslag i kön.
-- Skapa, ändra status på eller stänga ett ärende (`create_case`, `update_case_status`, `close_case`).
-- Skriva i försäkringssystemet. Det enda agenten kan göra är att föreslå en registrering av
-  löneunderlag i ett ärende som handläggaren har lämnat över, och förslaget granskas alltid
-  (B-043, `review_required`).
-- Läsa en person som handläggaren inte själv har öppnat, eller mer än en person per körning.
-- Läsa handläggarens listor, godkännandekön eller händelseloggen.
-- Kontakta kund, arbetsgivare eller bank. Inga externa handlingar (MASTER_CONTEXT §3.5).
-- Uttag, skatt, konton, bankfiler, dödsfall och månadsstängning, som alla förblir `HUMAN_ONLY`.
+- Ändra en försäkrad, en försäkring eller stamdata utan ärende.
+- Skriva något annat än registrering av löneunderlag, och då bara inom H9:s gränser. Fribrev,
+  anslutning, mottagen betalning och premierättelser förblir handläggarens beslut.
+- Sänka en lön eller fatta något annat negativt beslut för den försäkrade (PR-ITP1-031).
+- Godkänna eller avslå ett förslag i kön, eller ändra ärendepolicyn.
+- Skapa ärenden, eller stänga ett ärende som inte omfattas av H9.
+- Läsa pensioner, utbetalningar, skatt, konton och dödsfall på individnivå.
+- Kontakta kund, arbetsgivare eller bank (MASTER_CONTEXT §3.5).
 
 ## 5. Vad som ändras om förslaget godkänns
 
-- **Åtkomstregistret:** ingenting. Alla operationer behåller sin nivå.
-- **Körpolicyn (`ecosystem.yaml`):** försäkringsteamet får montera läsdelen av `regelverk` och
-  podden `bolagslage`, och handläggaragenten får de två nya lägena utan ärende och för en försäkrad.
-  Teamets tak (0,50 USD och 18 verktygsanrop per körning) gäller.
-- **Harness:** ett scope för försäkradvyn byggt av betrodd kod ur vyns adress, med negativa prov
-  för en annan person, öppen period och skrivverktyg.
-- **Webben:** handläggarens startsida blir dialogen, sidochatten i försäkrad-, ärende- och listvyerna,
-  vyns kontext på servern ur vyns nyckel och samma talkontroll som i steg 4.
-- **Databasen:** två nya tabeller (H7). Lakebase först efter backup och separat OK.
+- **Åtkomstregistret:** `list_cases`, `list_insured_persons`, `list_invoices` och `get_receivables`
+  går från `HUMAN_ONLY` till `AGENT`. Inget annat ändras.
+- **Körpolicyn:** försäkringsteamet får läsdelen av `regelverk`, listorna i `kunddata` och ett
+  harnessverktyg för att starta ärendeuppdrag (H8). Teamets tak per körning består.
+- **Harness:** scope ur något handläggaren pekat ut (H2, H3), listläsning utan personscope men med
+  loggning, och negativa prov för en annan person och för skrivverktyg utan ärende.
+- **Ärendepolicyn:** `review_required: false` för de fall som klarar H9:s kontroller, kontrollerna i
+  `complete_case_automatically`, ett nytt utfall för dubbletter och stickprovet. Byts bara när inga
+  ärendeuppdrag är aktiva i måldatabasen.
+- **Databasen:** två tabeller (H7) och läsrätt för `agent_forsakring` på fakturor och betalningar.
+  I Lakebase först efter backup och ditt OK.
+- **Webben:** startsidan, sidochattarna, kontext ur vyns nyckel och beslutskort.
 
 ## 6. Motivering
 
-- Startdialogen ger handläggaren nytta (regler, processer och läget i stort) utan att någon
-  personuppgift når modellen utanför ett scope.
-- Scopet i försäkradvyn byggs på samma sätt som ärendets: av betrodd kod, ur något handläggaren
-  själv har öppnat, en person och 24 månader. Det motsvarar "agenten har vyn man tittar på i sin
-  kontext" i intervjun utan att öppna listorna.
-- Att inget i åtkomstregistret ändras gör beslutet lätt att granska. Gränserna ligger kvar i
-  tjänstelagret och harness.
-
-## 7. Utkast till beslutsloggen
-
-Förs in först efter Karls uttryckliga OK.
-
-> ### B-063 | 2026-12-08 | Projekt 12 steg 5: handläggaragentens mandat i dialog och sidochatt
->
-> **Beslut:** Operatören valde förslaget i H1, H3, H6 och H7 i
-> [beslutsförslaget](projekt/12_arbetsytor_och_granssnitt/HANDLAGGARMANDAT_BESLUTSFORSLAG.md) i chatten
-> 2026-12-08 och godkände H2, H4 och H5 och loggningen [datum och ordalydelse när OK finns].
->
-> 1. **Utan ärende (H1, H2, H5).** Handläggarens startsida är ett samtal med handläggaragenten. Agenten
->    läser regel- och processdokument, produktparametrar, premieförhandsberäkning och bolagets aggregat
->    för ärenden, fordringar och pensioner, men inga personuppgifter. Betrodd kod stoppar personnummer i
->    fritext innan modellen får dem. Listvyerna får sidochatt med aggregaten som kontext, aldrig listornas rader.
-> 2. **Försäkrad (H3).** I en försäkrads vy får agenten läsa den personen utan ärende: ett scope som betrodd
->    kod bygger ur vyns adress, en person och 24 månader, bara översikt, premiehistorik och löneunderlag,
->    utan skrivverktyg. Det är den enda utvidgningen av B-033.
-> 3. **Ärende (H4).** Ärendedialogen blir ärendevyns sidochatt med ärendets strukturerade fält som kontext.
->    B-033 och B-043 gäller oförändrat.
-> 4. **Beslut (H6).** De fyra besluten stannar hos handläggarrollen. Ett väntande förslag i ett ärende
->    visas som beslutskort som anropar samma operation som godkännandekön. Agenten får inget
->    godkännandeverktyg.
-> 5. **Lagring (H7).** Samtal utan ärende och försäkradvyns sidochatt sparas i en ny gemensam
->    samtalsmodell för teamen. Tabellerna skapas i Lakebase först efter backup och operatörens OK.
->
-> **Motivering:** Se förslagets §6. Inget i åtkomstregistret ändras. Gränserna ligger kvar i
-> tjänstelagret och harness.
->
-> **Övervägda alternativ:** Ingen startdialog, bred läsning av handläggarens listor, personuppgifter
-> bara genom ärenden, bara länk till kön och inga sparade samtal (förslagets §3).
->
-> **Konsekvenser:** Ändringarna i förslagets §5 byggs i projekt 12 steg 5. Det som aldrig sker utan
-> människa står i förslagets §4.
->
-> **Preciserar:** B-033, B-036 och B-062 (G9–G12). **Bygger på** B-028 och B-043.
+- Agenten blir användbar på riktigt: den ser samma arbetslistor som handläggaren, kan ta ärenden
+  från samtalet och avslutar själv det som är rutin.
+- Gränsen för vad den skriver ligger kvar i ärendet. Det som avslutas automatiskt avgörs av betrodd
+  kod med fasta kontroller, inte av modellens bedömning, och stickprovet visar om gränserna håller.
+- Pensionerna hålls utanför eftersom du redan har beslutat det i paket B. Den frågan bör ändras
+  separat om den ska ändras.
