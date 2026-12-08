@@ -308,7 +308,7 @@ def compute(session: Session, period_end: date) -> Computation:
     checks = [
         {"name": "journalens läge", "passed": True,
          "detail": f"{batch.kind} per {period_end} med kontrollsumman {batch.checksum[:12]}"},
-        {"name": "alla delar med", "passed": not problems,
+        {"name": "födelsedatum och läge på alla delar", "passed": not problems,
          "detail": "inga delar utan födelsedatum eller läge" if not problems else
                    "; ".join(f"{n} delar: {reason}" for reason, n in sorted(problems.items()))},
         {"name": "beslutat M för nästa månad", "passed": missing_m == 0,

@@ -1393,7 +1393,7 @@ totaler och celler per uttagsdelens läge med småcellsskydd, aldrig individrade
 | `content` | `JSONB` | NOT NULL | Metod, källor, totaler, celler per läge, kontroller, utfall och vad varje belopp är |
 | `e_min_sek` / `stress_gap_sek` / `liquidity_sek` | `NUMERIC(20,2)` | ≥ 0, E_min ≥ stressgap + likviditet | E_min avrundat uppåt till öre |
 | `company_balance_sek` / `shortfall_sek` | `NUMERIC(20,2)` | brist ≥ 0 | Bolagskontot för t+1 och max(0, E_min − kontot) |
-| `checks_passed` | `BOOLEAN` | NOT NULL | Journalens läge, alla delar med, beslutat M och summan |
+| `checks_passed` | `BOOLEAN` | NOT NULL | Journalens läge, födelsedatum och läge på alla delar, beslutat M och summan |
 | `case_id` | `UUID` | FK till `cases` | Ärendet `capital_buffer` vid brist |
 | `created_by` / `created_at` | | NOT NULL | |
 | `reviewed_by` / `reviewed_at` / `review_note` | | NOT NULL om inte `draft` | Aktuariens granskning |
