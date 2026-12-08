@@ -1,6 +1,6 @@
 # Projekt 12 steg 5 – handläggaragentens mandat i dialog och sidochatt
 
-> **Status:** Förslag version 2, 2026-12-08. Inget är beslutat, loggat eller byggt.
+> **Status:** Version 2 godkänd av Karl 2026-12-08 ("Ja, logga och bygg") och loggad som **B-063**.
 > **Historik:** Version 1 (samma dag) gav en försiktig agent som mest svarade på frågor. Karl valde
 > där H1, H3, H6 och H7 men tyckte att agenten blev vag. Han vill att den ska kunna avsluta vissa
 > ärenden utan mänskligt godkännande och läsa listornas rader, och att personnummer i samtalet är
