@@ -127,7 +127,7 @@ Period 2026-11 (novemberlönerna, Karls val P1–P5 2026-11-29) följer paket B:
 | Skript i `scripts/simulation/period_2026_11/` | Syfte | Sidoeffekt/beroende |
 |---|---|---|
 | [common.py](../scripts/simulation/period_2026_11/common.py) | Period, spärrdatum, arbetsgivare, scenarier, betalningsmönster och läget efter oktober | Ingen |
-| [intake_and_invoicing.py](../scripts/simulation/period_2026_11/intake_and_invoicing.py) | Punkt 1: två filer utan avvikelser (de 35 med fribrev kommer inte med), intag, fall 6–7, godkännande och fakturering | Bara läsning utan `--apply`; `--apply` skriver Lakebase tidigast 2026-12-08. Inte körd |
+| [intake_and_invoicing.py](../scripts/simulation/period_2026_11/intake_and_invoicing.py) | Punkt 1: två filer utan avvikelser (de 35 med fribrev kommer inte med), intag, fall 6–7, godkännande och fakturering | Bara läsning utan `--apply`. Kördes i Lakebase 2026-12-08, med 28 av 28 godkända efterkontroller |
 | [check_overdue.py](../scripts/simulation/period_2026_11/check_overdue.py) | Punkt 2–3: förfallobevakningen (fall 17) för oktobers rester på INV-000001 och INV-000003 | Som ovan; tidigast 2026-12-09 respektive 2026-12-15. Inte körd |
 | [bank_payments.py](../scripts/simulation/period_2026_11/bank_payments.py) | Punkt 4: novembers betalningar och oktobers sena rester i en bankfil, fall 15 och stängning av påminnelserna | Som ovan; tidigast 2026-12-16. Inte körd |
 | [verify.py](../scripts/simulation/period_2026_11/verify.py) | Kontrollerna efter varje punkt (`--phase intake`, `overdue` eller `bank`), med vad decembers stängning väntas boka | Bara läsning |
