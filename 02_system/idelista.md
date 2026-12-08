@@ -94,6 +94,30 @@ behörigheter och beräkningar kräver alltid operatörens beslut.
   [Utvecklingsytans sandlådepolicy](../projekt/11_utveckling_och_andringshantering/U6_SANDLADEPOLICY.md)
   är en möjlig grund.
 
+## Digital tvilling för förändringar och försök
+
+Ge Utveckling & plattform en möjlighet att starta en separat, produktionslik
+förhandsmiljö för ett ändringsärende. Återskapa den ordinarie versionen av de
+arbetsytor, roller, agentflöden och systemdelar som försöket behöver. Där kan
+operatören och berörda team prova en ny modell eller teknik från AR-teamets
+bevakning, en ny modul, ett verktyg för en viss roll eller en ny grafisk profil.
+Det ska gå att använda de vanliga arbetsvägarna och jämföra utfallet före och
+efter ändringen.
+
+Förhandsmiljön får en egen adress, databas och köridentitet. Den använder
+syntetiska, återställbara scenarier och testanslutningar för exempelvis utskick
+och betalningar. Skrivbehörigheter och nycklar gäller bara förhandsmiljön.
+Schemalagda jobb, köer och integrationer använder egna testinstanser.
+Operatören ska tydligt se vilken miljö som används och kunna återställa samma
+utgångsläge för ett nytt prov.
+
+Bygg vidare på [utvecklingsteamets ändringsflöde](../projekt/11_utveckling_och_andringshantering/PROJEKTPLAN.md)
+och [U6:s isolerade sandlådeprov](../projekt/11_utveckling_och_andringshantering/U6_SANDLADEPOLICY.md).
+Spara basversion, kandidatversion, testresultat och vid behov skärmbilder i
+ändringsärendet. Ett godkänt försök ger underlag för ordinarie granskning och
+införandebeslut. Första provet kan vara en ny vy som öppnas som både handläggare
+och operatör mot samma syntetiska ärenden.
+
 ## Separata kodrepon och gemensamma utvecklingsregler
 
 I dag delar produktmotor, tjänstelager, intern webb och UX-material ett Git-repo.
@@ -306,6 +330,33 @@ compliance-agenten båda (B-011), och det är rimligt så länge det inte finns 
 
 B-008 (hellre fler skills än fler agenter) och B-011 (compliance äger regelverkskunskap och
 styrdokumentsstruktur) gäller tills vidare.
+
+## Regelverksuppslag, bevakning och spårbara kontroller
+
+Ge Compliance en arbetsyta där bolaget kan slå upp relevanta lagar,
+föreskrifter, kollektivavtal och andra krav som det har bedömt. Bygg på
+[regelverkskartan](../04_regulatoriskt/regelverkskarta.md) och
+[källregistret](../04_regulatoriskt/kallregister.md). Visa källans version och
+giltighet, varför kravet berör bolaget, granskad tolkning, ansvarig funktion och
+när bedömningen senast kontrollerades. Bevara tidigare versioner så att det går
+att se vad som gällde när ett beslut fattades.
+
+Låt compliance-agenten på schema bevaka ändringar i registrerade källor och
+göra återkommande kontroller av bolagets tillämpning. Jämför godkända krav med
+tillgängliga belägg i till exempel styrdokument, processer, system och tester.
+Redovisa vilka kontroller som kunde göras, var belägg saknas och vilka möjliga
+avvikelser som behöver utredas. En människa fastställer tolkningar och beslutar
+om åtgärder. Låt godkända ändringsbehov bli underlag för
+[regelförändringsflödet](Agentsystem/regelförändringsflöde.md).
+
+Gör sambanden sökbara åt båda håll. Från ett krav ska man kunna hitta vilka
+kontroller, vyer, arbetsmoment och tester som berörs. Från en kontroll, som den
+föreslagna AI-tillsynsvyn, ska systemet kunna svara varför den finns och visa
+källan, bolagets bedömning och vilket belägg kontrollen ger. Använd stabila
+referenser i tjänstelagret eller i versionsstyrd metadata bakom gränssnittet,
+så att behöriga användare kan få fram motiveringen på begäran i Fråga bolaget.
+Ange när en kontroll följer av ett bedömt krav och när den är en intern åtgärd
+som bolaget har valt.
 
 ## Dataklasser som får lämna bolaget
 
