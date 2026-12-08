@@ -1,6 +1,7 @@
 # Projekt 12 steg 5 – handläggaragentens mandat i dialog och sidochatt
 
-> **Status:** Förslag 2026-12-08 till Karl. Inget är beslutat, loggat eller byggt.
+> **Status:** Förslag 2026-12-08. Karl valde förslaget i H1, H3, H6 och H7 i chatten samma dag.
+> H2, H4 och H5 och loggningen som beslut väntar på hans OK. Inget är loggat eller byggt.
 > **Hör till:** [Projekt 12](PROJEKTPLAN.md), byggsteg 5 i [designstoppet](DESIGNSTOPP.md#3-byggordning).
 > **Berör:** B-033 (ärendet som agentens mandat), B-036 (bara teamets egen agent), B-043
 > (granskning av varje registrering), B-028 (tjänstelagret) och B-062 G9–G12.
@@ -85,3 +86,39 @@ Handläggaragenten får **tre lägen**. Inget av dem kräver att en operation i
   kontext" i intervjun utan att öppna listorna.
 - Att inget i åtkomstregistret ändras gör beslutet lätt att granska. Gränserna ligger kvar i
   tjänstelagret och harness.
+
+## 7. Utkast till beslutsloggen
+
+Förs in först efter Karls uttryckliga OK.
+
+> ### B-063 | 2026-12-08 | Projekt 12 steg 5: handläggaragentens mandat i dialog och sidochatt
+>
+> **Beslut:** Operatören valde förslaget i H1, H3, H6 och H7 i
+> [beslutsförslaget](projekt/12_arbetsytor_och_granssnitt/HANDLAGGARMANDAT_BESLUTSFORSLAG.md) i chatten
+> 2026-12-08 och godkände H2, H4 och H5 och loggningen [datum och ordalydelse när OK finns].
+>
+> 1. **Utan ärende (H1, H2, H5).** Handläggarens startsida är ett samtal med handläggaragenten. Agenten
+>    läser regel- och processdokument, produktparametrar, premieförhandsberäkning och bolagets aggregat
+>    för ärenden, fordringar och pensioner, men inga personuppgifter. Betrodd kod stoppar personnummer i
+>    fritext innan modellen får dem. Listvyerna får sidochatt med aggregaten som kontext, aldrig listornas rader.
+> 2. **Försäkrad (H3).** I en försäkrads vy får agenten läsa den personen utan ärende: ett scope som betrodd
+>    kod bygger ur vyns adress, en person och 24 månader, bara översikt, premiehistorik och löneunderlag,
+>    utan skrivverktyg. Det är den enda utvidgningen av B-033.
+> 3. **Ärende (H4).** Ärendedialogen blir ärendevyns sidochatt med ärendets strukturerade fält som kontext.
+>    B-033 och B-043 gäller oförändrat.
+> 4. **Beslut (H6).** De fyra besluten stannar hos handläggarrollen. Ett väntande förslag i ett ärende
+>    visas som beslutskort som anropar samma operation som godkännandekön. Agenten får inget
+>    godkännandeverktyg.
+> 5. **Lagring (H7).** Samtal utan ärende och försäkradvyns sidochatt sparas i en ny gemensam
+>    samtalsmodell för teamen. Tabellerna skapas i Lakebase först efter backup och operatörens OK.
+>
+> **Motivering:** Se förslagets §6. Inget i åtkomstregistret ändras. Gränserna ligger kvar i
+> tjänstelagret och harness.
+>
+> **Övervägda alternativ:** Ingen startdialog, bred läsning av handläggarens listor, personuppgifter
+> bara genom ärenden, bara länk till kön och inga sparade samtal (förslagets §3).
+>
+> **Konsekvenser:** Ändringarna i förslagets §5 byggs i projekt 12 steg 5. Det som aldrig sker utan
+> människa står i förslagets §4.
+>
+> **Preciserar:** B-033, B-036 och B-062 (G9–G12). **Bygger på** B-028 och B-043.
