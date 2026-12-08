@@ -47,7 +47,7 @@ from web.routes.insured import redirect
 router = APIRouter()
 
 #: Urvalen i listan: adressens värde → list_cases status
-LIST_FILTERS = {"aktiva": "active", "stangda": "closed", "alla": None, "uppfoljning": "active"}
+LIST_FILTERS = {"aktiva": "active", "stangda": "closed", "alla": None, "uppfoljning": "active", "stickprov": None}
 OPEN_STATUSES = ("open", "in_progress", "waiting_approval", "waiting_info")
 
 #: En agentkörning åt gången i processen (lokalt, en handläggare – B-033 val D)
@@ -75,8 +75,18 @@ def case_list(request: Request, status: str = "aktiva"):
         follow_up = console.follow_up() if console is not None else {}
         kept = [c for c in cases.cases if c.case_number in follow_up]
         cases = cases.model_copy(update={"cases": kept, "count": len(kept)})
+    elif key == "stickprov":
+        # Automatiska avslut som valts till efterhandsgranskning (B-063 H9)
+        console = getattr(request.app.state, "case_workspace", None)
+        samples = console.samples() if console is not None else {}
+        kept = [c for c in cases.cases if c.case_number in samples]
+        cases = cases.model_copy(update={"cases": kept, "count": len(kept)})
+    from web import side_chat, view_context
+
+    side = (side_chat.panel(request, view_context.case_list(cases, key, view_context.CASE_LISTS[key][1]),
+                            team="forsakring") if key in view_context.CASE_LISTS else None)
     return render(request, "cases.html", {"cases": cases, "filter": key, "follow_up": follow_up,
-                                          "work_labels": STATUS_LABELS}, push_url=f"/arenden?status={key}")
+                                          "work_labels": STATUS_LABELS, "side": side}, push_url=f"/arenden?status={key}")
 
 
 @router.get("/arenden/ny")

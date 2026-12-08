@@ -124,12 +124,18 @@
     {% if not database_available %}
     <div class="alert alert--error" role="alert">Kan inte läsa från {{ settings.database_label }}. Kontrollera databasanslutningen. Ingen annan databas används automatiskt.</div>
     {% endif %}
+    {# Sidochatten i försäkringsvyerna (B-063 H3); aktuariens sidor har den i actuary_base.html.
+       Vyerna har breda tabeller, så chatten börjar stängd tills handläggaren öppnar den. #}
+    {% if side and not actuary_page %}<div class="actuary-body actuary-body--side is-closed" data-sidechat-host data-sidechat-store="certa-sidochatt-dold-forsakring" data-sidechat-default="closed"><div class="actuary-main">
+    <button type="button" class="sidechat__open" data-sidechat-toggle>{{ side.team.open_label }}</button>{% endif %}
     {% block content %}{% endblock %}
+    {% if side and not actuary_page %}</div>{% include "partials/side_chat.html" %}</div>{% endif %}
   </main>
   <footer class="footer">
     {% if path.startswith("/team/aktuarie") %}Källbundna analyser, versionerade grunder och mänskligt granskade leveranser.
     {% elif path.startswith("/team/kapital") %}Versionssatta källor och mänskligt granskade portföljställningstaganden i Demo.
     {% elif path.startswith("/central/fragor") %}Bolagsfrågor med källbundet underlag och mänskligt granskade leveranser.
+    {% elif path.startswith("/forsakring/samtal") %}Agenten läser det du valt och ändrar bara genom ärenden; registreringar som kräver granskning väntar på ditt beslut.
     {% elif path.startswith("/samtal") %}Svaren bygger på bolagets godkända underlag. Beslut sparas och loggas som på uppdragssidan.
     {% elif path.startswith("/central/utveckling") %}Manuell ändringshantering i lokal demo.
     {% elif operator_page %}Ledningsaggregat via försäkringstjänsten. Agentekonomi från deklarerade loggkällor. Läsbar översikt enligt B-038.

@@ -1,7 +1,10 @@
-<aside class="case-desk__assistant" aria-label="Agentstöd i ärendet">
-<details class="panel" id="agentstod" {% if assistant %}open{% endif %}>
-  <summary><strong>Agentstöd i detta ärende</strong></summary>
-  <p class="small muted">{{ case.case_number }} · Handläggaragenten. Samtalet hör till detta ärende.</p>
+{# Ärendevyns sidochatt med handläggaragenten (B-063 H3–H4). Samtalet sparas i ärendedialogen som tidigare;
+   ärendets uppgifter och ett väntande förslag följer med som etiketter, aldrig anteckningar eller meddelanden. #}
+{% set pending = (approvals.requests | selectattr('status', 'equalto', 'pending') | list) if approvals else [] %}
+<aside class="case-desk__assistant" aria-label="Handläggaragenten i ärendet">
+<details class="panel sidechat-case" id="agentstod" {% if assistant %}open{% endif %}>
+  <summary><span class="msg__mark" aria-hidden="true">{% include "partials/certa_mark.html" %}</span><strong>Handläggaragenten</strong></summary>
+  <p class="small muted">{{ case.case_number }} · Samtalet hör till detta ärende.</p>
   {% if assistant_error %}<p class="alert alert--error">{{ assistant_error }}</p>
   {% elif not assistant_available %}<p>Agentstödet är inte anslutet.</p>
   {% elif not assistant %}<p><a href="/logga-in" hx-boost="false">Logga in</a> för att öppna ärendedialogen och beställa arbete.</p>
@@ -16,12 +19,44 @@
   {% else %}<p class="muted">Inga meddelanden ännu.</p>{% endfor %}
   </div>
   <p><a class="button secondary" href="/arenden/{{ case.case_number }}">Uppdatera arbetsytan</a></p>
+  {% for a in pending %}
+  <section class="decision-card" aria-label="Väntande förslag {{ a.approval_id[:8] }}">
+    <p class="msg__label">Väntar på ditt beslut</p>
+    <p><b>{{ a.operation | label('operation') }}</b> · föreslaget av {{ a.proposed_by }}</p>
+    {% if a.reason %}<p class="small">{{ a.reason }}</p>{% endif %}
+    <dl class="kv kv--compact">{% for key, value in a.input.items() if value is not none and key in ['period_month', 'pensionable_salary_sek', 'kind', 'corrects_version', 'source'] %}<dt>{{ key }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
+    <div class="decide">
+      <form method="post" action="/godkannanden/{{ a.approval_id }}/godkann" class="decide__form" hx-boost="false">
+        <input type="hidden" name="csrf_token" value="{{ operator_csrf if operator_user else csrf_token }}">
+        <label for="card-ok-{{ a.approval_id }}">Kommentar (valfri)</label>
+        <input id="card-ok-{{ a.approval_id }}" name="note" placeholder="T.ex. kontrollerat mot underlaget">
+        <button type="submit" class="ok">Godkänn och utför</button>
+      </form>
+      <form method="post" action="/godkannanden/{{ a.approval_id }}/avsla" class="decide__form" hx-boost="false">
+        <input type="hidden" name="csrf_token" value="{{ operator_csrf if operator_user else csrf_token }}">
+        <label for="card-no-{{ a.approval_id }}">Skäl för avslag</label>
+        <input id="card-no-{{ a.approval_id }}" name="note" required placeholder="Sparas i händelseloggen">
+        <button type="submit" class="danger">Avslå</button>
+      </form>
+    </div>
+    <p class="small muted">Samma beslut som i godkännandekön. Agenten kan inte godkänna själv.</p>
+  </section>
+  {% endfor %}
   {% for w in assistant.works %}
   <section class="case-work">
     <strong>{{ 'Hela ärendet' if w.mode == 'handle' else 'Deluppdrag' }}</strong>
     <p>{{ assistant.status_labels[w.status] }}{% if w.cancel_requested %} · Återtaget{% endif %}</p>
     {% if w.result.get('usage') %}<p class="small">{{ 'Kostnad okänd; reservation' if w.result.get('usage_unknown') else 'Kostnad hittills' }}: {{ '%.4f' | format(w.result.usage.cost_usd) }} USD</p>{% endif %}
-    {% if w.status == 'waiting_approval' %}<p><a href="/godkannanden">Granska åtgärdsförslaget</a>. Ärendet avslutas efter verifierat beslut när hela handläggningen lämnats över.</p>{% endif %}
+    {% if w.status == 'waiting_approval' %}<p>Avgör förslaget ovan eller i <a href="/godkannanden">godkännandekön</a>. Ärendet avslutas efter verifierat beslut när hela handläggningen lämnats över.</p>{% endif %}
+    {% if w.result.get('automatic') %}<p class="small">Avslutat automatiskt enligt ärendepolicyn (B-063).{% if w.result.get('sample_review') %} Valt som stickprov{% if w.result.get('sample_reviewed_by') %}, granskat av {{ w.result.sample_reviewed_by }}{% endif %}.{% endif %}</p>{% endif %}
+    {% if w.result.get('sample_review') and not w.result.get('sample_reviewed_by') %}
+    <form method="post" action="/arenden/{{ case.case_number }}/uppdrag/{{ w.id }}/sample_reviewed" hx-boost="false">
+      <input type="hidden" name="csrf_token" value="{{ web_csrf }}"><input type="hidden" name="revision" value="{{ w.revision }}">
+      <label for="sample-{{ w.id }}">Kommentar till stickprovet (valfri)</label>
+      <input id="sample-{{ w.id }}" name="message" maxlength="1000">
+      <button type="submit" class="secondary">Stickprovet är granskat</button>
+    </form>
+    {% endif %}
     {% if w.status in ['waiting_info', 'needs_human'] and not w.cancel_requested %}
     <form method="post" action="/arenden/{{ case.case_number }}/uppdrag/{{ w.id }}/continue" hx-boost="false">
       <input type="hidden" name="csrf_token" value="{{ web_csrf }}">
@@ -76,6 +111,10 @@
   <form method="post" action="/arenden/{{ case.case_number }}/uppdrag" hx-boost="false">
     <input type="hidden" name="csrf_token" value="{{ web_csrf }}">
     <input type="hidden" name="submission_key" value="{{ submission_key }}">
+    <div class="sidechat__chips" role="group" aria-label="Det som följer med frågan">
+      <label class="chip chip--context" title="Ta bort eller lägg tillbaka: Ärendet"><input type="checkbox" name="ctx-arendet" value="1" checked aria-label="Ta med i frågan: Ärendet {{ case.case_number }}"><span>Ärendet {{ case.case_number }}</span><span class="chip__x" aria-hidden="true">×</span></label>
+      {% if pending %}<label class="chip chip--context" title="Ta bort eller lägg tillbaka: Väntande förslag"><input type="checkbox" name="ctx-forslag" value="1" checked aria-label="Ta med i frågan: Väntande förslag"><span>Väntande förslag</span><span class="chip__x" aria-hidden="true">×</span></label>{% endif %}
+    </div>
     <label for="case-instruction">Vad vill du ha hjälp med?</label>
     <textarea id="case-instruction" name="instruction" rows="4" required maxlength="4000" placeholder="Undersök vad som saknas i underlaget och hur det påverkar handläggningen."></textarea>
     <label><input type="checkbox" name="allow_proposals" value="yes"> Tillåt förslag på registrering av ärendets löneunderlag</label>

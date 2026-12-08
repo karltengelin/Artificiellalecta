@@ -6,10 +6,32 @@ from starlette.concurrency import run_in_threadpool
 
 from agents.errors import HarnessError
 from services.errors import ServiceError
-from web.handler import check_csrf, handler_ctx, settings
+from web.handler import check_csrf, handler_ctx, read, settings
 from web.operator_auth import operator_action
 
 router = APIRouter()
+#: Ärendets fält som följer med som etikett (B-063 H3): strukturerade uppgifter, aldrig fria texter
+CASE_FIELDS = ("period_month", "pensionable_salary_sek", "kind", "corrects_version", "source")
+
+
+def case_context(request, case_number: str, selected: set[str]) -> str:
+    """Vyns etiketter i ärendet, byggda på servern ur samma läsningar som sidan."""
+    lines = []
+    if "arendet" in selected:
+        case = read(request, "get_case", {"case_number": case_number})
+        details = ", ".join(f"{k} {case.details[k]}" for k in CASE_FIELDS if case.details.get(k) is not None)
+        lines.append(f"[Ärendet {case.case_number}] {case.case_type}, status {case.status}"
+                     f"{', månad ' + case.period_month.isoformat()[:7] if case.period_month else ''}, mottaget "
+                     f"{case.received_date.isoformat()}{'. ' + details if details else ''}.")
+    if "forslag" in selected:
+        pending = read(request, "list_approval_requests", {"status": "pending", "case_id": case_number}).requests
+        for item in pending[:3]:
+            fields = ", ".join(f"{k} {item.input[k]}" for k in CASE_FIELDS if item.input.get(k) is not None)
+            lines.append(f"[Väntande förslag] {item.operation}{': ' + fields if fields else ''}.")
+    if not lines:
+        return ""
+    return ("Vyns kontext – det handläggaren ser i ärendevyn. Läs uppgifterna med dina verktyg innan du "
+            "använder dem:\n" + "\n".join(lines))[:1500]
 
 
 def workspace(request):
@@ -47,10 +69,16 @@ async def amend(request: Request, case_number: str):
 
 @router.post("/arenden/{case_number}/uppdrag")
 async def submit(request: Request, case_number: str, background: BackgroundTasks):
-    form, actor = await checked(request, {"instruction", "submission_key", "mode", "allow_proposals"})
+    form, actor = await checked(request, {"instruction", "submission_key", "mode", "allow_proposals",
+                                          "ctx-arendet", "ctx-forslag"})
     console = workspace(request)
+    selected = {name[4:] for name, value in form.items() if name.startswith("ctx-") and value == "1"}
     try:
-        ident = await run_in_threadpool(console.submit, case_number, str(form.get("instruction", "")),
+        instruction = str(form.get("instruction", "")).strip()
+        if selected and instruction:
+            labels = await run_in_threadpool(case_context, request, case_number, selected)
+            instruction = (instruction + "\n\n" + labels)[:4000] if labels else instruction
+        ident = await run_in_threadpool(console.submit, case_number, instruction,
             actor=actor, key=str(form.get("submission_key", "")), mode=str(form.get("mode", "assist")),
             allow_proposals=form.get("allow_proposals") == "yes")
     except (ServiceError, HarnessError, ValueError):

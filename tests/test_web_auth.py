@@ -105,9 +105,11 @@ def test_certa_is_the_logged_out_landing_and_guards_all_workspaces(portal, monke
 
 def test_portal_roles_control_landing_navigation_and_direct_addresses(portal):
     handler = portal.client
-    assert login(handler, username=HANDLER, password=HANDLER_PASSWORD).headers["location"] == "/sok"
+    # Handläggarens startsida är samtalet med handläggaragenten (B-063)
+    assert login(handler, username=HANDLER, password=HANDLER_PASSWORD).headers["location"] == "/forsakring/samtal"
     page = handler.get("/")
-    assert page.url.path == "/sok" and page.context["web_user"] == HANDLER
+    assert page.url.path == "/forsakring/samtal" and page.context["web_user"] == HANDLER
+    assert page.context["menu_dialog"].id == "forsakring_samtal" and handler.get("/sok").status_code == 200
     assert page.headers["cache-control"] == "no-store"
     assert page.context["operator_user"] is None and page.context["csrf_token"] == page.context["web_csrf"]
     assert 'href="/arenden"' in page.text and 'href="/central"' not in page.text

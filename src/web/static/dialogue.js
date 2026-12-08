@@ -1,9 +1,16 @@
 /* Dialogytan (projekt 12 steg 2): förslag fyller rutan, Enter skickar och Skift+Enter ger ny rad.
    Inget skickas av sig självt: ett förslag blir en fråga först när operatören trycker på Skicka.
-   Sidochatten (steg 4) kan döljas och visas igen; valet sparas i webbläsaren. */
+   Sidochatten (steg 4) kan döljas och visas igen; valet sparas i webbläsaren, per team.
+   Handläggarens vyer (steg 5) börjar med chatten stängd tills den öppnas första gången. */
 (() => {
   const CLOSED = "certa-sidochatt-dold";
   const host = () => document.querySelector("[data-sidechat-host].actuary-body--side");
+  const key = element => element?.dataset.sidechatStore || CLOSED;
+  const stored = () => {
+    const element = host();
+    const value = localStorage.getItem(key(element));
+    return value === null ? element?.dataset.sidechatDefault === "closed" : value === "1";
+  };
   const show = closed => {
     const element = host();
     if (!element) return;
@@ -11,16 +18,16 @@
     const open = element.querySelector(".sidechat__open");
     if (open) open.hidden = !closed;
   };
-  try { show(localStorage.getItem(CLOSED) === "1"); } catch { /* utan lagring visas sidochatten */ }
+  try { show(stored()); } catch { /* utan lagring gäller sidans eget utgångsläge */ }
   document.addEventListener("htmx:afterSettle", () => {
-    try { show(localStorage.getItem(CLOSED) === "1"); } catch { /* som ovan */ }
+    try { show(stored()); } catch { /* som ovan */ }
   });
   document.addEventListener("click", event => {
     const toggle = event.target.closest("[data-sidechat-toggle]");
     if (toggle) {
       const closed = !host()?.classList.contains("is-closed");
       show(closed);
-      try { localStorage.setItem(CLOSED, closed ? "1" : "0"); } catch { /* som ovan */ }
+      try { localStorage.setItem(key(host()), closed ? "1" : "0"); } catch { /* som ovan */ }
       if (!closed) document.getElementById("sidechat-message")?.focus();
       return;
     }

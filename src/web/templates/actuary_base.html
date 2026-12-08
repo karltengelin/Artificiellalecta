@@ -3,7 +3,7 @@
    Med vyns kontext (G12) står sidochatten med aktuarien till höger om vyn. #}
 {% block content %}<div class="actuary-body{% if side %} actuary-body--side{% endif %}" data-sidechat-host>
 <div class="actuary-main">
-{% if side %}<button type="button" class="sidechat__open" data-sidechat-toggle hidden>Fråga aktuarien om vyn</button>{% endif %}
+{% if side %}<button type="button" class="sidechat__open" data-sidechat-toggle hidden>{{ side.team.open_label }}</button>{% endif %}
 {% block actuary_content %}{% endblock %}</div>
 {% if side %}{% include "partials/side_chat.html" %}{% endif %}
 </div>{% endblock %}

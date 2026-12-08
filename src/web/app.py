@@ -20,6 +20,7 @@ from starlette.exceptions import HTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from agents.case_workspace import CaseWorkspace
+from agents.handler_dialogue import HandlerDialogue
 from agents.mission_archive import MissionArchive
 from ai import AIClient
 from reporting.premium_deliveries import PremiumDeliveries
@@ -38,6 +39,7 @@ from web.portal import authorize, unavailable
 from web.presenters import ErrorView
 from web.routes import (
     actuarial_dialogue,
+    handler_dialogue,
     actuary,
     actuary_valuations,
     auth,
@@ -68,6 +70,7 @@ def create_app(
     service: ServiceLayer | None = None, settings: WebSettings | None = None, case_agent: CaseAgent | None = None,
     case_workspace_console: CaseWorkspace | None = None,
     actuarial_dialogue_console=None,
+    handler_dialogue_console=None,
     company_ai: AIClient | None = None,
 ) -> FastAPI:
     """case_agent: handläggaragenten för ärenden. Byggs med tjänstelagret om inget anges;
@@ -106,6 +109,12 @@ def create_app(
         CaseWorkspace.build(service, case_agent) if case_agent is not None and service._session_factory else None
     )
     app.state.actuarial_dialogue = actuarial_dialogue_console
+    # Handläggarens samtal (B-063): samma handläggaragent och ärendekö som ärendedialogen
+    app.state.handler_dialogue = handler_dialogue_console or (
+        HandlerDialogue(service, case_agent, app.state.case_workspace, environment_id=settings.database,
+                        dataset_ref=settings.dataset_ref)
+        if case_agent is not None and app.state.case_workspace is not None else None
+    )
     app.state.actuary_submissions = Submissions()
     app.state.mission_archive = MissionArchive(service._session_factory) if service._session_factory else None
     app.state.settings = settings
@@ -147,6 +156,7 @@ def create_app(
     app.include_router(capital_orders.router)
     app.include_router(actuary.router)
     app.include_router(actuarial_dialogue.router)
+    app.include_router(handler_dialogue.router)
     app.include_router(actuary_valuations.router)
 
     @app.get("/_instance")

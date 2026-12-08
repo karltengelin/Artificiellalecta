@@ -15,6 +15,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse, Response
 
 from services import ServiceError
+from web import side_chat, view_context
 from web.handler import read, render, render_error, settings
 from web.presenters import PAYOUT_STATES, POLICY_STATES, ErrorView, clean_month
 from web.routes.auth import entry
@@ -95,6 +96,10 @@ def insured_list(
         "next_url": page_url(result.page + 1) if result.page < result.page_count else None,
         "first_row": (result.page - 1) * result.page_size + 1 if result.total else 0,
         "last_row": min(result.page * result.page_size, result.total),
+        # Sidochatten om beståndet gäller första sidan utan urval, som servern kan bygga om (B-063 H3)
+        "side": side_chat.panel(request, view_context.insured_list(result), team="forsakring")
+        if result.page == 1 and not any(filters[k] for k in ("q", "employer_org_number", "policy_state", "payout_state"))
+        and page_size == 25 else None,
     })
 
 
@@ -104,7 +109,9 @@ def insured_overview(request: Request, pnr: str):
         overview = read(request, "get_insured_overview", {"personal_id_number": pnr})
     except ServiceError as exc:
         return render_error(request, exc, "search.html", {"query": pnr})
-    return render(request, "insured_overview.html", {"o": overview, "tab": "overview"})
+    # Sidochatten läser bara den här personen och har inga skrivverktyg (B-063 H3)
+    side = side_chat.panel(request, view_context.insured(overview), team="forsakring")
+    return render(request, "insured_overview.html", {"o": overview, "tab": "overview", "side": side})
 
 
 @router.get("/forsakringar/{policy_number}")
