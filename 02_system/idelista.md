@@ -94,6 +94,30 @@ behörigheter och beräkningar kräver alltid operatörens beslut.
   [Utvecklingsytans sandlådepolicy](../projekt/11_utveckling_och_andringshantering/U6_SANDLADEPOLICY.md)
   är en möjlig grund.
 
+## Digital tvilling för förändringar och försök
+
+Ge Utveckling & plattform en möjlighet att starta en separat, produktionslik
+förhandsmiljö för ett ändringsärende. Återskapa den ordinarie versionen av de
+arbetsytor, roller, agentflöden och systemdelar som försöket behöver. Där kan
+operatören och berörda team prova en ny modell eller teknik från AR-teamets
+bevakning, en ny modul, ett verktyg för en viss roll eller en ny grafisk profil.
+Det ska gå att använda de vanliga arbetsvägarna och jämföra utfallet före och
+efter ändringen.
+
+Förhandsmiljön får en egen adress, databas och köridentitet. Den använder
+syntetiska, återställbara scenarier och testanslutningar för exempelvis utskick
+och betalningar. Skrivbehörigheter och nycklar gäller bara förhandsmiljön.
+Schemalagda jobb, köer och integrationer använder egna testinstanser.
+Operatören ska tydligt se vilken miljö som används och kunna återställa samma
+utgångsläge för ett nytt prov.
+
+Bygg vidare på [utvecklingsteamets ändringsflöde](../projekt/11_utveckling_och_andringshantering/PROJEKTPLAN.md)
+och [U6:s isolerade sandlådeprov](../projekt/11_utveckling_och_andringshantering/U6_SANDLADEPOLICY.md).
+Spara basversion, kandidatversion, testresultat och vid behov skärmbilder i
+ändringsärendet. Ett godkänt försök ger underlag för ordinarie granskning och
+införandebeslut. Första provet kan vara en ny vy som öppnas som både handläggare
+och operatör mot samma syntetiska ärenden.
+
 ## Separata kodrepon och gemensamma utvecklingsregler
 
 I dag delar produktmotor, tjänstelager, intern webb och UX-material ett Git-repo.
@@ -306,6 +330,110 @@ compliance-agenten båda (B-011), och det är rimligt så länge det inte finns 
 
 B-008 (hellre fler skills än fler agenter) och B-011 (compliance äger regelverkskunskap och
 styrdokumentsstruktur) gäller tills vidare.
+
+## Regelverksuppslag, bevakning och spårbara kontroller
+
+Ge Compliance en arbetsyta där bolaget kan slå upp relevanta lagar,
+föreskrifter, kollektivavtal och andra krav som det har bedömt. Bygg på
+[regelverkskartan](../04_regulatoriskt/regelverkskarta.md) och
+[källregistret](../04_regulatoriskt/kallregister.md). Visa källans version och
+giltighet, varför kravet berör bolaget, granskad tolkning, ansvarig funktion och
+när bedömningen senast kontrollerades. Bevara tidigare versioner så att det går
+att se vad som gällde när ett beslut fattades.
+
+Låt compliance-agenten på schema bevaka ändringar i registrerade källor och
+göra återkommande kontroller av bolagets tillämpning. Jämför godkända krav med
+tillgängliga belägg i till exempel styrdokument, processer, system och tester.
+Redovisa vilka kontroller som kunde göras, var belägg saknas och vilka möjliga
+avvikelser som behöver utredas. En människa fastställer tolkningar och beslutar
+om åtgärder. Låt godkända ändringsbehov bli underlag för
+[regelförändringsflödet](Agentsystem/regelförändringsflöde.md).
+
+Gör sambanden sökbara åt båda håll. Från ett krav ska man kunna hitta vilka
+kontroller, vyer, arbetsmoment och tester som berörs. I
+[AI-tillsynsvyn](#ai-tillsyn-av-agenter-och-agentteam) ska man till exempel
+kunna utgå från en kontroll och se varför den finns, vilken källa och
+bedömning den bygger på och vilket belägg den ger. Använd stabila
+referenser i tjänstelagret eller i versionsstyrd metadata bakom gränssnittet,
+så att behöriga användare kan få fram motiveringen på begäran i Fråga bolaget.
+Ange när en kontroll följer av ett bedömt krav och när den är en intern åtgärd
+som bolaget har valt.
+
+### Compliance i Certa
+
+Föreslagen första uppdelning av Compliance-ytan:
+
+- **Regelverk och styrdokument** för källor, tolkningar, gällande versioner och de interna dokument som omsätter kraven.
+- **Granskning och åtgärder** för nya regeländringar, eskaleringar från team, öppna avvikelser och uppföljning av ansvarig, tidsfrist och belägg.
+- **[AI-tillsyn](#ai-tillsyn-av-agenter-och-agentteam)** för användningsfall, riskbedömningar och teamens kontrollmått.
+- **[Behandlingsregister](#behandlingsregister)** för bolagets behandlingar av personuppgifter.
+
+Använd samma mönster för dialog och vykontext som i
+[projekt 12, B-062 G9 och G12](../projekt/12_arbetsytor_och_granssnitt/DESIGNSTOPP.md#dialogytan).
+Samtalet med compliance-agenten är rollens startsida. I respektive vy ska
+användaren kunna markera exempelvis ett diagram, en tabellrad, ett regelavsnitt
+eller en avvikelse och fråga om det i sidochatten. Visa valen både i vyn och
+som etiketter som kan tas bort före frågan, enligt
+[aktuarievyn i skiss 4](../projekt/12_arbetsytor_och_granssnitt/SKISSER.md#de-fem-skisserna).
+Ett diagram över kompletteringar i löneunderlag och den kontroll som gav
+utslag kan exempelvis markeras tillsammans för frågan ”Vad behöver vi
+undersöka här?”. Servern hämtar period, version, källa och behörigt innehåll
+för de markerade objekten. Markeringen ger agenten underlag att läsa, samtidigt
+som beslut om regler och stängning av avvikelser följer den mänskliga
+godkännandevägen.
+
+### Behandlingsregister
+
+Ge Compliance en gemensam förteckning över behandlingar av personuppgifter
+med utgångspunkt i [GDPR artikel 30](https://www.imy.se/verksamhet/dataskydd/det-har-galler-enligt-gdpr/fora-register-over-behandling)
+och [bolagets befintliga dataskyddsunderlag](../04_regulatoriskt/02_tvärgående/gdpr.md).
+Börja med löneunderlag och premieadministration, pensionsutbetalningar och
+kundärenden. I registret finns namn och kontaktuppgifter för den
+personuppgiftsansvarige och i förekommande fall dataskyddsombudet. Varje post
+beskriver ändamål, kategorier av personer och uppgifter, mottagare, eventuella
+tredjelandsöverföringar och relevanta skyddsåtgärder, samt gallringsfrister
+och en allmän beskrivning av säkerhetsåtgärderna där det går att ange.
+Dokumentera också rättslig grund och ansvarig funktion och länka vid behov
+till biträdesavtal och konsekvensbedömningar. Registret beskriver behandlingarna
+på verksamhetsnivå.
+
+Länka till berörda användningsfall i [AI-tillsyn](#ai-tillsyn-av-agenter-och-agentteam)
+när agenter behandlar personuppgifter. Då kan användaren markera en registerpost
+i sidochatten och fråga vilka agenter och externa leverantörer som kan få del av
+uppgifterna för just det ändamålet. Compliance förvaltar förteckningen och kan
+ta fram den vid en granskning. Berörda team lämnar underlag när exempelvis
+ändamål, uppgifter, system eller mottagare ändras.
+
+## AI-tillsyn av agenter och agentteam
+
+Ge Compliance en gemensam arbetsyta där en behörig människa vid behov kan
+visa vilka AI-system bolaget använder, vad agenterna gör och hur användningen
+följs upp. Utgå från [agentkartan](agentkarta.md) och registrera avsett ändamål,
+ansvarig, modellversion, dokumenterad riskbedömning och tillämpliga krav per
+användningsfall. Knyt bedömningen till
+[regelverksuppslaget](#regelverksuppslag-bevakning-och-spårbara-kontroller)
+och ange vilka kontroller bolaget valt utifrån
+[AI-förordningen](../04_regulatoriskt/02_tvärgående/ai_forordningen.md).
+
+Ge varje team kontroller för sina uppgifter. Försäkring & kund kan följa
+missade fel och onödiga kompletteringar i löneunderlag. Aktuarie & analys kan
+följa avvikelser mot fastställda beräkningar. Vid individpåverkan ska det gå
+att följa modellens förslag, handläggarens beslut och det faktiska utfallet.
+Visa vid behov gruppjämförelser efter exempelvis kön och ålder för jämförbara
+ärenden. Redovisa antal och osäkerhet så att skillnader kan utredas.
+
+Hämta belägg från körjournalen och tjänstelagrets händelser. Ge
+granskningsjournalen ett eget skrivskydd mot alla agenter. Kontrollregler,
+riskklassningar och avslut av avvikelser kräver en verifierad mänsklig
+behörighet. Från en avvikelse ska granskaren kunna följa underlaget, se vem
+som beslutade vad och vid behov pausa AI-stödet för just den uppgiften.
+Vid granskning ska Compliance kunna ta fram versionsbundet underlag över
+bedömningar, kontroller och åtgärder.
+
+Börja gärna med löneunderlag som ett befintligt fall av möjlig individpåverkan.
+En separat, syntetisk högriskanvändning i
+[den digitala tvillingen](#digital-tvilling-för-förändringar-och-försök)
+kan visa hur samma tillsyn skulle fungera när högriskkraven är tillämpliga.
 
 ## Dataklasser som får lämna bolaget
 
