@@ -366,6 +366,7 @@ Föreslagen första uppdelning av Compliance-ytan:
 - **Regelverk och styrdokument** för källor, tolkningar, gällande versioner och de interna dokument som omsätter kraven.
 - **Granskning och åtgärder** för nya regeländringar, eskaleringar från team, öppna avvikelser och uppföljning av ansvarig, tidsfrist och belägg.
 - **[AI-tillsyn](#ai-tillsyn-av-agenter-och-agentteam)** för användningsfall, riskbedömningar och teamens kontrollmått.
+- **[Behandlingsregister](#behandlingsregister)** för bolagets behandlingar av personuppgifter.
 
 Använd samma mönster för dialog och vykontext som i
 [projekt 12, B-062 G9 och G12](../projekt/12_arbetsytor_och_granssnitt/DESIGNSTOPP.md#dialogytan).
@@ -380,6 +381,28 @@ undersöka här?”. Servern hämtar period, version, källa och behörigt inneh
 för de markerade objekten. Markeringen ger agenten underlag att läsa, samtidigt
 som beslut om regler och stängning av avvikelser följer den mänskliga
 godkännandevägen.
+
+### Behandlingsregister
+
+Ge Compliance en gemensam förteckning över behandlingar av personuppgifter
+med utgångspunkt i [GDPR artikel 30](https://www.imy.se/verksamhet/dataskydd/det-har-galler-enligt-gdpr/fora-register-over-behandling)
+och [bolagets befintliga dataskyddsunderlag](../04_regulatoriskt/02_tvärgående/gdpr.md).
+Börja med löneunderlag och premieadministration, pensionsutbetalningar och
+kundärenden. I registret finns namn och kontaktuppgifter för den
+personuppgiftsansvarige och i förekommande fall dataskyddsombudet. Varje post
+beskriver ändamål, kategorier av personer och uppgifter, mottagare, eventuella
+tredjelandsöverföringar och relevanta skyddsåtgärder, samt gallringsfrister
+och en allmän beskrivning av säkerhetsåtgärderna där det går att ange.
+Dokumentera också rättslig grund och ansvarig funktion och länka vid behov
+till biträdesavtal och konsekvensbedömningar. Registret beskriver behandlingarna
+på verksamhetsnivå.
+
+Länka till berörda användningsfall i [AI-tillsyn](#ai-tillsyn-av-agenter-och-agentteam)
+när agenter behandlar personuppgifter. Då kan användaren markera en registerpost
+i sidochatten och fråga vilka agenter och externa leverantörer som kan få del av
+uppgifterna för just det ändamålet. Compliance förvaltar förteckningen och kan
+ta fram den vid en granskning. Berörda team lämnar underlag när exempelvis
+ändamål, uppgifter, system eller mottagare ändras.
 
 ## AI-tillsyn av agenter och agentteam
 
