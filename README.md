@@ -105,4 +105,4 @@ vad som är tillgängligt i den valda miljön, bland annat
 
 [Projekt 12](projekt/12_arbetsytor_och_granssnitt/PROJEKTPLAN.md), planerat 2026-12-06,
 ser över alla arbetsytor: rollmodell och navigering, en dialogyta som operatörens startsida
-och utformningen av teamens ytor. Projektet inrättades genom B-061 och designstoppet godkändes som B-062. Steg 1, roller och skal med en sidomeny per roll, är mergat 2026-12-07. Steg 2, operatörens dialogyta på `/samtal`, är mergat 2026-12-07. Steg 3, förmågorna bakom dialogen, är mergat 2026-12-07. Steg 4, aktuariens yta med samtalet som startsida och en sidochatt i vyerna, är mergat 2026-12-07.
+och utformningen av teamens ytor. Projektet inrättades genom B-061 och designstoppet godkändes som B-062. Steg 1, roller och skal med en sidomeny per roll, är mergat 2026-12-07. Steg 2, operatörens dialogyta på `/samtal`, är mergat 2026-12-07. Steg 3, förmågorna bakom dialogen, är mergat 2026-12-07. Steg 4, aktuariens yta med samtalet som startsida och en sidochatt i vyerna, är mergat 2026-12-07. Steg 5, handläggarens yta med samtalet som startsida, sidochattar och avslut utan godkännande enligt B-063, är mergat 2026-12-09.
