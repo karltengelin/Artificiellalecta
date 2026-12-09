@@ -211,7 +211,7 @@ Regelspecifika operationer (uttag, paus, återupptagande, garanti, pensionsbelop
 | Operation | Typ | Produktregler | PII | Register |
 |-----------|-----|---------------|-----|----------|
 | `get_insured_overview` | `read` | – | Ja | `AGENT` |
-| `list_insured_persons` | `read` | – | Ja | `HUMAN_ONLY` |
+| `list_insured_persons` | `read` | – | Ja | `AGENT` (B-063 H5: bara handläggarens arbetslistmandat) |
 | `get_premium_history` | `read` | – | Ja | `AGENT` |
 | `get_salary_reports` | `read` | – | Ja | `AGENT` |
 | `calculate_premium_preview` | `compute` | PR-ITP1-001 | Nej | `AGENT` |
@@ -316,7 +316,7 @@ Beslutat av operatören 2026-10-24 (**B-033**, underlag i `projekt/01_ärendehan
 |---|---|---|---|---|
 | `create_case` | `write` | Ja | `HUMAN_ONLY` | Registrerar ett ärende med nästa `CASE-NNNNNN` och status `open` |
 | `get_case` | `read` | Ja | `AGENT` | Ärendet med försäkrad, arbetsgivare, månad, mottagning, status och inrapporterade uppgifter |
-| `list_cases` | `read` | Ja | `HUMAN_ONLY` | Handläggarens lista: aktiva (standard), en status, stängda eller alla; urval på typ, handläggare och försäkrad |
+| `list_cases` | `read` | Ja | `AGENT` (B-063 H5) | Handläggarens lista: aktiva (standard), en status, stängda eller alla; urval på typ, handläggare och försäkrad |
 | `update_case_status` | `write` | Nej | `HUMAN_ONLY` | Byter status bland de öppna och vid behov handläggare och senaste agentkörning |
 | `close_case` | `write` | Nej | `HUMAN_ONLY` | Stänger med utfall och anteckning |
 
@@ -612,7 +612,7 @@ Beslutat i **B-046** och [P1-PREMIE-001](../projekt/01_ärendehantering/PREMIEFL
 |---|---|---|---|---|
 | `create_invoice` | `write` | Nej | `HUMAN_ONLY` | Fakturerar arbetsgivarens öppna premieunderlag för en premieperiod: debetfaktura och vid behov kreditfakturor. Premieraderna får status `invoiced` |
 | `get_invoice` | `read` | Nej | `HUMAN_ONLY` | Fakturan med rader per förmån, OCR, förfallodag, kreditering och öppet belopp |
-| `list_invoices` | `read` | Nej | `HUMAN_ONLY` | Fakturor per arbetsgivare och period; `open_only` visar debetfakturor med öppet belopp |
+| `list_invoices` | `read` | Nej | `AGENT` (B-063 H5) | Fakturor per arbetsgivare och period; `open_only` visar debetfakturor med öppet belopp |
 | `check_overdue_invoices` | `write` | Nej | `HUMAN_ONLY` | Daglig bevakning: ärende `payment_overdue` dagen efter förfallodagen, eskalerat till operatören efter 30 dagar |
 
 **Premiekedjan:** den ordinarie premieraden och dess länkade rättelser faktureras efter sitt läge:
@@ -637,7 +637,7 @@ Beslutat i **B-046** och [P1-PREMIE-001](../projekt/01_ärendehantering/PREMIEFL
 |---|---|---|---|---|
 | `import_bank_file` | `write` | Nej | `HUMAN_ONLY` | Läser en bankfil och matchar varje ny inbetalning på OCR och betalare i samma transaktion. Rest och omatchat går till avstämningskontot med ett ärende |
 | `allocate_unmatched_payment` | `write` | Nej | `HUMAN_ONLY` | Fördelar en oallokerad post till en debetfaktura när betalaren är verifierad. Idempotent per `request_key` |
-| `get_receivables` | `read` | Nej | `HUMAN_ONLY` | Öppna fordringar per faktura och avstämningen mellan inbetalningar, fördelat och avstämningskonto |
+| `get_receivables` | `read` | Nej | `AGENT` (B-063 H5) | Öppna fordringar per faktura och avstämningen mellan inbetalningar, fördelat och avstämningskonto |
 | `list_bank_events` | `read` | Nej | `HUMAN_ONLY` | Inbetalningar med matchning, fördelat och saldo på avstämningskontot; `unallocated_only` visar avstämningskontots poster (steg 7). Saknade tabeller ger `missing_tables` som `list_salary_files` |
 
 **Bankfilen:** källsystem, filreferens, kontrollsumma (`bank_file_checksum`) och händelser med bankens händelse-ID, mottagningsdag, belopp, betalarens organisationsnummer och angiven referens. Varje händelse sparas en gång per källsystem och händelse-ID. Samma händelse i en ny fil ger samma kvitto (fall 15). Samma ID med ändrat innehåll stoppar hela filen.
@@ -1006,7 +1006,7 @@ Beslutat i [P1-PENSION-001](../projekt/01_ärendehantering/PENSIONSAVRAKNING_DES
 
 ### 9.22 Bolagets läge som aggregat för bolagsorkestratorn (projekt 12 steg 3, B-062 G13b)
 
-Designstoppet för [projekt 12](../projekt/12_arbetsytor_och_granssnitt/DESIGNSTOPP.md) G13b ger orkestratorn läsverktyg för aggregat utan personuppgifter. PB12 i B-047 låter agenter läsa aggregat. Handläggarnas läsningar `list_cases`, `get_receivables` och `get_pension_status` är oförändrat `HUMAN_ONLY`.
+Designstoppet för [projekt 12](../projekt/12_arbetsytor_och_granssnitt/DESIGNSTOPP.md) G13b ger orkestratorn läsverktyg för aggregat utan personuppgifter. PB12 i B-047 låter agenter läsa aggregat. Handläggarnas läsning `get_pension_status` är oförändrat `HUMAN_ONLY`. `list_cases`, `list_insured_persons`, `list_invoices` och `get_receivables` är sedan B-063 H5 `AGENT`, men monteras bara för försäkringsteamet i podden `arbetslistor` och kräver handläggarens arbetslistmandat ([harness.md](harness.md)).
 - **Kod:** `src/services/operations/company_overview.py`. Operationerna bygger på samma underlag som handläggarnas läsningar men visar bara totaler och antal.
 - **Småcellsskydd:** antal 1–9 döljs, och en kompletterande cell döljs när de dolda annars går att räkna fram ur totalen (`analytics.portfolio_snapshot.suppress_counts`).
 - **Montering:** podden `bolagslage` ägs av centralen och kan bara monteras av `operator_central`.

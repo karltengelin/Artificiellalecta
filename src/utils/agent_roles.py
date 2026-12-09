@@ -66,10 +66,13 @@ class RoleGrants:
 FORSAKRING = RoleGrants(
     role="agent_forsakring",
     select=(
+        "bank_events",  # handläggarens fordringslista (B-063 H5); kräver migrate_premium_flow.py först
         "base_amounts",
         "cases",  # ärenden (B-033); kundscope verkställs i harness, inte i databasen
         "employers",
+        "invoices",  # fakturalistan och fordringarna (B-063 H5); kräver migrate_premium_flow.py först
         "insured_persons",
+        "payment_allocations",  # fordringarnas avstämning (B-063 H5); kräver migrate_premium_flow.py först
         # Uttagsdelarnas pensionsförlopp (paket B steg 1, B-048); kräver migrate_payout_parts.py först
         "payout_part_states",
         "payout_parts",

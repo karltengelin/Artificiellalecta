@@ -40,6 +40,8 @@ STATUS_LABELS = {
 #: Uppdrag som operatören följer upp dagligen (B-043): senaste uppdraget i ett öppet ärende
 FOLLOW_UP = ("waiting_approval", "needs_human", "reconciliation_required")
 DAILY_PREFIX = "system:daily_worker:"
+#: Avsändare för automatiska avslut (B-063 H9); stickproven har en egen avsändare
+AUTOMATION, SAMPLE = "case_automation", "case_automation:stickprov"
 log = logging.getLogger(__name__)
 
 
@@ -229,6 +231,8 @@ class CaseWorkspace:
             return False
         try:
             self.check_running(work_id)
+            if self._close_duplicate(work):
+                return True
             case, scope = case_and_scope(self.trusted, work["case_number"], assigned_by=work["submitted_by"])
             eco = Ecosystem.load()
             skills = SkillRegistry.build(eco, default_registry)
@@ -364,9 +368,64 @@ class CaseWorkspace:
             self._set_human(work_id, "Förslaget avslogs. Handläggaren behöver avgöra fortsatt arbete.")
             return
         try:
-            self.trusted.finish_case_work(work_id, policy_path=self.policy_path)
+            finished = self.trusted.finish_case_work(work_id, policy_path=self.policy_path)
         except ApprovalError:
             self._set_human(work_id, "Avslutet behöver kontrolleras: underlag eller policy har ändrats.")
+            return
+        automatic = finished and all(p.decided_by == AUTOMATION for p in outcomes)
+        if automatic:
+            self._mark_automatic(work_id, "Registrerat och avslutat automatiskt enligt ärendepolicyns gränser (B-063).")
+
+    @staticmethod
+    def _automation(work) -> dict | None:
+        """Policyns gränser om uppdraget får avslutas utan granskning, annars None (B-063 H9)."""
+        policy = work["policy"]
+        if work["mode"] != "handle" or policy.get("review_required", True):
+            return None
+        return policy.get("automation") or {}
+
+    def _close_duplicate(self, work) -> bool:
+        """En dubblett med samma lön som redan registrerad stängs utan åtgärd av betrodd kod (B-063 H9a)."""
+        from services.case_review import exact_duplicate
+
+        automation = self._automation(work)
+        if automation is None or not automation.get("close_duplicates"):
+            return False
+        with self.session_factory() as session:
+            case = session.scalar(select(Case).where(Case.case_number == work["case_number"]))
+            if case is None or not exact_duplicate(session, case):
+                return False
+        self.trusted.execute("close_case", OperationContext(
+            actor=Actor.system("case_worker"), case_id=work["case_number"], run_id=work["run_id"],
+            reason=f"Dubblett enligt ärendepolicyn {work['policy']['policy_id']}@{work['policy']['sha256']}"),
+            {"case_number": work["case_number"], "outcome": "no_action",
+             "closing_note": "Dubblett: samma lön är redan registrerad för månaden. Ingen åtgärd."})
+        with self.session_factory() as session:
+            row = session.get(CaseWork, work["id"])
+            row.status = "completed"
+            row.revision += 1
+        self._mark_automatic(work["id"], "Avslutat automatiskt utan åtgärd: samma lön är redan registrerad för "
+                                         "månaden (dubblett, B-063).")
+        return True
+
+    def _mark_automatic(self, work_id, text):
+        """Märker ett automatiskt avslut och väljer stickprov: det första och därefter vart n:te (B-063 H9)."""
+        with self.session_factory() as session:
+            row = session.scalar(select(CaseWork).where(CaseWork.id == work_id).with_for_update())
+            every = (row.policy.get("automation") or {}).get("sample_every", 10)
+            done = session.scalar(select(func.count()).select_from(CaseMessage).where(
+                CaseMessage.author.in_((AUTOMATION, SAMPLE))))
+            sampled = done % every == 0
+            row.result = {**row.result, "automatic": True, "sample_review": sampled}
+            _message(session, row, "system", SAMPLE if sampled else AUTOMATION,
+                     text + (" Stickprov: granska avslutet i efterhand." if sampled else ""))
+
+    def samples(self) -> dict[str, str]:
+        """Automatiska avslut som valts till stickprov och inte granskats: ärendenummer → uppdrag."""
+        with self.session_factory() as session:
+            rows = session.scalars(select(CaseWork).where(CaseWork.id.in_(
+                select(CaseMessage.work_id).where(CaseMessage.author == SAMPLE)))).all()
+            return {w.case_number: w.id for w in rows if not w.result.get("sample_reviewed_by")}
 
     def _digest(self, work_id):
         with self.session_factory() as session:
@@ -418,6 +477,12 @@ class CaseWorkspace:
                 row.status = "queued"
                 row.run_id = f"run-{_id()[:12]}"
                 _message(session, row, "human", actor.id, message.strip())
+            elif action == "sample_reviewed":
+                if not row.result.get("sample_review") or row.result.get("sample_reviewed_by"):
+                    raise ConflictError("Uppdraget har inget ogranskat stickprov")
+                row.result = {**row.result, "sample_reviewed_by": actor.id}
+                _message(session, row, "human", actor.id, "Stickprovet är granskat." + (
+                    " " + message.strip() if message.strip() else ""))
             elif action == "reconcile":
                 if row.status != "reconciliation_required" or not message.strip():
                     raise ConflictError("Avstämning kräver ett avbrutet uppdrag och motivering")

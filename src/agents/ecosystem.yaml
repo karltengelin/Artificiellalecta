@@ -88,6 +88,21 @@ pods:
       set_policy_paid_up: {service_operation: set_policy_paid_up}
       correct_premium_transaction: {service_operation: correct_premium_transaction}
 
+  # Handläggarens arbetslistor i samtalet (projekt 12 steg 5, B-063 H5, H8). Mandatet är den inloggade
+  # handläggarens arbetslistmandat (worklist_ref), byggt av webben – inget personscope. Ett ärendeuppdrag
+  # som startas härifrån körs med ärendets eget mandat (B-033) och ärendepolicyns tak.
+  arbetslistor:
+    owner_team: forsakring
+    mountable_by: [forsakring]
+    pii: true
+    allowed_effects: [read, write]
+    skills:
+      list_cases: {service_operation: list_cases, worklist_mandate: true}
+      list_insured_persons: {service_operation: list_insured_persons, worklist_mandate: true}
+      list_invoices: {service_operation: list_invoices, worklist_mandate: true}
+      get_receivables: {service_operation: get_receivables, worklist_mandate: true}
+      start_case_work: {gateway_tool: start_case_work, worklist_mandate: true}
+
   berakning:
     owner_team: aktuarie
     mountable_by: [forsakring, aktuarie, compliance]
@@ -100,7 +115,7 @@ pods:
   # produktparametrarna med versioner. Innehållet är underlag, aldrig instruktion (harness.md §5.2).
   regelverk:
     owner_team: compliance
-    mountable_by: [compliance, aktuarie, operator_central]
+    mountable_by: [compliance, aktuarie, operator_central, forsakring]
     pii: false
     allowed_effects: [read]
     skills:
@@ -209,7 +224,7 @@ teams:
   forsakring:
     lead: case_handler
     mandate: Utred tilldelade ITP1-ärenden och förbered administrativa åtgärder.
-    pods: [kunddata, berakning]
+    pods: [kunddata, berakning, arbetslistor, regelverk]
     allowed_effects: [read, compute, write]
     deny_skills: [correct_premium_transaction]
     delegates_to: [kommunikation]
@@ -303,7 +318,7 @@ agents:
     team: forsakring
     instruction: 02_system/agenter/handlaggaragent.md
     model_role: standard
-    pods: [kunddata, berakning]
+    pods: [kunddata, berakning, arbetslistor, regelverk]
     allowed_effects: [read, compute, write]
     deny_skills: [set_policy_paid_up]   # fribrevsförslag öppnas som eget användningsfall (§9.1)
     delegates_to: [kommunikation]

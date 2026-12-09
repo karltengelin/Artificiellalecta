@@ -69,6 +69,7 @@ class SkillDecision:
     reasons: tuple[str, ...]  # varför dold (tomt när öppen)
     source: str = "service"  # service = tjänstelagret, gateway = gatewayverktyg (3c-T), harness = delegering (3c-1)
     parameter_mandate: bool = False  # anropet prövas mot uppdragets godkända parameterförslag
+    worklist_mandate: bool = False  # handläggarens arbetslista (B-063 H5): kräver uppdragets arbetslistmandat
 
     @property
     def visible(self) -> bool:
@@ -100,6 +101,7 @@ class EffectiveProfile:
     execution_scope_ref: str | None  # uppdragets resursmandat – dispatchern kräver samma scope
     snapshot: VersionSnapshot
     parameter_change_ref: str | None  # uppdragets godkända parameterförslag – dispatchern kräver samma
+    worklist_ref: str | None  # uppdragets arbetslistmandat (B-063 H5) – dispatchern kräver samma
     _skills: SkillRegistry
     delegation_targets: tuple[str, ...] = ()  # team som körningen får delegera till (3c-1) – tomt = inga
     specialist_target: str | None = None
@@ -220,6 +222,7 @@ def compile_profile(
     targets = tuple(t for t in (request.delegation_targets if request else ()) if t in ecosystem.teams)
     has_scope = request is not None and request.execution_scope_ref is not None
     has_parameter_change = request is not None and request.parameter_change_ref is not None
+    has_worklist = request is not None and request.worklist_ref is not None
     decisions = []
     for skill in skills:
         pod = ecosystem.pods[skill.pod]
@@ -255,7 +258,9 @@ def compile_profile(
                 reasons.append(f"sidoeffekten {skill.kind.value} är inte tillåten {where}")
 
         if skill.pii or pod.pii:
-            if ecosystem.defaults.require_execution_scope_for_pii and not has_scope:
+            # En arbetslista har handläggarens arbetslistmandat i stället för ett personscope (B-063 H5)
+            if (ecosystem.defaults.require_execution_scope_for_pii and not has_scope
+                    and not (entry.worklist_mandate and has_worklist)):
                 reasons.append("personuppgifter kräver execution_scope i uppdraget")
             team_role = AGENT_ROLES.get(agent.team, (None, None))[0]
             if team_role is None or service.agent_role != team_role:
@@ -264,6 +269,8 @@ def compile_profile(
                     "(harness.md §5.1)"
                 )
 
+        if entry.worklist_mandate and not has_worklist:
+            reasons.append("kräver handläggarens arbetslistmandat i uppdraget (worklist_ref)")
         if entry.parameter_mandate and not has_parameter_change:
             reasons.append("kräver ett godkänt parameterförslag i uppdraget (parameter_change_ref)")
 
@@ -302,6 +309,7 @@ def compile_profile(
                 reasons=tuple(reasons),
                 source=skill.source,
                 parameter_mandate=entry.parameter_mandate,
+                worklist_mandate=entry.worklist_mandate,
             )
         )
 
@@ -330,6 +338,7 @@ def compile_profile(
         snapshot=_snapshot(ecosystem, agent.instruction, service),
         execution_scope_ref=request.execution_scope_ref if request is not None else None,
         parameter_change_ref=request.parameter_change_ref if request is not None else None,
+        worklist_ref=request.worklist_ref if request is not None else None,
         _skills=skills,
         delegation_targets=targets,
         specialist_target=specialist_target,

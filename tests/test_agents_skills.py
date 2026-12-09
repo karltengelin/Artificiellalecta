@@ -363,8 +363,11 @@ class TestRepoPolicyn:
 
     @pytest.mark.parametrize("day", [date(2026, 10, 31), date(2026, 11, 1)])
     def test_bara_premieforhandsberakningen_ar_oppen(self, day):
+        # Utan personscope och arbetslistmandat: beräkningen och regel- och processdokumenten (B-063 H1)
         profile = self.profile(day)
-        assert [d.skill for d in profile.visible()] == ["calculate_premium_preview"]
+        assert sorted(d.skill for d in profile.visible()) == ["calculate_premium_preview", "get_product_parameters", "list_regulatory_documents", "read_regulatory_document"]
+        for listing in ("list_cases", "list_insured_persons", "list_invoices", "get_receivables", "start_case_work"):
+            assert "kräver handläggarens arbetslistmandat i uppdraget (worklist_ref)" in profile.decision(listing).reasons
         reasons = profile.decision("correct_premium_transaction").reasons
         assert "nekad för teamet 'forsakring'" in reasons
         assert "nekad för agenten" in profile.decision("set_policy_paid_up").reasons

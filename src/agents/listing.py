@@ -70,6 +70,8 @@ def render_skill_table(ecosystem: Ecosystem, registry: OperationRegistry, regist
             level = registered.value if registered else "saknas (HUMAN_ONLY)"
         if entry.parameter_mandate:
             level += ", kräver godkänt parameterförslag"
+        if entry.worklist_mandate:
+            level += ", kräver handläggarens arbetslistmandat (B-063)"
         agents = ", ".join(
             f"{a} ({ecosystem.agents[a].name})" for a in authorized_agents(ecosystem, skill)
         ) or "–"

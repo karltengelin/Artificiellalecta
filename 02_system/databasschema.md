@@ -790,7 +790,7 @@ Tabellen är **append-only**: en rättelse är en ny version som pekar på den d
 - Unik `allocation_key` – ingen dubbel allokering
 - Index på händelse, faktura, rad och mottagningsdag
 
-**Skrivs av** `import_bank_file` och `allocate_unmatched_payment`; **läses av** `get_receivables`, `get_invoice` och `check_overdue_invoices` (alla `HUMAN_ONLY`, `02_system/tjänstelager.md` §9.12). Agentrollerna får inga rättigheter på tabellerna i första versionen.
+**Skrivs av** `import_bank_file` och `allocate_unmatched_payment`; **läses av** `get_receivables` (`AGENT` sedan B-063 H5, handläggarens arbetslista), `get_invoice` och `check_overdue_invoices` (`HUMAN_ONLY`, `02_system/tjänstelager.md` §9.12). Agentrollerna fick inga rättigheter på tabellerna i första versionen; `agent_forsakring` får SELECT på `bank_events` och `payment_allocations` efter merge och operatörens OK (B-063, §9o).
 
 ---
 
@@ -839,7 +839,7 @@ Tabellen är **append-only**: en rättelse är en ny version som pekar på den d
 
 **Koppling till premieraderna:** fakturaraden pekar på premieraden. Designstoppet §5 föreslog dessutom nullbara kolumner i `premium_transactions` för löneunderlag och fakturarad. De läggs inte till nu. Koden på `main` läser premierader i Lakebase, och en ny kolumn i modellen skulle göra varje läsning ogiltig före migrationen. En premierad kan också ha flera fakturarader (debet, kredit, ny debet). Löneunderlagets id och version står i `calculation_basis` (`salary_report`). Steg 8 inför inga kolumner i `premium_transactions`; Karl godkände 2026-11-08 att kolumnerna utgår. En kolumn för löneunderlaget kan läggas till senare om en läsare behöver den (§12, paket A steg 8).
 
-**Skrivs av** `create_invoice`; **läses av** `get_invoice`, `list_invoices` och `check_overdue_invoices` (alla `HUMAN_ONLY`, `02_system/tjänstelager.md` §9.11). Agentrollerna får inga rättigheter på tabellerna i första versionen.
+**Skrivs av** `create_invoice`; **läses av** `get_invoice` och `check_overdue_invoices` (`HUMAN_ONLY`) och `list_invoices` (`AGENT` sedan B-063 H5, handläggarens arbetslista; `02_system/tjänstelager.md` §9.11). Agentrollerna fick inga rättigheter på tabellerna i första versionen; `agent_forsakring` får SELECT på `invoices` efter merge och operatörens OK (B-063, §9o).
 
 ---
 
@@ -1158,7 +1158,7 @@ Raden har ärendets **aktuella** status och utfall. Historiken – vem som skapa
 - CHECK: `period_month` är första dagen i månaden (Postgres- och SQLite-variant, §12)
 - Index på `status`, `case_type` och `insured_person_id`
 
-**Skrivs av** tjänstelagrets ärendeoperationer (F5-2): `create_case`, `update_case_status` och `close_case` (`HUMAN_ONLY`; harness skriver status efter en körning som systemaktör). Filintagets ärenden skapas av betrodd kod i `approve_salary_file` och `reject_salary_file`, i samma transaktion, med `created_by = salary_file_intake`, bevakningens ärenden i `check_overdue_invoices` med `created_by = invoice_monitor` och matchningens ärenden i `import_bank_file` med `created_by = payment_matching` (P1-PREMIE-001 §6). **Läses av** `list_cases` (`HUMAN_ONLY`) och `get_case` (`AGENT`, bara körningens ärende). Agenten kan inte skapa, ändra eller stänga ärenden.
+**Skrivs av** tjänstelagrets ärendeoperationer (F5-2): `create_case`, `update_case_status` och `close_case` (`HUMAN_ONLY`; harness skriver status efter en körning som systemaktör). Filintagets ärenden skapas av betrodd kod i `approve_salary_file` och `reject_salary_file`, i samma transaktion, med `created_by = salary_file_intake`, bevakningens ärenden i `check_overdue_invoices` med `created_by = invoice_monitor` och matchningens ärenden i `import_bank_file` med `created_by = payment_matching` (P1-PREMIE-001 §6). **Läses av** `list_cases` (`AGENT` sedan B-063 H5, bara med handläggarens arbetslistmandat) och `get_case` (`AGENT`, bara körningens ärende). Agenten kan inte skapa, ändra eller stänga ärenden.
 
 **Personuppgifter:** `details` kan innehålla lön och fri text (B-006). Gallring följer PR-ITP1-031 och beslutas i tjänstelagerprojektets lagringspolicy.
 
@@ -1439,6 +1439,25 @@ Avkastningschocken på C är märkt *ej beräknad* tills tillgångssidan finns (
 grind G2 efter att basen låsts med `lock_valuation`; underlaget räknas om och måste ge samma kontrollsumma).
 **Läses av** `get_valuation_close` (`AGENT`, podden `aktuariell` och arbetsbänken). `agent_aktuarie` får
 `SELECT` på tabellen efter migrationen (`utils/agent_roles.py`).
+
+## 9o. Tabeller: `team_conversations` och `team_turns` – Teamens samtal (projekt 12 steg 5, B-063 H7)
+
+Modeller: `src/models/team_conversation.py`. Den gemensamma samtalsmodellen för teamens dialogytor; först
+handläggarens samtal och sidochattar ([handlaggare_dialog.md](handlaggare_dialog.md)). Aktuariens samtal
+ligger kvar i §9l och ärendets sidochatt i ärendedialogens tabeller.
+
+| Tabell | Nyckel och innehåll | Kontroller |
+|---|---|---|
+| `team_conversations` | Samtals-id, team, titel, handläggare och datum | Index på team och skapare; åtkomst binds till verifierad människa och team |
+| `team_turns` | Tur-id, samtals-FK, beställningsnyckel, meddelande, status, beställare, körnings-id (unikt), resultat och revision | Unik beställning per samtal (`uq_team_turn_submission`), högst en köad eller pågående tur per samtal (`uq_team_turn_active`), kontrollerade statusvärden (`ck_team_turn_status`) |
+
+Tabellerna skrivs av webbens betrodda kod; agentrollerna får inga rättigheter. Resultatet bär vald person
+(`subject`), vyns kontext och startade ärendeuppdrag (`case_works`). Migration:
+`scripts/migrations/migrate_team_conversations.py`, torrkörning som standard och `--apply --backup` vid
+skarp körning. **Inte införd i Lakebase:** först efter merge, backup och operatörens OK. Samtidigt får
+`agent_forsakring` SELECT på `invoices`, `bank_events` och `payment_allocations` för arbetslistorna
+(B-063 H5, `grant_agent_role.py --team forsakring`). Demo- och testdatabaser får tabellerna genom
+`create_all`.
 
 ## 10. Datakvalitet och valideringar
 

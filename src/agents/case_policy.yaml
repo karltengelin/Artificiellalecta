@@ -1,8 +1,15 @@
 schema_version: 1
-policy_id: case-work-v2
+policy_id: case-work-v3
 case_types:
   salary_report:
     review_required: true
+    # B-063 H9: gränserna för avslut utan granskning. Gäller först när review_required sätts till false,
+    # vilket görs som eget steg efter merge när inga ärendeuppdrag är aktiva i måldatabasen.
+    automation:
+      new_max_change: 0.20
+      correction_max_increase: 0.10
+      sample_every: 10
+      close_duplicates: true
     auto_close: true
     max_jobs_per_day: 20
     max_daily_cost_usd: 5.0

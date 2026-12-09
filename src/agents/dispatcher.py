@@ -51,7 +51,7 @@ from agents.errors import HarnessError, ScopeError, SkillDeniedError, SkillInput
 from agents.gateways import GatewayError, Gateways
 from agents.journal import digest, mask, text_ref
 from agents.profile import EffectiveProfile, SkillDecision
-from agents.scope import ExecutionScope, ParameterChangeMandate
+from agents.scope import ExecutionScope, ParameterChangeMandate, WorklistMandate
 from agents.run import RunStatus
 from agents.skills import GatewaySkill, HarnessSkill, ServiceSkill, Skill
 from ai import ToolCall, ToolResult
@@ -162,6 +162,7 @@ class Dispatcher:
         parent_run_id: str | None = None,
         scope: ExecutionScope | None = None,
         parameter_change: ParameterChangeMandate | None = None,
+        worklist: WorklistMandate | None = None,
         gateways: Gateways | None = None,
         observer: Callable[..., Any] | None = None,
         delegator: Any | None = None,
@@ -181,12 +182,15 @@ class Dispatcher:
                 f"(uppdraget: {profile.parameter_change_ref!r}, "
                 f"mandat: {parameter_change.ref if parameter_change else None!r})"
             )
+        if (worklist.ref if worklist else None) != profile.worklist_ref:
+            raise HarnessError("Arbetslistmandatet stämmer inte med uppdraget (worklist_ref)")
         if scope is not None and scope.case_id is not None and case_id is not None and scope.case_id != case_id:
             raise HarnessError("Resursmandatet gäller ett annat ärende än körningen")
         self.profile = profile
         self.service = service
         self.scope = scope
         self.parameter_change = parameter_change
+        self.worklist = worklist
         self._gateways = gateways
         self._delegator = delegator
         self.actor = Actor.agent(profile.agent_id, team=profile.team)
@@ -242,7 +246,11 @@ class Dispatcher:
         action = skill.parse(call.arguments)
         decision = self.profile.decision(call.name)
         self._check_policy(decision)
-        if decision.pii:
+        if decision.worklist_mandate:
+            # Handläggarens arbetslista (B-063 H5): mandatet är handläggarens, inte en person
+            if self.worklist is None:
+                raise ScopeError(f"'{call.name}' kräver handläggarens arbetslistmandat men körningen saknar det")
+        elif decision.pii:
             if self.scope is None:
                 raise ScopeError(f"'{call.name}' har personuppgifter men körningen saknar resursmandat")
             self.scope.check_input(call.name, action.data)
@@ -298,7 +306,7 @@ class Dispatcher:
         payload = ServiceSkill.result_payload(result)
         if result.pending:
             return _outcome(c.call, CallStatus.PENDING_APPROVAL, payload, approval_id=result.approval_id)
-        if decision.pii:
+        if decision.pii and not decision.worklist_mandate:
             try:
                 self.scope.check_output(c.call.name, payload)
             except ScopeError as exc:

@@ -28,6 +28,7 @@ from fastapi import APIRouter, Request
 from starlette.concurrency import run_in_threadpool
 
 from services import ServiceError
+from web import side_chat, view_context
 from web.handler import check_csrf, read, render, render_error, service
 from web.presenters import ErrorView, clean_decimal, clean_month, clean_text, describe_error, sek
 from web.routes.changes import execute, operation_info
@@ -289,6 +290,9 @@ def _overview(request: Request, filters: dict[str, str], *, error: ErrorView | N
         "open_debits": open_debits, "employers": employers, "employer_names": {e.org_number: e.name for e in employers},
         "error": error, "message": message, "values": values or {}, "outcome": outcome,
         "new_key": lambda: secrets.token_hex(16),
+        # Sidochatten med handläggaragenten om bolagets öppna fakturor (B-063 H3), bara utan urval
+        "side": side_chat.panel(request, view_context.premiums(read(request, "get_receivables", {})), team="forsakring")
+        if not filters.get("employer") and not filters.get("period") else None,
         "ops": {name: operation_info(request, name) for name in (
             "import_salary_file", "create_invoice", "check_overdue_invoices", "import_bank_file",
             "allocate_unmatched_payment")},

@@ -86,10 +86,13 @@ RECENT_CONVERSATIONS = 8
 def recent_conversations(request: Request, session, dialog=None) -> tuple[dict[str, Any], ...]:
     """Rollens senaste samtal i menyn ur dialogytans egen lagring (B-062 G10).
 
-    Operatörens samtal är bolagsorkestratörens uppdrag, aktuariens ligger i aktuariedialogens tabeller.
+    Operatörens samtal är bolagsorkestratörens uppdrag, aktuariens ligger i aktuariedialogens tabeller
+    och handläggarens i den gemensamma samtalsmodellen (B-063 H7).
     """
     if dialog is not None and dialog.id == "aktuarie_samtal":
         return _actuarial_conversations(request, session)
+    if dialog is not None and dialog.id == "forsakring_samtal":
+        return _actuarial_conversations(request, session, "handler_dialogue")
     pilot = getattr(request.app.state, "company_missions", None)
     if pilot is None or session is None or session.operator_id is None:
         return ()
@@ -101,9 +104,10 @@ def recent_conversations(request: Request, session, dialog=None) -> tuple[dict[s
                   "waiting": row["state"]["status"] == "waiting_review"} for row in rows)
 
 
-def _actuarial_conversations(request: Request, session) -> tuple[dict[str, Any], ...]:
-    """Aktuariens samtal i den valda datamiljön; inga om dialogen hör till en annan miljö."""
-    console = getattr(request.app.state, "actuarial_dialogue", None)
+def _actuarial_conversations(request: Request, session, state: str = "actuarial_dialogue") -> tuple[dict[str, Any], ...]:
+    """Ett teams samtal i den valda datamiljön (aktuariens eller handläggarens); inga om dialogen hör till en
+    annan miljö."""
+    console = getattr(request.app.state, state, None)
     config = settings(request)
     if console is None or session is None or not session.user_id or (
             console.environment_id is not None and console.environment_id != config.database) or (

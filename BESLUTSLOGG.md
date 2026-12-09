@@ -8,6 +8,56 @@
 
 ## Beslut
 
+### B-063 | 2026-12-08 | Projekt 12 steg 5: handläggaragentens mandat i dialog och sidochatt
+
+**Beslut:** Operatören godkände version 2 av
+[beslutsförslaget](projekt/12_arbetsytor_och_granssnitt/HANDLAGGARMANDAT_BESLUTSFORSLAG.md) i chatten
+2026-12-08 ("Ja, logga och bygg"), efter att ha valt H1, H3, H6 och H7 i version 1 och bett om en
+agent som kan avsluta vissa ärenden utan mänskligt godkännande och läsa listornas rader.
+
+1. **Samtalet (H1, H2).** Handläggarens startsida är ett samtal med handläggaragenten. Den läser regel-
+   och processdokument, produktparametrar, premieberäkning och listorna i punkt 3. Personnummer,
+   försäkrings- och ärendenummer får skrivas i samtalet (berättigat intresse). Nämner handläggaren en
+   person, försäkring eller ett ärende bygger betrodd kod ett lässcope för just det: en person och 24
+   månader. Modellen väljer aldrig själv vem den läser.
+2. **Vyerna (H3, H4).** Sidochatten i en försäkrads vy läser den personen utan ärende och utan
+   skrivverktyg. Ärendedialogen blir ärendevyns sidochatt med ärendets uppgifter och ett väntande
+   förslag som etiketter, utan handläggarens anteckningar och tidigare meddelanden. B-033 gäller.
+3. **Listorna (H5).** `list_cases`, `list_insured_persons`, `list_invoices` och `get_receivables` går
+   från `HUMAN_ONLY` till `AGENT` och monteras bara för försäkringsteamet. Pensioner och utbetalningar
+   behåller aggregaten (B-056).
+4. **Beslutskort (H6).** Ett väntande förslag i ärendet visas som kort i sidochatten och anropar samma
+   operation som godkännandekön med handläggarens session. Agenten får inget godkännandeverktyg.
+5. **Lagring (H7).** Samtal och vyernas sidochattar sparas i en gemensam samtalsmodell för teamen;
+   ärendets sidochatt som i dag. Tabellerna skapas i Lakebase först efter backup och operatörens OK.
+6. **Arbete från samtalet (H8).** På handläggarens begäran startar agenten ärendeuppdrag med betrodd
+   kod under ärendepolicyns tak.
+7. **Avslut utan godkännande (H9).** Löneunderlagsärenden från arbetsgivarens fil avslutas av betrodd
+   kod utan granskning när alla kontroller håller: en dubblett med samma värden stängs utan åtgärd, en
+   ny rapport registreras om lönen ligger inom ±20 % av förra registrerade månaden och en rättelse om
+   den höjer lönen med högst 10 %. Personen ska vara känd hos samma arbetsgivare, försäkringen
+   premiebetalande, produktreglerna giltiga och inget annat öppet ärende finnas för samma månad.
+   Automatiska avslut märks `case_automation`, och vart tionde granskas i efterhand. Sänkt lön,
+   manuella underlag och allt utanför gränserna går till handläggaren.
+
+**Motivering:** Agenten ska vara en kollega som tar ärenden, inte bara svarar på frågor. Det den
+skriver går fortfarande genom ett ärende, och det som avslutas automatiskt avgörs av fasta
+kontroller i betrodd kod. Inkommande kanal finns sedan paket A (B-046), som B-043 krävde.
+
+**Övervägda alternativ:** Version 1 med bara regler och aggregat, ingen startdialog, rader även för
+pensionerna, bara dubbletter som automatiskt avslut och agentens eget val av person (förslagets §3).
+
+**Konsekvenser:**
+- Ersätter B-043 punkt C för fallen i punkt 7; övriga löneunderlag granskas som förut.
+- Ärendepolicyn byts bara när inga ärendeuppdrag är aktiva i måldatabasen.
+- Läsrätt för `agent_forsakring` på fakturor och betalningar och de två nya tabellerna sätts i
+  Lakebase först efter backup och operatörens OK (AGENTS.md §4.5).
+- Det som aldrig sker utan människa står i förslagets §4.
+
+**Preciserar:** B-033, B-036 och B-062 (G9–G12). **Ändrar:** B-043 punkt C. **Bygger på** B-028 och B-046.
+
+---
+
 ### B-062 | 2026-12-06 | Projekt 12: roller, skal och dialogyta enligt designstoppet G1–G14
 
 **Beslut:** Operatören godkände i chatten 2026-12-06 valen G1–G14 i

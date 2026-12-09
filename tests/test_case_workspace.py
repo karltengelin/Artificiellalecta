@@ -20,6 +20,7 @@ from tests.case_work_helpers import (
     make_workspace,
     proposal,
     read_case,
+    register_previous,
     work,
 )
 
@@ -132,21 +133,24 @@ def test_deluppdragsforslag_avslutar_inte_hela_arendet(env):
 
 def test_automatisk_policy_slutfor_utan_att_uppfinna_manskligt_beslut(insurance_db, tmp_path):
     env = make_workspace(insurance_db.session_factory, tmp_path, automatic=True)
+    register_previous(env)
     number = create(env)
     ident = submit(env, number, mode="handle")
     env.fake.queue(read_case(number), proposal())
     assert env.workspace.process(ident)
-    assert work(env, ident).status == "completed" and count(env, SalaryReport) == 1
+    assert work(env, ident).status == "completed" and count(env, SalaryReport) == 2
     decided = env.trusted.approvals.list()[0]
     assert decided.decided_by == "case_automation"
     with env.session_factory() as session:
         event = session.scalar(select(OperationEventRecord).where(
-            OperationEventRecord.operation == "register_salary_report", OperationEventRecord.outcome == "executed"))
-        assert event.actor_type == "agent" and "Automatisk ärendepolicy" in event.detail
+            OperationEventRecord.operation == "register_salary_report", OperationEventRecord.outcome == "executed",
+            OperationEventRecord.actor_type == "agent"))  # föregående månad registrerades av handläggaren
+        assert event is not None and "Automatisk ärendepolicy" in event.detail
 
 
 def test_redan_avgjort_maskinbeslut_foljs_upp_utan_falskt_granskningsstopp(insurance_db, tmp_path, monkeypatch):
     env = make_workspace(insurance_db.session_factory, tmp_path, automatic=True)
+    register_previous(env)
     number = create(env)
     ident = submit(env, number, mode="handle")
     decide = env.trusted.complete_case_automatically
@@ -158,7 +162,7 @@ def test_redan_avgjort_maskinbeslut_foljs_upp_utan_falskt_granskningsstopp(insur
     monkeypatch.setattr(env.trusted, "complete_case_automatically", another_worker_won)
     env.fake.queue(read_case(number), proposal())
     assert env.workspace.process(ident)
-    assert work(env, ident).status == "completed" and count(env, SalaryReport) == 1
+    assert work(env, ident).status == "completed" and count(env, SalaryReport) == 2
     assert not work(env, ident).result.get("automatic_stopped")
 
 

@@ -48,6 +48,8 @@ class ViewContext:
     period: str
     source: str
     items: tuple[ContextItem, ...]
+    #: Personen vyn gäller (B-063 H3): handläggarens val, som ger samtalet lässcopet för just den personen
+    subject: str | None = None
 
     def machine(self) -> dict[str, Any]:
         """Den maskinläsbara delen av sidan (G12)."""
@@ -192,6 +194,84 @@ def rebuild(request, key: str) -> ViewContext:
             item = read(request, "get_valuation_basis", {"code": ident})
             return basis(item, assumption_groups(item.assumptions))
         return buffer(read(request, "get_capital_buffer_check", {}).payload)
+    except HTTPException:
+        raise
+    except Exception:  # noqa: BLE001 – vyn kunde inte läsas; ingen kontext skickas
+        raise HTTPException(409, "Vyn kunde inte läsas igen. Ladda om sidan.") from None
+
+
+# --- handläggarens vyer (projekt 12 steg 5, B-063 H3–H5) ------------------------------------------------
+
+#: Operationerna handläggarens kontext byggs ur; alla är läsbara för försäkringsteamet (prov vaktar)
+HANDLER_SOURCES = frozenset({"get_insured_overview", "list_cases", "list_insured_persons", "get_receivables"})
+HANDLER_CONTEXT_IDS = frozenset({"person", "forsakringar", "arenden", "bestand", "fordringar", "fakturor"})
+_HANDLER_KEY = re.compile(r"^(forsakrad:\d{12}|arenden:[a-z]{1,20}|forsakrade|premier)$")
+POLICY_STATE = {"premium_paying": "premiebetalande", "paid_up": "fribrev"}
+#: Ärendelistans urval med sidochatt: adressens värde → (status i tjänstelagret, etikett)
+CASE_LISTS = {"aktiva": ("active", "aktiva"), "stangda": ("closed", "stängda"), "alla": (None, "alla")}
+
+
+def insured(o) -> ViewContext:
+    """En försäkrads översikt; kontaktuppgifter tas inte med."""
+    person = (f"{o.first_name} {o.last_name}, personnummer {o.personal_id_number}, status {o.status}. Arbetsgivare "
+              f"{o.employer.name} ({o.employer.org_number}), anställd från {o.employment_start_date.isoformat()}"
+              f"{' till ' + o.employment_end_date.isoformat() if o.employment_end_date else ''}. Månadslön "
+              f"{_amount(o.monthly_salary_sek) if o.monthly_salary_sek is not None else 'saknas'}.")
+    policies = _rows([f"{p.policy_number} · {p.product_code} · "
+                      f"{POLICY_STATE.get(p.current_state.state, p.current_state.state) if p.current_state else 'inget läge'}"
+                      f"{' från ' + p.current_state.valid_from.isoformat() if p.current_state else ''} · kapital "
+                      f"{_amount(p.capital_sek)}" for p in o.policies])
+    return ViewContext(key=f"forsakrad:{o.personal_id_number}", view="Försäkrad", object=o.personal_id_number,
+                       period="aktuell", source="get_insured_overview", subject=o.personal_id_number,
+                       items=(ContextItem("person", "Den försäkrade", person),
+                              ContextItem("forsakringar", "Försäkringar", policies or "Inga försäkringar.")))
+
+
+def case_list(cases, key: str, label: str) -> ViewContext:
+    rows = _rows([f"{c.case_number} · {c.case_type} · {c.status}"
+                  f"{' · ' + c.personal_id_number if c.personal_id_number else ''}"
+                  f"{' · ' + c.period_month.isoformat()[:7] if c.period_month else ''} · mottaget "
+                  f"{c.received_date.isoformat()}" for c in cases.cases])
+    return ViewContext(key=f"arenden:{key}", view="Ärenden", object=f"urval {label}", period="aktuell",
+                       source="list_cases",
+                       items=(ContextItem("arenden", f"Tabell: ärenden ({cases.count})", rows or "Inga ärenden."),))
+
+
+def insured_list(result) -> ViewContext:
+    rows = _rows([f"{r.personal_id_number} · {r.first_name} {r.last_name} · {r.status} · {r.employer.name} · "
+                  f"{len(r.policies)} försäkringar" for r in result.persons])
+    return ViewContext(key="forsakrade", view="Bestånd", object="första sidan utan urval", period="aktuell",
+                       source="list_insured_persons",
+                       items=(ContextItem("bestand", f"Tabell: försäkrade ({result.total})", rows or "Inga."),))
+
+
+def premiums(receivables) -> ViewContext:
+    head = (f"Premiefordringar {_amount(receivables.receivables_sek)}, fakturerat {_amount(receivables.invoiced_sek)}, "
+            f"inbetalt {_amount(receivables.bank_total_sek)}.")
+    rows = _rows([f"{i.invoice_number} · {i.employer_org_number} · {i.period_month.isoformat()[:7]} · förfaller "
+                  f"{i.due_date.isoformat()} · {_amount(i.total_sek)}" for i in receivables.open_invoices])
+    return ViewContext(key="premier", view="Premier och betalningar", object="öppna fakturor", period="aktuell",
+                       source="get_receivables",
+                       items=(ContextItem("fordringar", "Fordringar", head),
+                              ContextItem("fakturor", "Tabell: öppna fakturor", rows or "Inga öppna fakturor.")))
+
+
+def rebuild_handler(request, key: str) -> ViewContext:
+    """Handläggarens vy ur nyckeln, med samma läsningar som sidan (aldrig ur webbläsarens text)."""
+    if not _HANDLER_KEY.match(key):
+        raise HTTPException(404, "Vyn finns inte")
+    kind, _, ident = key.partition(":")
+    try:
+        if kind == "forsakrad":
+            return insured(read(request, "get_insured_overview", {"personal_id_number": ident}))
+        if kind == "arenden":
+            if ident not in CASE_LISTS:
+                raise HTTPException(404, "Vyn finns inte")
+            status, label = CASE_LISTS[ident]
+            return case_list(read(request, "list_cases", {"status": status}), ident, label)
+        if kind == "forsakrade":
+            return insured_list(read(request, "list_insured_persons", {"page": 1, "page_size": 25}))
+        return premiums(read(request, "get_receivables", {}))
     except HTTPException:
         raise
     except Exception:  # noqa: BLE001 – vyn kunde inte läsas; ingen kontext skickas

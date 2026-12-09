@@ -59,7 +59,7 @@ Varje uppdrag binder hela policyn och dess SHA-256. Det finns ingen avstängning
 av godkännanden i chatten, inget dolt formulärfält för policyval och ingen
 global försvagning av åtkomstregistret.
 
-Levererad konfiguration för `salary_report` (`case-work-v2`, B-043):
+Levererad konfiguration för `salary_report` (`case-work-v3`, B-043 och B-063):
 
 - `review_required: true`: registreringsförslaget väntar på handläggaren.
 - `auto_close: true`: ett överlämnat ärende avslutas efter verifierad åtgärd
@@ -91,8 +91,8 @@ i samma transaktion som verkställigheten:
 4. Att förslaget kommer från uppdragets handläggaragent/körning och exakt
    motsvarar person, arbetsgivare, månad, belopp, källreferens och övriga indata.
 5. Att operationen är `register_salary_report`, med giltiga produktregler och
-   nivån `APPROVAL`. Endast nya arbetsgivarrapporter ingår i den första
-   automatiska vägen; rättelser och manuella underlag behöver handläggare.
+   nivån `APPROVAL`, och att underlaget klarar rimlighetskontrollerna i B-063 H9
+   (nästa avsnitt).
 
 Ändring, beslut och händelselogg är en transaktion. Maskinbeslutet märks
 `case_automation`; ingen mänsklig granskare uppfinns. Agentens identitet och
@@ -102,6 +102,35 @@ Om kontrollen inte håller ligger förslaget kvar för mänsklig granskning.
 Produktreglernas giltighetsdag kringgås aldrig. Före 2026-11-01 är
 registreringsverktyget fortfarande dolt. `HUMAN_ONLY`, externa handlingar och
 andra operationer får inget generellt undantag genom ärendepolicyn.
+
+### Avslut utan godkännande (B-063 H9)
+
+Från `case-work-v3` har policyn ett block `automation` per ärendetyp: `new_max_change: 0.20`,
+`correction_max_increase: 0.10`, `sample_every: 10` och `close_duplicates: true`. Blocket används bara när
+`review_required: false`. Den levererade policyn har fortfarande `review_required: true`; bytet är ett
+separat steg efter merge, backup och operatörens OK, och görs bara när inga ärendeuppdrag är aktiva i
+måldatabasen (policyns hash ändras). Redan övergången från `case-work-v2` till `v3` ändrar hashen: när
+main med v3 når den dagliga arbetaren stoppas köade uppdrag som bundit v2 för handläggare. Mergen görs
+därför när inga ärendeuppdrag är aktiva i Lakebase.
+
+Betrodd kod (`services.case_review.automatic_check`) kontrollerar i samma transaktion som verkställigheten:
+
+- Underlaget kommer från arbetsgivarens fil (`source=employer`); manuella underlag granskas alltid.
+- Personen är känd hos ärendets arbetsgivare och försäkringen var premiebetalande under ärendets månad.
+- Inget annat öppet ärende gäller samma person och månad.
+- **Ny rapport:** månaden har inget registrerat underlag, en tidigare månad finns registrerad och lönen
+  avviker högst ±20 % från den.
+- **Rättelse:** den rättade versionen finns och lönen höjs med högst 10 %. Sänkt eller oförändrad lön
+  avgörs av människa.
+
+En **dubblett**, en ny rapport med samma lön som redan registrerad för månaden, stängs av betrodd kod
+utan modellanrop och utan åtgärd (`close_case`, utfall `no_action`). Varje automatiskt avslut märks
+`case_automation` i dialogen. Det första och därefter vart tionde väljs som **stickprov**
+(`case_automation:stickprov`) och listas under *Stickprov* i ärendelistan tills handläggaren markerat det
+granskat i ärendevyn. Allt som inte klarar kontrollerna ligger kvar som förslag för mänsklig granskning.
+
+Ärendeuppdrag kan också startas från handläggarens samtal (B-063 H8,
+[handlaggare_dialog.md](handlaggare_dialog.md)); de körs med samma policy och samma kontroller.
 
 ## Kö, schema och återhämtning
 

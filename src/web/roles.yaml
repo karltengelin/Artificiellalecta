@@ -54,6 +54,12 @@ areas:
     pages:
       - {path: /central/fragor, label: Uppdrag, also: [/central/bolagsuppdrag], environments: [demo]}
       - {path: /central/uppdragsarkiv, label: Uppdragsarkiv, also: [/floden]}
+  forsakring_samtal:
+    label: Samtal med handläggaragenten
+    dialog: true
+    prefixes: [/forsakring/samtal]
+    pages:
+      - {path: /forsakring/samtal, label: Nytt samtal}
   aktuarie_samtal:
     label: Samtal med aktuarien
     dialog: true
@@ -91,8 +97,9 @@ roles:
     decisions: all
   handlaggare:
     label: Handläggare
-    start: /sok
-    areas: [forsakring]
+    # Handläggarens startsida är samtalet med handläggaragenten (B-063, projekt 12 steg 5)
+    start: /forsakring/samtal
+    areas: [forsakring_samtal, forsakring]
     decisions: [enroll_insured_person, receive_premium_payment, register_salary_report, set_policy_paid_up]
   aktuarie:
     label: Aktuarie

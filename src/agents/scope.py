@@ -115,6 +115,21 @@ class ExecutionScope(BaseModel):
         return self.from_month <= month <= self.to_month
 
 
+class WorklistMandate(BaseModel):
+    """Handläggarens arbetslistor för en körning (B-063 H5).
+
+    Byggs av betrodd kod (webben) för den inloggade handläggaren som ställer frågan och hör till
+    uppdragets `worklist_ref`. Listorna är de handläggaren själv ser i Försäkring; skills med
+    `worklist_mandate` prövas mot mandatet i stället för mot ett personscope. Läsningarna loggas
+    av tjänstelagret med agentens identitet och körningens run-id.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    ref: str = Field(min_length=1)
+    assigned_by: str = Field(min_length=1)
+
+
 class ParameterChangeMandate(BaseModel):
     """Godkänt parameterförslag för en körning (3c-T, flaggskeppsflöde.md §5 *Resurskontroll*).
 

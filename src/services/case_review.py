@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+from decimal import Decimal
 
 from sqlalchemy import inspect, select
 
-from models import Case, CaseWork
+from models import Case, CaseWork, InsuredPerson, Policy, PolicyState, SalaryReport
 from services.contract import AgentAccess, OperationKind
 from services.errors import ApprovalError
 from services.operations.cases import _view
@@ -68,7 +69,81 @@ def guard_case_proposal(session, request, service, *, work_id=None, policy_path=
         op = service.registry.get(request.operation)
         if op.kind != OperationKind.WRITE or service.decision(op.name).effective != AgentAccess.APPROVAL:
             raise ApprovalError("Reglerna tillåter inte automatisk verkställighet")
-        # Endast ordinarie nya arbetsgivarrapporter i första automationsförmågan.
-        if view.details["kind"] != "new" or view.details["source"] != "employer":
-            raise ApprovalError("Rättelser och manuella underlag kräver mänsklig granskning")
+        # B-063 H9: bara arbetsgivarens underlag inom policyns gränser; allt annat granskas av människa.
+        automatic_check(session, case, view, work.policy.get("automation") or {})
     return work
+
+
+def _registered(session, person_id, month, version=None):
+    """Senaste (eller angiven) registrerade version av löneunderlaget för personen och månaden."""
+    query = select(SalaryReport).where(SalaryReport.insured_person_id == person_id, SalaryReport.period_month == month)
+    if version is not None:
+        return session.scalar(query.where(SalaryReport.version == version))
+    return session.scalar(query.order_by(SalaryReport.version.desc()).limit(1))
+
+
+def _person_and_employer(session, case):
+    person = session.get(InsuredPerson, case.insured_person_id) if case.insured_person_id else None
+    if person is None or case.employer_id is None or person.employer_id != case.employer_id:
+        raise ApprovalError("Personen är inte känd hos ärendets arbetsgivare – handläggaren avgör")
+    return person
+
+
+def exact_duplicate(session, case) -> bool:
+    """Ett löneunderlag från arbetsgivarens fil som upprepar redan registrerad lön för månaden (B-063 H9a)."""
+    details = case.details or {}
+    if (case.case_type != "salary_report" or details.get("source") != "employer" or details.get("kind") != "new"
+            or case.period_month is None or case.insured_person_id is None):
+        return False
+    try:
+        _person_and_employer(session, case)
+    except ApprovalError:
+        return False
+    current = _registered(session, case.insured_person_id, case.period_month)
+    return current is not None and Decimal(str(details.get("pensionable_salary_sek"))) == current.pensionable_salary_sek
+
+
+def automatic_check(session, case, view, automation: dict) -> None:
+    """Betrodda rimlighetskontroller före avslut utan godkännande (B-063 H9). Nej ger ApprovalError med skäl."""
+    details = view.details
+    if details.get("source") != "employer":
+        raise ApprovalError("Manuella underlag kräver mänsklig granskning")
+    person = _person_and_employer(session, case)
+    month = case.period_month
+    if month is None:
+        raise ApprovalError("Ärendet saknar månad – handläggaren avgör")
+    # Försäkringen ska ha varit premiebetalande under ärendets månad, inte bara i dag.
+    paying = session.scalar(select(PolicyState.id).join(Policy, Policy.id == PolicyState.policy_id).where(
+        Policy.insured_person_id == person.id, PolicyState.state == "premium_paying",
+        PolicyState.valid_from <= month, (PolicyState.valid_to.is_(None)) | (PolicyState.valid_to >= month)).limit(1))
+    if paying is None:
+        raise ApprovalError("Försäkringen var inte premiebetalande under månaden – handläggaren avgör")
+    other = session.scalar(select(Case.case_number).where(
+        Case.insured_person_id == person.id, Case.period_month == case.period_month, Case.status != "closed",
+        Case.case_number != case.case_number).limit(1))
+    if other is not None:
+        raise ApprovalError(f"Ett annat öppet ärende ({other}) gäller samma månad – handläggaren avgör")
+    salary = Decimal(str(details["pensionable_salary_sek"]))
+    if details.get("kind") == "new":
+        if _registered(session, person.id, case.period_month) is not None:
+            raise ApprovalError("Månaden har redan ett registrerat löneunderlag – handläggaren avgör")
+        previous = session.scalar(select(SalaryReport).where(
+            SalaryReport.insured_person_id == person.id, SalaryReport.period_month < case.period_month)
+            .order_by(SalaryReport.period_month.desc(), SalaryReport.version.desc()).limit(1))
+        if previous is None or previous.pensionable_salary_sek <= 0:
+            raise ApprovalError("Det finns ingen tidigare registrerad lön att jämföra med – handläggaren avgör")
+        limit = Decimal(str(automation.get("new_max_change", 0)))
+        if abs(salary - previous.pensionable_salary_sek) > previous.pensionable_salary_sek * limit:
+            raise ApprovalError(f"Lönen avviker mer än {limit:.0%} från {previous.period_month:%Y-%m} – handläggaren avgör")
+        return
+    if details.get("kind") == "correction":
+        corrected = _registered(session, person.id, case.period_month, details.get("corrects_version"))
+        if corrected is None:
+            raise ApprovalError("Den rättade versionen saknas – handläggaren avgör")
+        if salary <= corrected.pensionable_salary_sek:
+            raise ApprovalError("Rättelsen sänker eller behåller lönen – negativa ändringar avgörs av människa")
+        limit = Decimal(str(automation.get("correction_max_increase", 0)))
+        if salary > corrected.pensionable_salary_sek * (1 + limit):
+            raise ApprovalError(f"Rättelsen höjer lönen mer än {limit:.0%} – handläggaren avgör")
+        return
+    raise ApprovalError("Okänt slag av löneunderlag – handläggaren avgör")

@@ -44,6 +44,9 @@ class RunRequest(_Strict):
     # Godkänt parameterförslag (3c-T): beståndsinsikten får bara räkna på just den ändringen.
     # Referensen löses av betrodd kod till ett ParameterChangeMandate; utan den är verktyget dolt.
     parameter_change_ref: str | None = None
+    # Handläggarens arbetslistor (B-063 H5): referensen löses av betrodd kod till ett WorklistMandate
+    # för den inloggade handläggaren; utan den är listverktygen dolda.
+    worklist_ref: str | None = None
     root_run_id: str | None = None
     parent_run_id: str | None = None
     continuation_of: str | None = None  # körningen detta segment fortsätter (3b-5)

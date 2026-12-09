@@ -46,6 +46,14 @@ def create(env, **overrides):
                                {**CASE, **overrides}).output.case_number
 
 
+def register_previous(env, salary="80000", month="2025-09-01"):
+    """En tidigare registrerad månad, som automatiskt avslut jämför med (B-063 H9)."""
+    env.trusted.execute("register_salary_report", OperationContext(actor=HUMAN, reason="Föregående månad"), {
+        "personal_id_number": PERSON, "employer_org_number": EMPLOYER, "period_month": month,
+        "pensionable_salary_sek": salary, "kind": "new", "corrects_version": None, "source": "employer",
+        "source_reference": "LON-" + month[:7], "received_date": month[:8] + "05"})
+
+
 def answer(status="answered", summary="Underlaget är läst.", questions=None):
     return text_result(json.dumps({"status": status, "summary": summary, "questions": questions or [],
                                    "limitations": []}))
