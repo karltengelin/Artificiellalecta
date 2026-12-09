@@ -1454,7 +1454,8 @@ ligger kvar i §9l och ärendets sidochatt i ärendedialogens tabeller.
 Tabellerna skrivs av webbens betrodda kod; agentrollerna får inga rättigheter. Resultatet bär vald person
 (`subject`), vyns kontext och startade ärendeuppdrag (`case_works`). Migration:
 `scripts/migrations/migrate_team_conversations.py`, torrkörning som standard och `--apply --backup` vid
-skarp körning. **Inte införd i Lakebase:** först efter merge, backup och operatörens OK. Samtidigt får
+skarp körning. **Införd i Lakebase 2026-12-09** efter backup `backups/20261209T052212Z` och operatörens OK:
+båda tabellerna tomma, radantalen i övriga tabeller oförändrade och inga agenträttigheter. Efter separat OK får
 `agent_forsakring` SELECT på `invoices`, `bank_events` och `payment_allocations` för arbetslistorna
 (B-063 H5, `grant_agent_role.py --team forsakring`). Demo- och testdatabaser får tabellerna genom
 `create_all`.

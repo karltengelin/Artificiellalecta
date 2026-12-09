@@ -74,6 +74,8 @@ Lokalt (demo) byggs samtalet i `create_app` när handläggaragenten och ärended
 **Lakebase, först efter merge, backup och operatörens separata OK för varje punkt (AGENTS.md §4.5):**
 
 1. `scripts/migrations/migrate_team_conversations.py` – torrkörning, därefter `--apply --backup <mapp>`.
+   **Införd 2026-12-09** efter backup `backups/20261209T052212Z`: två tomma tabeller med index, övriga
+   radantal oförändrade, inga agenträttigheter och en ny körning gör ingenting.
 2. `scripts/setup/grant_agent_role.py --team forsakring` (torrkörning, därefter `--apply`) – läsrätt för `agent_forsakring` på
    `invoices`, `bank_events` och `payment_allocations`.
 3. Ärendepolicyns byte till `review_required: false` för `salary_report` (H9), bara när inga ärendeuppdrag
