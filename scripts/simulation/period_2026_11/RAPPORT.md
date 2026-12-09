@@ -3,7 +3,7 @@
 > **Design:** [P1-PREMIE-001](../../../projekt/01_ärendehantering/PREMIEFLODE_DESIGNSTOPP.md) (B-046), samma flöde som
 > den första operativa perioden 2026-10. Karl godkände 2026-11-29 lösningen och valen P1–P5 nedan (”Ja, bygg så”).
 > **Status 2026-11-29:** byggt och verifierat lokalt och mot `svc_test` på branchen `claude/vibrant-bhaskara-cdf352`.
-> **Inget är kört i Lakebase.** Första punkten kan köras tidigast 2026-12-08, och varje skrivande punkt kräver backup,
+> **Lakebase 2026-12-08:** Punkt 1 är körd och efterkontrollen godkänd. Varje skrivande punkt kräver backup,
 > samordning enligt AGENTS.md §4.5 och Karls separata OK.
 
 ## Syfte
@@ -69,6 +69,24 @@ resterna inte betalas eskalerar bevakningen ärendena till operatören från 202
 
 Utdata hamnar i huvudkatalogens `logs/simulation/paket-a-2026-11/`: förhandsgranskningar, körloggar, simulerade filer
 och facit.
+
+## Filintag och fakturering i Lakebase 2026-12-08
+
+På Karls uppdrag godkändes båda lönefilerna utan avvikelser. Totalt registrerades 29 löneunderlag och 29 premierader.
+Fakturorna daterades 2026-12-08 och förfaller 2027-01-07.
+
+| Arbetsgivare | Faktura | Rader | Belopp |
+|---|---|---:|---:|
+| SvenskIndustries AB #02 | INV-000004 | 14 | 34 073,61 kr |
+| TeknikNorden AB #01 | INV-000005 | 15 | 36 261,66 kr |
+| **Totalt** | | **29** | **70 335,27 kr** |
+
+Före körningen verifierades backupen `backups/20261208T211018Z` (61 tabeller, 94 738 rader). Granskningssumman
+`b630636fb6c1558e9510b20962b54c835c108b94d4eaf632eac247b449cf78a8` band de två underlagen till körningen.
+Den skrivskyddade efterkontrollen `verify.py --phase intake` gav 28 av 28 godkända. Den bekräftade bland annat
+fakturabeloppen, att upprepad fakturering inte skapade dubletter och att oktobers öppna poster och avstämningskontot
+stämde. Körkvittot och kontrollresultatet finns i `intake_postgresql.json` och `verify_intake_postgresql.json`
+i periodens loggmapp.
 
 ## Verifiering 2026-11-29
 
