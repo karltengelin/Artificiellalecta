@@ -1,4 +1,4 @@
-"""Operatörens skrivväg för den avgränsade syntetiska orderjournalen."""
+"""Kapitalförvaltningens orderförslag och operatörens beslut i lokal demo."""
 
 from datetime import date, time, timedelta
 from uuid import uuid4
@@ -13,8 +13,9 @@ from capital.orders import CapitalOrders, OrderCorrection, OrderDecision, OrderR
 from capital.report_case import atlas_access
 from services.errors import BlockedError, ConflictError, InvalidInputError, ServiceError
 from utils.bank_calendar import next_bank_day
+from web import capital_view_context
 from web.handler import render, settings
-from web.operator_auth import operator_action, operator_actor
+from web.operator_auth import area_action, area_actor, operator_action
 from web.operator_forms import HEADERS
 from web.routes.auth import auth_form
 from web.routes.capital import _error, workspace_path
@@ -37,7 +38,7 @@ def _book(request: Request) -> CapitalOrders:
 def _page(request: Request, actor_id: str, *, group_id=None, day=None, linked=None, replacement=None, error=None,
           status=200, values=None):
     service = _book(request)
-    access = atlas_access(actor_id, "operator")
+    access = atlas_access(actor_id, "portfolio_manager")
     state = service.view(access, group_id, cutoff=known_at(day) if day else None)
     if linked:
         work = service.workspace.open(linked, access)
@@ -54,10 +55,16 @@ def _page(request: Request, actor_id: str, *, group_id=None, day=None, linked=No
         raise BlockedError("En ombokning kräver en journalförd rättelse.")
     current = service.view(access)["cutoff"]
     default_day = current.date() if current.time() <= time(17) else next_bank_day(current.date() + timedelta(days=1))
+    view_key = "order"
+    if group_id or day:
+        view_key += ":" + (group_id or "lista")
+    if day:
+        view_key += ":" + day.isoformat()
     response = render(request, "capital_orders.html", state | {
         "operator_page": True, "root": ROOT, "policy": POLICY, "instruments": NAMES, "statuses": STATE,
         "linked": linked, "replacement": replacement, "day": day, "first_day": FIRST_DAY, "last_day": LAST_DAY, "default_day": default_day,
         "error": error, "values": values or {}, "rebalance_key": uuid4().hex, "manual_key": uuid4().hex,
+        "side": capital_view_context.panel(request, actor_id, view_key),
     }, status_code=status, check_database=False)
     response.headers.update(HEADERS)
     return response
@@ -65,7 +72,7 @@ def _page(request: Request, actor_id: str, *, group_id=None, day=None, linked=No
 
 @router.get(ROOT)
 def board(request: Request, dag: date | None = None, uppdrag: str | None = None, ersatter: str | None = None):
-    actor = operator_actor(request)
+    actor = area_actor(request)
     try:
         return _page(request, actor.id, day=dag, linked=uppdrag, replacement=ersatter)
     except ServiceError as exc:
@@ -74,7 +81,7 @@ def board(request: Request, dag: date | None = None, uppdrag: str | None = None,
 
 @router.get(ROOT + "/{group_id}")
 def detail(request: Request, group_id: str, dag: date | None = None):
-    actor = operator_actor(request)
+    actor = area_actor(request)
     try:
         return _page(request, actor.id, group_id=group_id, day=dag)
     except ServiceError as exc:
@@ -85,7 +92,7 @@ def detail(request: Request, group_id: str, dag: date | None = None):
 async def prepare(request: Request):
     form = await auth_form(request, {"csrf_token", "request_id", "day", "mode", "reason",
                                      "instrument", "side", "quantity", "work_id", "replaces", "risk_reducing"})
-    actor = operator_action(request, form)
+    actor = area_action(request, form)
 
     def submit():
         service = _book(request)

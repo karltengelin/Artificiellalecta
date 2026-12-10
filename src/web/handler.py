@@ -93,6 +93,8 @@ def recent_conversations(request: Request, session, dialog=None) -> tuple[dict[s
         return _actuarial_conversations(request, session)
     if dialog is not None and dialog.id == "forsakring_samtal":
         return _actuarial_conversations(request, session, "handler_dialogue")
+    if dialog is not None and dialog.id == "kapital_samtal":
+        return _actuarial_conversations(request, session, "capital_dialogue")
     pilot = getattr(request.app.state, "company_missions", None)
     if pilot is None or session is None or session.operator_id is None:
         return ()

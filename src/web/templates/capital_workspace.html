@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "partials/capital_metrics.html" import ratio, report_deltas, valuation %}
-{% block title %}Kapitalförvaltning{% endblock %}
+{% block title %}Rapportanalys{% endblock %}
 {% macro hidden(name, value) %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endmacro %}
 {% macro source_ref(key, view, links, location=none) -%}
   {% set source = view.data.sources[key] %}
@@ -13,25 +13,20 @@
 {% endmacro %}
 {% block content %}
 <div class="capital-workspace" hx-boost="false">
-  {% if item %}<p class="capital-breadcrumb"><a href="{{ root }}">Kapitalförvaltning</a> <span aria-hidden="true">/</span> Uppdrag</p>{% endif %}
+  {% if item %}<p class="capital-breadcrumb"><a href="{{ root }}">Rapportanalys</a> <span aria-hidden="true">/</span> Uppdrag</p>{% endif %}
   <header class="capital-heading">
     <div>
-      <p class="capital-kicker">DEMO · DIAGNOSTISK PAPER TRADING</p>
-      <h1>{{ 'Atlas Copco B' if item else 'Kapitalförvaltning' }}</h1>
-      {% if item %}<p>{{ item.question }}</p>{% else %}<p>Rapportanalys och granskade portföljställningstaganden.</p>{% endif %}
+      <h1>{{ 'Atlas Copco B' if item else 'Rapportanalys' }}</h1>
+      {% if item %}<p>{{ item.question }}</p>{% else %}<p>Analysera Atlas Copcos rapporter med versionssatta källor och spara dina antaganden.</p>{% endif %}
     </div>
-    {% if item %}<span class="pill">{{ statuses[item.status(latest.version_id)] }}</span>
-    {% else %}<div class="form__actions">
-      <a class="button secondary" href="{{ root }}/bevakning">Morgonbevakning</a>
-      <a class="button secondary" href="{{ root }}/order">Order och likvid</a>
-    </div>{% endif %}
+    {% if item %}<span class="pill">{{ statuses[item.status(latest.version_id)] }}</span>{% endif %}
   </header>
   {% if error_message %}<div class="alert alert--error" role="alert">{{ error_message }}</div>{% endif %}
   {% if item %}
   <nav class="tabs capital-tabs" aria-label="Uppdragets delar">
-    <a href="#bolagsakt">Bolagsakt</a><a href="#analys">Analys</a><a href="#portfolj">Portfölj och beslut</a><a href="#historik">Historik</a>
+    <a href="#bolagsakt">Bolagsakt</a><a href="#analys">Analys</a>{% if operator_user %}<a href="#portfolj">Portfölj och beslut</a>{% endif %}<a href="#historik">Historik</a>
   </nav>
-  {% if not item.events or agent_start %}
+  {% if operator_user and (not item.events or agent_start) %}
   <section class="panel capital-panel" id="agentarbete" aria-labelledby="capital-agent-title">
     <h2 id="capital-agent-title">Agentberedning</h2>
     {% if not item.events %}
@@ -75,7 +70,7 @@
       <div><h2 id="capital-filing">Bolagsakt{% if not item %} · Atlas Copco B{% endif %}</h2><p class="muted">Nasdaq Stockholm · ATCO B · SE0017486897 · SEK</p></div>
       {% if not item %}
       <form method="post" action="{{ root }}/uppdrag">
-        {{ hidden('csrf_token', operator_csrf) }}{{ hidden('request_id', report_request_id) }}
+        {{ hidden('csrf_token', area_csrf) }}{{ hidden('request_id', report_request_id) }}
         <button type="submit">Starta från rapporten</button>
       </form>
       {% endif %}
@@ -108,7 +103,7 @@
       <ul>{% for key, source in report_view.data.sources.items() %}
         <li>{{ source_ref(key, report_view, source_links) }} · {{ source.rights_basis }}{% if source.artifact_sha256 %} · Original <code>{{ source.artifact_sha256 }}</code>{% endif %}</li>
       {% endfor %}</ul>
-      {% if not item %}
+      {% if not item and operator_user %}
       <form method="post" action="{{ root }}/kallpaket" enctype="multipart/form-data" class="capital-form">
         {{ hidden('csrf_token', operator_csrf) }}
         <label for="capital-manifest">Importera en rättelse eller komplettering</label>
@@ -135,7 +130,7 @@
     <section class="panel capital-panel" aria-labelledby="capital-start-question">
       <h2 id="capital-start-question">Starta med en fråga</h2>
       <form method="post" action="{{ root }}/uppdrag" class="capital-form">
-        {{ hidden('csrf_token', operator_csrf) }}{{ hidden('request_id', question_request_id) }}
+        {{ hidden('csrf_token', area_csrf) }}{{ hidden('request_id', question_request_id) }}
         <label for="capital-question">Vad vill du undersöka i rapporten?</label>
         <textarea id="capital-question" name="question" rows="3" maxlength="500" required placeholder="{{ question }}">{{ editor.get('question', '') }}</textarea>
         <div><button type="submit">Skapa uppdrag</button></div>
@@ -200,8 +195,7 @@
       <div class="alert" role="status">En ny källversion finns. En ny beräkning på den senaste källversionen behövs för fortsatt beredning.</div>
       {% endif %}
       <form method="post" action="{{ root }}/uppdrag/{{ item.id }}/analys" class="capital-form">
-        {{ hidden('csrf_token', operator_csrf) }}{{ hidden('revision', item.revision) }}{{ hidden('version_id', latest.version_id) }}
-        <p class="muted">Roll i provet: analytiker · {{ operator_user }}</p>
+        {{ hidden('csrf_token', area_csrf) }}{{ hidden('revision', item.revision) }}{{ hidden('version_id', latest.version_id) }}
         <details class="capital-details" {% if error_message %}open{% endif %}>
           <summary>Tidpunkt, kursperiod och jämförelseserie</summary>
           <div class="capital-grid capital-fields">
@@ -233,6 +227,7 @@
   </section>
 
   {% if item %}
+  {% if operator_user %}
   <section class="panel capital-panel" id="portfolj" aria-labelledby="capital-portfolio-title">
     <div class="panel__head"><h2 id="capital-portfolio-title">Portfölj och beslut</h2><span class="pill">{{ test_guideline }} · testreferens</span></div>
     {% set snapshot = report_view.data.snapshot %}
@@ -318,6 +313,7 @@
     {% endif %}
   </section>
 
+  {% endif %}
   <section class="panel capital-panel" id="historik" aria-labelledby="capital-history-title">
     <h2 id="capital-history-title">Historik</h2>
     {% if item.events %}

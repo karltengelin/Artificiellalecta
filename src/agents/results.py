@@ -157,8 +157,21 @@ class CapitalDraftAnswer(_Strict):
     draft_ref: str | None = Field(description="Verktygets utkastkvittens, eller null vid väntan utan utkast")
 
 
+class CapitalDialogueAnswer(_Strict):
+    status: Literal["answered", "needs_human"]
+    summary: str = Field(min_length=1, max_length=2500)
+
+
+CAPITAL_READINGS = {
+    "read_capital_market": "Källtäckning för rapportanalysen",
+    "read_capital_watch": "Morgonbevakningens täckning och uppföljning",
+    "read_capital_portfolio": "Simulerad portfölj och orderläge",
+}
+
+
 RESULT_SCHEMAS: dict[str, type[_Strict]] = {
     "CapitalDraftAnswer": CapitalDraftAnswer,
+    "CapitalDialogueAnswer": CapitalDialogueAnswer,
     "CoordinationAnswer": CoordinationAnswer,
     "CompanyInterpretation": CompanyInterpretation,
     "ActuarialAnswer": ActuarialAnswer,
@@ -228,6 +241,8 @@ def verify(
                 outputs.append(output)
             if operation in READINGS and isinstance(result, (CoordinationAnswer, ActuarialAnswer)):
                 readings.append({"operation": operation, "title": READINGS[operation], "output": output})
+            if operation in CAPITAL_READINGS and isinstance(result, CapitalDialogueAnswer):
+                readings.append({"operation": operation, "title": CAPITAL_READINGS[operation], "output": output})
             if operation in HANDLER_READINGS and isinstance(result, HandlerAnswer):
                 title = HANDLER_READINGS[operation]
                 if operation in {"get_case", "start_case_work"} and isinstance(output, dict) and output.get("case_number"):
@@ -261,6 +276,14 @@ def verify(
         if (result.status == "prepared" or result.draft_ref is not None) and result.draft_ref not in capital_drafts:
             problems.append("beredningen saknar en utkastkvittens från den här körningen")
         evidence["capital_draft"] = result.draft_ref
+    if isinstance(result, CapitalDialogueAnswer):
+        if result.status == "answered" and not readings:
+            problems.append("svaret kräver minst en läsning från kapitaldialogens verktyg")
+        values, dates = _values_and_dates([r["output"] for r in readings])
+        problems += [f"talet {n} i svaret saknar stöd i kapitalunderlaget"
+                     for n in _unsupported([result.summary], values, dates)]
+        evidence["readings"] = [{"operation": r["operation"], "title": r["title"], "sha256": _sha(r["output"])}
+                                for r in readings]
     if isinstance(result, CoordinationAnswer):
         refs = result.assignment_refs
         problems += [f"deluppdraget {ref} har inte lästs i körningen" for ref in refs if ref not in assignments]

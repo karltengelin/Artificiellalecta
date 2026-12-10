@@ -15,7 +15,6 @@ from models import (
     PolicyState,
 )
 from services import (
-    AccessDeniedError,
     Actor,
     InvalidInputError,
     MemoryEventLog,
@@ -135,10 +134,16 @@ def test_ogiltiga_urval_stoppas(bestand, query):
         listing(bestand, **query)
 
 
-def test_bred_personlista_ar_bara_for_mansklig_handlaggare(bestand):
+def test_handlaggaragenten_far_lasa_bestandslistan_och_pii_loggas(bestand):
+    # B-063 H5: tjänstelagret tillåter läsningen som arbetslistmandatet öppnar i harness.
     agent = OperationContext(actor=Actor.agent("case_handler", team="forsakring"), run_id="run-list")
-    with pytest.raises(AccessDeniedError):
-        bestand.execute("list_insured_persons", agent, {})
+    result = bestand.execute("list_insured_persons", agent, {}).output
+    assert result.total == len(result.persons) == 4
+    (entry,) = bestand.events.events
+    assert (entry.operation, entry.actor_type, entry.actor_id, entry.pii) == (
+        "list_insured_persons", "agent", "case_handler", True,
+    )
+    assert entry.output is None
 
 
 def test_loggar_sokningen_men_inte_personlistans_innehall(bestand):

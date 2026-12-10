@@ -40,10 +40,12 @@ Byt källbild och körningsnyckel i ordning till `outage`, `gap`, `catchup` och
 `empty` för avvikelseproven. Läs resultatet i webben med en lokal Demo-kopia
 på samma sökväg som `--demo-db`. Starta den med
 `python scripts/web/start_ui.py --db demo --demo-fil tmp/bevakningsprov.db`
-och öppna **Kapitalförvaltning → Morgonbevakning** med samma operatör.
-Där kan operatören läsa täckning per källa,
-öppna bolagsakten, markera bevakningspunkter som uppföljda och pausa eller
-återuppta engångskörningarna. Centralen länkar till täckningen när den finns.
+och öppna **Kapitalförvaltning → Morgonbevakning** med kontot som angavs
+i körningen. För att prova vyn som kapitalförvaltare, ange det kontots
+inloggningsnamn med skriptets `--operator` och logga in som kapitalförvaltare.
+Båda rollerna kan läsa täckning per källa för sitt konto och öppna bolagsakten.
+Operatören kan också markera bevakningspunkter som uppföljda och pausa eller
+återuppta engångskörningarna. Centralen länkar till operatörens täckning när den finns.
 
 Körningen sparar kontrollsumma för käll- och instrumentlistan, källbildernas
 kontrollsummor, publicerings- och hämtningstid samt täckning per källa. Vid
@@ -52,6 +54,21 @@ täcka den första olästa dagen för att flytta datumet. Händelser, källtäck
 och kvitto sparas i samma lokala transaktion. Schemaläggning förutsätter en
 verifierad löpande källa och ett separat beslut. Lakebase-införandet hör till
 steg 7.
+
+## Samtal med portföljförvaltningsagenten
+
+I lokal Demo öppnar kapitalförvaltaren `/team/kapital/samtal` vid inloggning.
+Öppna **Fråga portföljförvaltningsagenten om vyn** i rapportanalysen,
+morgonbevakningen eller ordervyn för att ställa en fråga med vyns etikett.
+Etiketten går att avmarkera innan frågan skickas. Även sidochattarna sparas
+under **Senaste samtal** för det inloggade kontot.
+
+Dialogen läser rapportfallets källtäckning enligt modellrättigheterna,
+antal bevakningshändelser och deras täckningsstatus för kontot samt den
+simulerade portföljens värde, kassa, risk och orderstatus. Egna analystexter,
+orderanteckningar och originalrapporter för mänsklig läsning ligger i
+respektive vy. Samtalet använder den ordinarie modellkonfigurationen och
+kapitalteamets körbudget. Orderförslag och godkännanden hanteras i ordervyn.
 
 ## Utförda arbetsprov
 

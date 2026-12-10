@@ -124,9 +124,8 @@
     {% if not database_available %}
     <div class="alert alert--error" role="alert">Kan inte läsa från {{ settings.database_label }}. Kontrollera databasanslutningen. Ingen annan databas används automatiskt.</div>
     {% endif %}
-    {# Sidochatten i försäkringsvyerna (B-063 H3); aktuariens sidor har den i actuary_base.html.
-       Vyerna har breda tabeller, så chatten börjar stängd tills handläggaren öppnar den. #}
-    {% if side and not actuary_page %}<div class="actuary-body actuary-body--side is-closed" data-sidechat-host data-sidechat-store="certa-sidochatt-dold-forsakring" data-sidechat-default="closed"><div class="actuary-main">
+    {# Sidochatten börjar stängd i försäkrings- och kapitalvyerna. #}
+    {% if side and not actuary_page %}<div class="actuary-body actuary-body--side is-closed" data-sidechat-host data-sidechat-store="certa-sidochatt-dold-{{ side.team_id }}" data-sidechat-default="closed"><div class="actuary-main">
     <button type="button" class="sidechat__open" data-sidechat-toggle>{{ side.team.open_label }}</button>{% endif %}
     {% block content %}{% endblock %}
     {% if side and not actuary_page %}</div>{% include "partials/side_chat.html" %}</div>{% endif %}

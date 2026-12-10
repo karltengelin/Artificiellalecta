@@ -7,17 +7,21 @@
 
 ## Kör Atlas Copco-fallet
 
-Starta webbplattformen från reporoten med projektets Pythonmiljö och den
-befintliga operatörsinloggningen för Certa. Välj **Kapitalförvaltning** i
-plattformens meny eller på centralens översikt.
+Starta webbplattformen från reporoten med projektets Pythonmiljö. Logga in i
+Certa som kapitalförvaltare eller operatör och välj **Kapitalförvaltning →
+Rapportanalys** i sidomenyn. Kapitalförvaltaren landar i samtalet med
+portföljförvaltningsagenten och kan även öppna sidochatten i rapportvyn.
 
 ```powershell
 python scripts/web/start_ui.py --db demo --no-actuary-workspace --no-company-orchestrator
 ```
 
-Arbetsytan finns på `/team/kapital`. Den är tillgänglig i Demo med
-operatörsroll, även via direktlänk och vid skickade formulär. Försäkringens
-demofil avgör var kapitalets separata lokala SQLite-arkiv ligger. Standardfilen
+Arbetsytan finns på `/team/kapital` i Demo. Kapitalförvaltaren kan starta och
+spara egna analyser. Portföljställningstaganden, agentberedning, granskning
+och källimport görs med operatörens konto i det befintliga rapportflödet.
+Sidomenyn leder även till morgonbevakningen och den gemensamma simulerade
+orderjournalen, där kapitalförvaltaren kan lägga orderförslag för operatörens beslut.
+Försäkringens demofil avgör var kapitalets separata lokala SQLite-arkiv ligger. Standardfilen
 är `data/handlaggare_demo.capital.db`. Med en alternativ `--demo-fil` används
 motsvarande syskonfil med ändelsen `.capital.db`. Arkivet innehåller
 källversioner och arbetsjournalen. Försäkringens demofils återställning omfattar

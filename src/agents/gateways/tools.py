@@ -29,6 +29,7 @@ from agents.gateways.regulatory import (
 )
 from ai import ToolSpec
 from capital.agent_tools import ANALYZE, MARKET, PORTFOLIO, POSITION, THESIS, Empty, EquityDraft, PortfolioDraft
+from capital.dialogue_sources import WATCH
 from services.errors import AccessDeniedError, ServiceError
 
 
@@ -117,7 +118,7 @@ def _coordination_call(ctx: GatewayContext, data: CoordinationInput) -> BaseMode
 def _capital_tool(name, pod, effect, input_model, description):
     def call(ctx: GatewayContext, data: BaseModel) -> BaseModel:
         if ctx.capital is None:
-            raise GatewayError("unavailable", "Ett aktivt kapitaluppdrag krävs.")
+            raise GatewayError("unavailable", "En aktiv kapitalkörning krävs.")
         try:
             return ctx.capital.invoke(ctx.team, ctx.agent, ctx.run_id, ctx.parent_run_id, name, data)
         except AccessDeniedError as exc:
@@ -160,6 +161,8 @@ GATEWAY_TOOLS = {
         _capital_tool(PORTFOLIO, "portfolj", "read", Empty,
                       "Läs portföljvärde, likviditet och risk i den syntetiska orderportföljen, samt uppdragets "
                       "specialistutkast och tillgänglig genomlysning i rapportfallet."),
+        _capital_tool(WATCH, "portfolj", "read", Empty,
+                      "Läs källtäckning och antal uppföljningspunkter från kontots senaste demobevakning."),
         _capital_tool(POSITION, "portfolj", "write", PortfolioDraft,
                       "Spara behåll eller bevaka med motivering och uppföljning. Ett frivilligt orderutkast omprövas "
                       "med provportföljens ordinarie riskkontroller och sparas för operatören."),

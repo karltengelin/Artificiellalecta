@@ -42,6 +42,12 @@ TEAMS = {
         hint="Fråga om det du ser. Agenten får vyns innehåll som underlag och läser uppgifterna själv innan svaret.",
         note="Agenten läser bara det du valt och ändrar ingenting här.", working="Agenten läser underlaget …",
         unavailable="Samtalen med handläggaragenten är inte anslutna i den här miljön"),
+    "kapital": Team(
+        root="/team/kapital/samtal", state="capital_dialogue", who="Kapitalförvaltningens agent",
+        open_label="Fråga portföljförvaltningsagenten om vyn",
+        hint="Fråga om vyn. Du väljer om vyns etikett ska följa med frågan.",
+        note="Agenten läser kapitalunderlag för Demo.", working="Portföljförvaltningsagenten läser underlaget …",
+        unavailable="Kapitalförvaltarens samtal är tillgängliga i lokal Demo."),
 }
 #: Aktuariedialogens adress (steg 4); behålls för äldre anrop
 ROOT = TEAMS["aktuarie"].root
@@ -73,7 +79,7 @@ def panel(request: Request, view: ViewContext, *, ident: str | None = None, dial
         return None
     config = TEAMS[team]
     return {"view": view, "machine": view.machine(), "ident": ident or uuid4().hex, "dialogue": dialogue,
-            "submission_key": uuid4().hex, "root": config.root, "team": config}
+            "submission_key": uuid4().hex, "root": config.root, "team": config, "team_id": team}
 
 
 def require(request: Request, team: str = "aktuarie"):

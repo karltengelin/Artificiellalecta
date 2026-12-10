@@ -299,14 +299,24 @@ class CapitalOrders:
                        "risk_before": risk_before, "risk_after": risk_after,
                        "direct_cost_sek": sum((trade.cost_sek for trade in fills), D(0))}
 
-    def agent_portfolio(self, access: CapitalAccess) -> dict:
+    def agent_portfolio(self, access: CapitalAccess, *, group_id: str | None = None,
+                        cutoff: datetime | None = None) -> dict:
         self._authorize_agent(access)
-        state = self._view()
+        state = self._view(group_id, cutoff=cutoff)
+        group = state["group"]
+        order = {}
+        if group:
+            terms = group.proposal["terms"]
+            order["order_group"] = {
+                "status": group.status, "decision_day": group.proposal["request"]["day"],
+                "execution_day": terms["execution_date"], "settlement_day": group.proposal["settlement_date"],
+                "order_lines": len(terms["orders"]),
+            }
         return _jsonable({"scenario": SCENARIO, "cutoff": state["cutoff"], "value": asdict(state["value"]),
                           "risk": state["risk"], "risk_error": state["risk_error"], "first_day": FIRST_DAY,
                           "last_day": LAST_DAY, "policy": POLICY, "market_version": self.market.market_version,
                           "policy_version": self.market.policy_version,
-                          "instruments": sorted(self.market.risk_input), "placement_mandate": False})
+                          "instruments": sorted(self.market.risk_input), "placement_mandate": False, **order})
 
     @staticmethod
     def _authorize_agent(access: CapitalAccess) -> None:

@@ -177,9 +177,10 @@ class TestAgenten:
     def test_agenten_far_lasa_men_inte_skapa_andra_eller_stanga(self, service, insurance_db):
         number = create(service)
         assert service.execute("get_case", AGENT, {"case_number": number}).output.case_number == number
+        cases = service.execute("list_cases", AGENT, {}).output.cases
+        assert [case.case_number for case in cases] == [number]  # B-063 H5
         for name, data in (
             ("create_case", {**CASE, "source_reference": "LON-X"}),
-            ("list_cases", {}),
             ("update_case_status", {"case_number": number, "status": "in_progress"}),
             ("close_case", {"case_number": number, "outcome": "no_action"}),
         ):
