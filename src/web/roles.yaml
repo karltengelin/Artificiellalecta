@@ -74,6 +74,13 @@ areas:
       - {path: /team/aktuarie/varderingar, label: Värderingar}
       - {path: /team/aktuarie/antaganden, label: Antaganden}
       - {path: /team/aktuarie/kapitalbuffert, label: Kapitalbuffert}
+  kapital_samtal:
+    label: Samtal med portföljförvaltningsagenten
+    dialog: true
+    prefixes: [/team/kapital/samtal]
+    environments: [demo]
+    pages:
+      - {path: /team/kapital/samtal, label: Nytt samtal}
   kapital:
     label: Kapitalförvaltning
     prefixes: [/team/kapital]
@@ -110,8 +117,8 @@ roles:
     decisions: []
   kapitalforvaltare:
     label: Kapitalförvaltare
-    start: /team/kapital
-    areas: [kapital]
+    start: /team/kapital/samtal
+    areas: [kapital_samtal, kapital]
     decisions: []
   compliance:
     label: Compliance

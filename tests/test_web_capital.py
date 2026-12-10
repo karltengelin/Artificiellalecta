@@ -4,19 +4,29 @@ import json
 from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
+from uuid import uuid4
 
 import pytest
 from argon2 import PasswordHasher
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
 
+from ai import AIClient, AIConfig
+from ai.providers.fake import FakeProvider, text_result, tool_call_result
+from ai.tracing import MemoryTraceSink
+from capital.dialogue_sources import READS, WATCH
 from capital.report_case import ATLAS_FIXTURE, ATLAS_QUESTION, atlas_access
+from capital.watch import CapitalWatch, WatchInput
 from capital.workspace import CapitalWorkspace
-from services import AccessDeniedError, ServiceLayer
+from models import TeamConversation, TeamTurn
+from services import AccessDeniedError, Actor, ServiceLayer
+from services.db import session_factory_for
 from web.app import create_app
 from web.config import WebSettings
 from web.routes.capital import workspace_path
 
 ROOT = "/team/kapital"
+DIALOGUE = ROOT + "/samtal"
 ORIGIN = {"Origin": "https://testserver"}
 PASSWORD = "lokalt-syntetiskt-testlosenord"
 CAPITAL_USER = "provkapital"
@@ -242,10 +252,6 @@ def test_direct_links_roles_scope_environment_and_form_guards(operator, config):
 
 
 def test_capital_manager_saves_own_analysis_and_reads_own_watch(config, operator):
-    from uuid import uuid4
-
-    from capital.watch import CapitalWatch, WatchInput
-
     operator_work = start_work(operator)
     feed = json.loads(ATLAS_FIXTURE.with_name("capital_watch_demo.json").read_bytes())
     inputs = WatchInput.model_validate({"plan": feed["plan"], **feed["snapshots"]["first"]})
@@ -253,10 +259,10 @@ def test_capital_manager_saves_own_analysis_and_reads_own_watch(config, operator
     watch.run(atlas_access(CAPITAL_USER, "operator"), uuid4().hex, inputs)
 
     with TestClient(app(config), base_url="https://testserver") as capital:
-        assert login(capital, CAPITAL_USER) == ROOT
+        assert login(capital, CAPITAL_USER) == DIALOGUE
         board = capital.get(ROOT)
         assert board.status_code == 200 and '<h1>Rapportanalys</h1>' in board.text
-        assert [area.id for area in board.context["menu_areas"]] == ["kapital"]
+        assert [area.id for area in board.context["menu_areas"]] == ["kapital_samtal", "kapital"]
         assert f'action="{ROOT}/kallpaket"' not in board.text
         assert capital.get("/forsakrade").status_code == 403
         assert capital.get(operator_work).status_code == 404
@@ -310,6 +316,112 @@ def test_capital_manager_prepares_shared_order_for_operator_decision(config, ope
         assert "Pröva och boka simulerat avslut" not in approved.text
         for action in ("avslut", "aterkalla", "ratta"):
             assert capital.post(f"{path}/{action}", headers=ORIGIN, data={"csrf_token": csrf}).status_code == 403
+
+
+@pytest.fixture
+def dialogue_app(config):
+    engine = create_engine(f"sqlite:///{config.demo_path}")
+    TeamConversation.__table__.create(engine)
+    TeamTurn.__table__.create(engine)
+    service = ServiceLayer(session_factory=session_factory_for(engine))
+    application = create_app(service=service, settings=config)
+    fake = FakeProvider()
+    ai_config = AIConfig.from_dict({
+        "providers": {"alpha": {"type": "fake", "api_key_env": "ALPHA_KEY"}},
+        "models": {"alpha:small": {"price": {"input": 1.0, "output": 1.0},
+                                   "capabilities": {"tools": True, "structured_output": True}}},
+        "roles": {"standard": {"model": "alpha:small"}},
+    })
+    application.state.capital_dialogue.ai_factory = lambda: AIClient(
+        ai_config, sink=MemoryTraceSink(), provider_overrides={"alpha": fake}, environ={},
+    )
+    yield application, fake
+    engine.dispose()
+
+
+def _capital_answer(skill, summary):
+    return (tool_call_result(skill, {"data": {}, "reason": "Läs underlaget."}),
+            text_result(json.dumps({"status": "answered", "summary": summary})))
+
+
+def test_capital_dialogue_is_start_page_and_persists_read_only_turns(dialogue_app):
+    application, fake = dialogue_app
+    with TestClient(application, base_url="https://testserver") as capital:
+        assert login(capital, CAPITAL_USER) == DIALOGUE
+        home = capital.get(DIALOGUE)
+        path = f"{DIALOGUE}/{home.context['conversation_id']}"
+        form = {"csrf_token": home.context["area_csrf"], "submission_key": home.context["submission_key"],
+                "message": "Vilka källor kan du använda för rapportanalysen?"}
+        assert capital.post(path, headers=ORIGIN, data=form | {"csrf_token": "fel"}).status_code == 403
+        assert capital.post(path, headers=ORIGIN, data=form | {"message": "Utgå från 199001011234"}).status_code == 422
+        fake.queue(*_capital_answer("read_capital_market", "Det finns underlag med begränsad källrätt."))
+        result = capital.post(path, headers=ORIGIN, data=form)
+        assert result.status_code == 200 and "Det finns underlag med begränsad källrätt." in result.text
+        assert "Källtäckning för rapportanalysen" in result.text
+        assert {tool.name for tool in fake.requests[0].tools} == set(READS)
+        assert "Atlas Copcos Q3-rapport 2026" not in repr(fake.requests)
+        assert result.context["dialogue"]["turns"][0]["status"] == "completed"
+        assert capital.post(path, headers=ORIGIN, data=form, follow_redirects=False).status_code == 303
+        assert len(fake.requests) == 2  # samma beställningsnyckel startar ingen ny körning
+        assert f'href="{path}"' in capital.get(DIALOGUE).text
+        assert capital.get("/forsakring/samtal").status_code == 403
+    with TestClient(application, base_url="https://testserver") as another:
+        login(another)
+        assert another.get(DIALOGUE).status_code == 200
+        assert another.get(path).status_code == 404
+
+
+def test_capital_sidechat_uses_server_view_and_respects_removed_context(dialogue_app, config):
+    application, fake = dialogue_app
+    feed = json.loads(ATLAS_FIXTURE.with_name("capital_watch_demo.json").read_bytes())
+    inputs = WatchInput.model_validate({"plan": feed["plan"], **feed["snapshots"]["first"]})
+    watch = CapitalWatch(CapitalWorkspace(workspace_path(config.demo_path)))
+    watch.run(atlas_access(CAPITAL_USER, "operator"), uuid4().hex, inputs)
+    with TestClient(application, base_url="https://testserver") as capital:
+        login(capital, CAPITAL_USER)
+        for path, key in ((ROOT, "rapportanalys"), (ROOT + "/bevakning", "bevakning"),
+                          (ROOT + "/order?dag=2026-10-28", "order:lista:2026-10-28")):
+            page = capital.get(path)
+            assert page.status_code == 200 and page.context["side"]["view"].key == key
+            assert "vyns-kontext" in page.text
+        order_view = page.context["side"]["ident"]
+        order_form = {"csrf_token": page.context["area_csrf"], "submission_key": page.context["side"]["submission_key"],
+                      "message": "Vilket läge visar vyn?", "vy": key, "ctx-kapitalunderlag": "1"}
+        endpoint = f"{DIALOGUE}/{order_view}/vy"
+        assert capital.post(endpoint, headers=ORIGIN, data=order_form | {"kassa": "999999"}).status_code == 400
+        assert capital.post(endpoint, headers=ORIGIN, data=order_form | {"vy": "order:lista:2026-99-99"}).status_code == 400
+        fake.queue(*_capital_answer("read_capital_portfolio", "Provportföljen lästes per 2026-10-28."))
+        hx = ORIGIN | {"HX-Request": "true"}
+        posted = capital.post(endpoint, headers=hx, data=order_form)
+        assert posted.template.name == "partials/side_chat.html"
+        rendered = capital.get(endpoint, params={"vy": key})
+        assert "Provportföljen lästes per 2026-10-28." in rendered.text
+        assert "Portfölj och provdag" in rendered.text
+        assert "2026-10-28" in repr(fake.requests[0])
+
+        watch_page = capital.get(ROOT + "/bevakning")
+        side = watch_page.context["side"]
+        fake.queue(*_capital_answer(WATCH, "En händelse väntar på uppföljning."))
+        unselected = capital.post(f"{DIALOGUE}/{side['ident']}/vy", headers=ORIGIN, data={
+            "csrf_token": watch_page.context["area_csrf"], "submission_key": side["submission_key"],
+            "vy": "bevakning", "message": "Hur ser bevakningen ut?",
+        })
+        assert "En händelse väntar på uppföljning." in unselected.text
+        assert unselected.context["dialogue"]["turns"][0]["context"] == []
+        assert "Kontots bevakning i Demo" not in repr(fake.requests[-2])
+        assert "q3-2026" not in repr(fake.requests[-1])
+
+    console = application.state.capital_dialogue
+    ident = uuid4().hex
+    turn = console.submit(ident, "En fråga att avbryta.", actor=Actor.human(CAPITAL_USER), key=uuid4().hex)
+    console.interrupt(ident, turn, Actor.human(CAPITAL_USER))
+    console.process(turn)
+    assert console.view(ident, Actor.human(CAPITAL_USER))["turns"][0]["status"] == "interrupted"
+    assert len(fake.requests) == 4
+    with TestClient(app(replace(config, database="lakebase")), base_url="https://testserver") as outside_demo:
+        login(outside_demo, CAPITAL_USER)
+        notice = outside_demo.get(DIALOGUE)
+        assert notice.status_code == 403 and notice.template.name == "notice.html"
 
 
 def test_upload_requires_csrf_and_enforces_size(operator):

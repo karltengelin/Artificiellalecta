@@ -25,6 +25,7 @@ from capital.sources import Record
 from capital.watch import CapitalWatch
 from capital.workspace import CapitalWorkspace, Position, Review, Thesis
 from services.errors import AccessDeniedError, BlockedError, ConflictError, InvalidInputError, NotFoundError, ServiceError
+from web import capital_view_context
 from web.handler import render, service, settings
 from web.operator_auth import area_action, area_actor, check_origin, current_session, operator_action, operator_actor
 from web.operator_forms import HEADERS
@@ -180,6 +181,7 @@ def _page(request: Request, actor_id: str, *, work_id=None, version=None, compar
             editor.update({key: previous["reference"]["request"][key] for key in ("as_of", "price_day")})
     editor.update(form_values or {})
     listing = workspace.listing(reader) if item is None else ()
+    view_key = f"rapportanalys:{item.id}:{selected['event'].checksum}" if selected else "rapportanalys"
     response = render(request, "capital_workspace.html", {
         "operator_page": True, "root": ROOT, "latest": latest, "reports": reports, "metrics": metrics,
         "forecast": forecast, "preview_error": preview_error, "preview_inputs": preview_assumptions,
@@ -191,6 +193,7 @@ def _page(request: Request, actor_id: str, *, work_id=None, version=None, compar
         "comparisons": comparisons, "error_message": error, "position_values": position_values or {},
         "source_links": {key: _safe_link(source.reference) for key, source in report_view.data.sources.items()},
         "agent_start": agent_start, "agent_position": agent_position, "traces": traces, "root_cost": root_cost,
+        "side": capital_view_context.panel(request, actor_id, view_key),
     }, status_code=status, check_database=False)
     response.headers.update(HEADERS)
     return response
@@ -211,6 +214,7 @@ def watch_page(request: Request):
     watch = CapitalWatch(_workspace(request, actor.id))
     response = render(request, "capital_watch.html", {
         "operator_page": True, "root": ROOT, "overview": watch.overview(atlas_access(actor.id, "portfolio_manager")),
+        "side": capital_view_context.panel(request, actor.id, "bevakning"),
     }, check_database=False)
     response.headers.update(HEADERS)
     return response

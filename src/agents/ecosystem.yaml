@@ -71,6 +71,7 @@ pods:
     allowed_effects: [read, write]
     skills:
       read_capital_portfolio: {gateway_tool: read_capital_portfolio}
+      read_capital_watch: {gateway_tool: read_capital_watch}
       save_portfolio_draft: {gateway_tool: save_portfolio_draft}
   # Kunddata via tjänstelagret. PII: kräver execution_scope i uppdraget (dispatchern prövar
   # varje anrop mot det) och en egen databasroll innan verktygen visas (harness.md §5.1).

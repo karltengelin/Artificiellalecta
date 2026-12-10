@@ -55,6 +55,21 @@ och kvitto sparas i samma lokala transaktion. Schemaläggning förutsätter en
 verifierad löpande källa och ett separat beslut. Lakebase-införandet hör till
 steg 7.
 
+## Samtal med portföljförvaltningsagenten
+
+I lokal Demo öppnar kapitalförvaltaren `/team/kapital/samtal` vid inloggning.
+Öppna **Fråga portföljförvaltningsagenten om vyn** i rapportanalysen,
+morgonbevakningen eller ordervyn för att ställa en fråga med vyns etikett.
+Etiketten går att avmarkera innan frågan skickas. Även sidochattarna sparas
+under **Senaste samtal** för det inloggade kontot.
+
+Dialogen läser rapportfallets källtäckning enligt modellrättigheterna,
+antal bevakningshändelser och deras täckningsstatus för kontot samt den
+simulerade portföljens värde, kassa, risk och orderstatus. Egna analystexter,
+orderanteckningar och originalrapporter för mänsklig läsning ligger i
+respektive vy. Samtalet använder den ordinarie modellkonfigurationen och
+kapitalteamets körbudget. Orderförslag och godkännanden hanteras i ordervyn.
+
 ## Utförda arbetsprov
 
 | Designprov | Resultat |

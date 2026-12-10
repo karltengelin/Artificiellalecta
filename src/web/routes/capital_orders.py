@@ -13,6 +13,7 @@ from capital.orders import CapitalOrders, OrderCorrection, OrderDecision, OrderR
 from capital.report_case import atlas_access
 from services.errors import BlockedError, ConflictError, InvalidInputError, ServiceError
 from utils.bank_calendar import next_bank_day
+from web import capital_view_context
 from web.handler import render, settings
 from web.operator_auth import area_action, area_actor, operator_action
 from web.operator_forms import HEADERS
@@ -54,10 +55,16 @@ def _page(request: Request, actor_id: str, *, group_id=None, day=None, linked=No
         raise BlockedError("En ombokning kräver en journalförd rättelse.")
     current = service.view(access)["cutoff"]
     default_day = current.date() if current.time() <= time(17) else next_bank_day(current.date() + timedelta(days=1))
+    view_key = "order"
+    if group_id or day:
+        view_key += ":" + (group_id or "lista")
+    if day:
+        view_key += ":" + day.isoformat()
     response = render(request, "capital_orders.html", state | {
         "operator_page": True, "root": ROOT, "policy": POLICY, "instruments": NAMES, "statuses": STATE,
         "linked": linked, "replacement": replacement, "day": day, "first_day": FIRST_DAY, "last_day": LAST_DAY, "default_day": default_day,
         "error": error, "values": values or {}, "rebalance_key": uuid4().hex, "manual_key": uuid4().hex,
+        "side": capital_view_context.panel(request, actor_id, view_key),
     }, status_code=status, check_database=False)
     response.headers.update(HEADERS)
     return response

@@ -9,7 +9,8 @@
 
 Starta webbplattformen från reporoten med projektets Pythonmiljö. Logga in i
 Certa som kapitalförvaltare eller operatör och välj **Kapitalförvaltning →
-Rapportanalys** i sidomenyn. Rapportanalysen är kapitalförvaltarens startsida.
+Rapportanalys** i sidomenyn. Kapitalförvaltaren landar i samtalet med
+portföljförvaltningsagenten och kan även öppna sidochatten i rapportvyn.
 
 ```powershell
 python scripts/web/start_ui.py --db demo --no-actuary-workspace --no-company-orchestrator

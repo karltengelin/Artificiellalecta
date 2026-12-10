@@ -19,6 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from agents.capital_dialogue import CapitalDialogue
 from agents.case_workspace import CaseWorkspace
 from agents.handler_dialogue import HandlerDialogue
 from agents.mission_archive import MissionArchive
@@ -44,6 +45,7 @@ from web.routes import (
     actuary_valuations,
     auth,
     capital,
+    capital_dialogue,
     capital_orders,
     case_workspace,
     cases,
@@ -109,6 +111,11 @@ def create_app(
         CaseWorkspace.build(service, case_agent) if case_agent is not None and service._session_factory else None
     )
     app.state.actuarial_dialogue = actuarial_dialogue_console
+    app.state.capital_dialogue = None
+    if settings.database == "demo" and service._session_factory:
+        capital_console = CapitalDialogue(service, settings.demo_path, dataset_ref=settings.dataset_ref)
+        if not settings.keep_schema or capital_console.has_storage():
+            app.state.capital_dialogue = capital_console
     # Handläggarens samtal (B-063): samma handläggaragent och ärendekö som ärendedialogen
     app.state.handler_dialogue = handler_dialogue_console or (
         HandlerDialogue(service, case_agent, app.state.case_workspace, environment_id=settings.database,
@@ -153,6 +160,7 @@ def create_app(
     app.include_router(company_dialogue.router)
     app.include_router(development.router)
     app.include_router(capital.router)
+    app.include_router(capital_dialogue.router)
     app.include_router(capital_orders.router)
     app.include_router(actuary.router)
     app.include_router(actuarial_dialogue.router)
