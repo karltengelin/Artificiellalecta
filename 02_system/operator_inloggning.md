@@ -10,7 +10,7 @@ med ett eget namngivet konto:
 | Handläggare | Sök (`/sok`) | Försäkring, med handläggningens fyra godkännanden |
 | Aktuarie | Samtal med aktuarien (`/team/aktuarie/dialog`, projekt 12 steg 4) | Aktuarie. Att anta grunder och fastställa värderingar förblir operatörens beslut |
 | Utvecklare | Utveckling (`/central/utveckling`) | Utveckling. Införandet förblir operatörens beslut |
-| Kapitalförvaltare | En startsida utan arbetsyta | Öppnas efter samordning med kapitalförvaltningens projekt |
+| Kapitalförvaltare | Rapportanalys (`/team/kapital`) | Egna rapportuppdrag, morgonbevakning för kontot och orderförslag för operatörens beslut i Demo |
 | Compliance | En startsida utan arbetsyta | Får en första yta i ett senare byggsteg |
 
 Rollernas arbetsytor och beslut står i den granskade konfigurationen

@@ -81,7 +81,7 @@ areas:
     pages:
       - {path: /team/kapital, label: Rapportanalys}
       - {path: /team/kapital/bevakning, label: Morgonbevakning}
-      - {path: /team/kapital/order, label: Order}
+      - {path: /team/kapital/order, label: Order och likvid}
   utveckling:
     label: Utveckling
     prefixes: [/central/utveckling]
@@ -110,11 +110,9 @@ roles:
     decisions: []
   kapitalforvaltare:
     label: Kapitalförvaltare
-    start: /start
-    # Kapitalförvaltningens yta drivs av Codex och öppnas för rollen efter samordning (B-062 G4).
-    areas: []
+    start: /team/kapital
+    areas: [kapital]
     decisions: []
-    pending: Kapitalförvaltarens arbetsyta öppnas efter samordning med kapitalförvaltningens projekt.
   compliance:
     label: Compliance
     start: /start

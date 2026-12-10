@@ -27,10 +27,9 @@
 {% endmacro %}
 {% block content %}
 <div class="capital-workspace" hx-boost="false">
-  <p class="capital-breadcrumb"><a href="/team/kapital">Kapitalförvaltning</a> <span aria-hidden="true">/</span>
-    {% if group %}<a href="{{ root }}">Order och likvid</a>{% else %}Order och likvid{% endif %}</p>
+  {% if group %}<p class="capital-breadcrumb"><a href="{{ root }}">Order och likvid</a></p>{% endif %}
   <header class="capital-heading">
-    <div><p class="capital-kicker">DEMO · DIAGNOSTISK PAPER TRADING</p>
+    <div>
       <h1>{{ 'Ordergrupp' if group else 'Order och likvid' }}</h1>
       <p>Syntetisk fondportfölj i SEK · {{ policy }} · utan placeringsmandat.</p>
     </div>
@@ -73,7 +72,7 @@
         <h2 id="order-rebalance">Ombalansering</h2>
         <p>Räkna fram en ordergrupp utifrån målvikterna och senast kända NAV för vald provdag.</p>
         <form method="post" action="{{ root }}" class="capital-form">
-          {{ hidden('csrf_token', operator_csrf) }}{{ hidden('mode', 'rebalance') }}{{ hidden('request_id', rebalance_key) }}
+          {{ hidden('csrf_token', area_csrf) }}{{ hidden('mode', 'rebalance') }}{{ hidden('request_id', rebalance_key) }}
           {% if linked %}{{ hidden('work_id', linked) }}{% endif %}
           {% if replacement %}{{ hidden('replaces', replacement) }}{% endif %}
           <label for="rebalance-day">Förslagsdag</label>
@@ -87,7 +86,7 @@
       <section class="panel capital-panel" aria-labelledby="order-manual">
         <h2 id="order-manual">Enskild fondorder</h2>
         <form method="post" action="{{ root }}" class="capital-form">
-          {{ hidden('csrf_token', operator_csrf) }}{{ hidden('mode', 'manual') }}{{ hidden('request_id', manual_key) }}
+          {{ hidden('csrf_token', area_csrf) }}{{ hidden('mode', 'manual') }}{{ hidden('request_id', manual_key) }}
           {% if linked %}{{ hidden('work_id', linked) }}{% endif %}
           {% if replacement %}{{ hidden('replaces', replacement) }}{% endif %}
           <label for="manual-day">Förslagsdag</label><input id="manual-day" name="day" type="date" min="{{ first_day }}"
@@ -121,11 +120,12 @@
   {% else %}
     {% set terms = group.proposal.terms %}
     {% set projection = group.proposal.projection %}
+    {% set can_open_report = not group.proposal.analysis_link or group.events[0].actor_id == area_user %}
     <section class="panel capital-panel" aria-labelledby="order-proposal">
       <h2 id="order-proposal">Ordervillkor och beräknad effekt</h2>
       <p>{{ group.proposal.request.reason }} · Förvaltare {{ group.events[0].actor_id }}</p>
       <p>Beslutskurs {{ group.proposal.request.day }} · Affärsdag {{ terms.execution_date }} · Likviddag {{ group.proposal.settlement_date }}</p>
-      {% if group.proposal.analysis_link %}
+      {% if group.proposal.analysis_link and can_open_report %}
       <p><a href="/team/kapital/uppdrag/{{ group.proposal.analysis_link.work_id }}">Länkat rapportuppdrag</a></p>
       {% endif %}
       {% if group.proposal.replacement_for %}
@@ -161,7 +161,7 @@
     </section>
     <section class="panel capital-panel" aria-labelledby="order-controls">
       <h2 id="order-controls">Beslut och kvittenser</h2>
-      {% if group.status == 'proposed' %}
+      {% if group.status == 'proposed' and operator_user %}
       <form method="post" action="{{ root }}/{{ group.id }}/beslut" class="capital-form">
         {{ hidden('csrf_token', operator_csrf) }}{{ hidden('basis', group.id) }}
         <label for="order-review-note">Operatörens motivering</label>
@@ -173,7 +173,7 @@
       </form>
       {% elif group.status == 'approved' %}
       <p>Godkänd av {{ group.events[1].actor_id }}. Köpreservationen ligger kvar tills ordergruppen bokas eller återkallas.</p>
-      <form method="post" action="{{ root }}/{{ group.id }}/avslut">
+      {% if operator_user %}<form method="post" action="{{ root }}/{{ group.id }}/avslut">
         {{ hidden('csrf_token', operator_csrf) }}{{ hidden('basis', group.id) }}{{ hidden('approval', group.events[1].checksum) }}
         <button type="submit">Pröva och boka simulerat avslut</button>
       </form>
@@ -185,6 +185,9 @@
           <div><button type="submit" class="secondary">Återkalla ordergruppen</button></div>
         </form>
       </details>
+      {% endif %}
+      {% elif group.status == 'proposed' %}
+      <p>Orderförslaget väntar på operatörens beslut.</p>
       {% endif %}
       {% for event in group.events[1:] %}
         <article class="capital-expanded capital-comparison">
@@ -207,14 +210,14 @@
           {% elif event.kind == 'corrected' %}
           <h3>Rättelse</h3><p>{{ event.actor_id }} · {{ event.contents.reason }}</p>
           <p>Reversering från {{ event.effective_at }}. Ursprunglig kvittens <code>{{ event.contents.execution }}</code>.</p>
-          <p><a href="{{ root }}?ersatter={{ group.id }}{% if group.proposal.analysis_link %}&amp;uppdrag={{ group.proposal.analysis_link.work_id }}{% endif %}">Förbered ersättande ordergrupp</a></p>
+          {% if can_open_report %}<p><a href="{{ root }}?ersatter={{ group.id }}{% if group.proposal.analysis_link %}&amp;uppdrag={{ group.proposal.analysis_link.work_id }}{% endif %}">Förbered ersättande ordergrupp</a></p>{% endif %}
           {% elif event.kind == 'cancelled' %}
           <h3>Återkallad</h3><p>{{ event.actor_id }} · {{ event.contents.reason }}</p>
           {% endif %}
           <details class="capital-details"><summary>Kontrollsumma</summary><code>{{ event.checksum }}</code></details>
         </article>
       {% endfor %}
-      {% if group.status == 'executed' %}
+      {% if group.status == 'executed' and operator_user %}
       <details class="capital-details"><summary>Rätta bokning före likviddag</summary>
         <form method="post" action="{{ root }}/{{ group.id }}/ratta" class="capital-form">
           {{ hidden('csrf_token', operator_csrf) }}{{ hidden('basis', group.id) }}{{ hidden('execution', group.events[-1].checksum) }}

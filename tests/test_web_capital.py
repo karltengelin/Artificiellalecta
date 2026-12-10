@@ -19,6 +19,7 @@ from web.routes.capital import workspace_path
 ROOT = "/team/kapital"
 ORIGIN = {"Origin": "https://testserver"}
 PASSWORD = "lokalt-syntetiskt-testlosenord"
+CAPITAL_USER = "provkapital"
 THESIS = {
     "observation": "Organiska order steg i årstakt samtidigt som utsikterna var oförändrade.",
     "thesis": "Stark vakuumefterfrågan stöder basprognosen.",
@@ -40,7 +41,8 @@ def test_hash():
 @pytest.fixture
 def config(tmp_path: Path, test_hash):
     return WebSettings(demo_path=tmp_path / "demo.db", allowed_hosts=("testserver",), portal_login=True,
-                       operator_password_hash=test_hash, handler_password_hash=test_hash)
+                       operator_password_hash=test_hash, handler_password_hash=test_hash,
+                       team_accounts=(("kapitalforvaltare", CAPITAL_USER, test_hash),))
 
 
 def app(config):
@@ -53,6 +55,7 @@ def login(client, username="karl"):
         "username": username, "password": PASSWORD, "csrf_token": form.context["session_csrf"],
     })
     assert response.status_code == 303
+    return response.headers["location"]
 
 
 @pytest.fixture
@@ -64,7 +67,7 @@ def operator(config):
 
 def start_work(client, question=None):
     board = client.get(ROOT)
-    data = {"csrf_token": board.context["operator_csrf"],
+    data = {"csrf_token": board.context["area_csrf"],
             "request_id": board.context["report_request_id" if question is None else "question_request_id"]}
     if question is not None:
         data["question"] = question
@@ -82,7 +85,7 @@ def submit_analysis(client, path, **changes):
     if not data["reason"]:
         data["reason"] = "Oförändrade utsikter trots högre organiska order i årstakt."
     data.update(version_id=page.context["latest"].version_id, revision=page.context["item"].revision,
-                csrf_token=page.context["operator_csrf"])
+                csrf_token=page.context["area_csrf"])
     data.update(changes)
     return client.post(path + "/analys", headers=ORIGIN, data=data, follow_redirects=False)
 
@@ -238,6 +241,77 @@ def test_direct_links_roles_scope_environment_and_form_guards(operator, config):
         workspace.start("Ett uppdrag", replace(access, role="portfolio_manager"))
 
 
+def test_capital_manager_saves_own_analysis_and_reads_own_watch(config, operator):
+    from uuid import uuid4
+
+    from capital.watch import CapitalWatch, WatchInput
+
+    operator_work = start_work(operator)
+    feed = json.loads(ATLAS_FIXTURE.with_name("capital_watch_demo.json").read_bytes())
+    inputs = WatchInput.model_validate({"plan": feed["plan"], **feed["snapshots"]["first"]})
+    watch = CapitalWatch(CapitalWorkspace(workspace_path(config.demo_path)))
+    watch.run(atlas_access(CAPITAL_USER, "operator"), uuid4().hex, inputs)
+
+    with TestClient(app(config), base_url="https://testserver") as capital:
+        assert login(capital, CAPITAL_USER) == ROOT
+        board = capital.get(ROOT)
+        assert board.status_code == 200 and '<h1>Rapportanalys</h1>' in board.text
+        assert [area.id for area in board.context["menu_areas"]] == ["kapital"]
+        assert f'action="{ROOT}/kallpaket"' not in board.text
+        assert capital.get("/forsakrade").status_code == 403
+        assert capital.get(operator_work).status_code == 404
+        path = start_work(capital, "Vad driver skillnaden mellan kvartalen?")
+        assert submit_analysis(capital, path).status_code == 303
+        page = capital.get(path)
+        assert page.context["item"].analysis.actor_id == CAPITAL_USER
+        assert f'action="{path}/forslag"' not in page.text
+        csrf = page.context["area_csrf"]
+        for action in ("agent", "forslag", "granskning", "ta-over"):
+            assert capital.post(f"{path}/{action}", headers=ORIGIN, data={"csrf_token": csrf}).status_code == 403
+        assert operator.get(path).status_code == 404
+        watch_page = capital.get(ROOT + "/bevakning")
+        assert watch_page.status_code == 200 and "Full täckning" in watch_page.text
+        assert "Markera som uppföljd" not in watch_page.text and "Pausa bevakningen" not in watch_page.text
+        assert capital.post(ROOT + "/bevakning/pausa", headers=ORIGIN, data={"csrf_token": csrf}).status_code == 403
+        assert "Ingen körning finns sparad" in operator.get(ROOT + "/bevakning").text
+
+    with TestClient(app(replace(config, database="lakebase")), base_url="https://testserver") as production:
+        login(production, CAPITAL_USER)
+        for path in (ROOT, ROOT + "/bevakning", ROOT + "/order"):
+            notice = production.get(path)
+            assert notice.status_code == 403 and notice.template.name == "notice.html"
+
+
+def test_capital_manager_prepares_shared_order_for_operator_decision(config, operator):
+    with TestClient(app(config), base_url="https://testserver") as capital:
+        login(capital, CAPITAL_USER)
+        root = ROOT + "/order"
+        board = capital.get(root)
+        assert board.status_code == 200
+        csrf = board.context["area_csrf"]
+        created = capital.post(root, headers=ORIGIN, follow_redirects=False, data={
+            "csrf_token": csrf, "request_id": board.context["rebalance_key"],
+            "day": "2026-10-26", "mode": "rebalance", "reason": "Ombalanseringsförslag i Demo.",
+        })
+        assert created.status_code == 303, created.text
+        path = created.headers["location"]
+        proposal = capital.get(path)
+        assert proposal.context["group"].events[0].actor_id == CAPITAL_USER
+        assert "Väntar på beslut" in proposal.text and "Godkänn ordergruppen" not in proposal.text
+        decision = {"basis": proposal.context["group"].id, "outcome": "approved",
+                    "note": "Risk före och efter är granskad."}
+        assert capital.post(path + "/beslut", headers=ORIGIN, data=decision | {"csrf_token": csrf}).status_code == 403
+        review = operator.get(path)
+        assert "Godkänn ordergruppen" in review.text
+        assert operator.post(path + "/beslut", headers=ORIGIN,
+                             data=decision | {"csrf_token": review.context["operator_csrf"]}).status_code == 200
+        approved = capital.get(path)
+        assert approved.context["group"].status == "approved"
+        assert "Pröva och boka simulerat avslut" not in approved.text
+        for action in ("avslut", "aterkalla", "ratta"):
+            assert capital.post(f"{path}/{action}", headers=ORIGIN, data={"csrf_token": csrf}).status_code == 403
+
+
 def test_upload_requires_csrf_and_enforces_size(operator):
     csrf = operator.get(ROOT).context["operator_csrf"]
     url = ROOT + "/kallpaket"
@@ -296,7 +370,7 @@ def test_operator_can_prepare_approve_book_and_correct_diagnostic_order(operator
     assert "Utförandekvittens" in corrected.text and "Rättelse i det isolerade provet" in corrected.text
 
 
-def test_order_direct_links_are_operator_and_demo_only(operator, config):
+def test_order_direct_links_require_capital_area_and_demo(operator, config):
     root = ROOT + "/order"
     assert operator.get(root + "/" + "0"*64).status_code == 404
     with TestClient(app(config), base_url="https://testserver") as visitor:

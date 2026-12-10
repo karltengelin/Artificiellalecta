@@ -1,4 +1,4 @@
-"""Operatörens rapportanalys och portföljställningstagande i lokal demo."""
+"""Kapitalförvaltningens rapportanalys och bevakning i lokal demo."""
 
 from decimal import Decimal
 from sqlite3 import Error as SQLiteError
@@ -26,7 +26,7 @@ from capital.watch import CapitalWatch
 from capital.workspace import CapitalWorkspace, Position, Review, Thesis
 from services.errors import AccessDeniedError, BlockedError, ConflictError, InvalidInputError, NotFoundError, ServiceError
 from web.handler import render, service, settings
-from web.operator_auth import check_origin, current_session, operator_action, operator_actor
+from web.operator_auth import area_action, area_actor, check_origin, current_session, operator_action, operator_actor
 from web.operator_forms import HEADERS
 from web.routes.auth import auth_form
 
@@ -125,7 +125,7 @@ def _traces(workspace, root_id):
 def _page(request: Request, actor_id: str, *, work_id=None, version=None, compare=None, error=None,
           status=200, form_values=None, position_values=None):
     workspace = _workspace(request, actor_id)
-    reader = atlas_access(actor_id, "operator")
+    reader = atlas_access(actor_id, "portfolio_manager")
     latest = workspace.current_request(reader)
     current = workspace.gateway.read(latest, reader)
     comparisons = {key: value.label for key, value in current.data.instruments.items()
@@ -198,7 +198,7 @@ def _page(request: Request, actor_id: str, *, work_id=None, version=None, compar
 
 @router.get(ROOT)
 def board(request: Request):
-    actor = operator_actor(request)
+    actor = area_actor(request)
     try:
         return _page(request, actor.id)
     except ServiceError as exc:
@@ -207,10 +207,10 @@ def board(request: Request):
 
 @router.get(ROOT + "/bevakning")
 def watch_page(request: Request):
-    actor = operator_actor(request)
+    actor = area_actor(request)
     watch = CapitalWatch(_workspace(request, actor.id))
     response = render(request, "capital_watch.html", {
-        "operator_page": True, "root": ROOT, "overview": watch.overview(atlas_access(actor.id, "operator")),
+        "operator_page": True, "root": ROOT, "overview": watch.overview(atlas_access(actor.id, "portfolio_manager")),
     }, check_database=False)
     response.headers.update(HEADERS)
     return response
@@ -241,7 +241,7 @@ async def watch_action(request: Request, action: str):
 
 @router.get(ROOT + "/uppdrag/{work_id}")
 def detail(request: Request, work_id: str, analys: str | None = None, jamfor: str | None = None):
-    actor = operator_actor(request)
+    actor = area_actor(request)
     try:
         return _page(request, actor.id, work_id=work_id, version=analys, compare=jamfor)
     except ServiceError as exc:
@@ -251,7 +251,7 @@ def detail(request: Request, work_id: str, analys: str | None = None, jamfor: st
 @router.post(ROOT + "/uppdrag")
 async def start(request: Request):
     form = await auth_form(request, {"csrf_token", "question", "request_id"})
-    actor = operator_action(request, form)
+    actor = area_action(request, form)
 
     def start_work():
         try:
@@ -302,7 +302,7 @@ async def change(request: Request, work_id: str, action: str):
     if fields is None:
         raise HTTPException(404, "Kapitalåtgärden finns inte.")
     form = await auth_form(request, fields | {"csrf_token", "revision"})
-    actor = operator_action(request, form)
+    actor = area_action(request, form) if action == "analys" else operator_action(request, form)
 
     def update_work():
         workspace = _workspace(request, actor.id)

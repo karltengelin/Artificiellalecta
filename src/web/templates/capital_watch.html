@@ -2,22 +2,23 @@
 {% block title %}Morgonbevakning{% endblock %}
 {% block content %}
 <div class="capital-workspace" hx-boost="false">
-  <p class="capital-breadcrumb"><a href="{{ root }}">Kapitalförvaltning</a> / Morgonbevakning</p>
-  <section class="panel capital-panel">
-    <h1>Morgonbevakning</h1>
-    <p>Manuell engångskörning i Demo med lokala syntetiska källor.</p>
-    {% if overview.paused %}<p role="status">Bevakningen är pausad.</p>{% endif %}
+  <header class="capital-heading">
+    <div><h1>Morgonbevakning</h1><p>Källtäckning och händelser från den senaste manuella provkörningen.</p></div>
+    {% if operator_user %}
     <form method="post" action="{{ root }}/bevakning/{{ 'ateruppta' if overview.paused else 'pausa' }}">
       <input type="hidden" name="csrf_token" value="{{ operator_csrf }}">
       <button class="secondary" type="submit">{{ 'Återuppta bevakningen' if overview.paused else 'Pausa bevakningen' }}</button>
     </form>
-  </section>
+    {% endif %}
+  </header>
+  {% if overview.paused %}<p class="alert" role="status">Bevakningen är pausad.</p>{% endif %}
   {% set run = overview.run %}
   {% if run %}
   <section class="panel capital-panel">
     <h2>Källtäckning</h2>
+    {% set new_events = run.new_events | length %}
     <p role="status">{{ 'Full täckning' if run.state == 'complete' else 'Ofullständig täckning' }} till {{ run.requested_through }}.
-      {{ run.new_events | length }} nya händelser.</p>
+      {{ new_events }} {{ 'ny händelse' if new_events == 1 else 'nya händelser' }}.</p>
     {% set labels = {'complete': 'Full täckning', 'unavailable': 'Otillgänglig', 'gap': 'Lucka i källan', 'partial': 'Delvis läst'} %}
     <dl>{% for source in run.coverage.values() %}
       <dt>{{ source.title }}</dt><dd>{{ labels[source.state] }} · läst till {{ source.through }}</dd>
@@ -41,7 +42,7 @@
         {% endfor %}</ul>
         {% if event.handled_at %}
           <p>Uppföljd {{ event.handled_at }}</p>
-        {% else %}
+        {% elif operator_user %}
           <form method="post" action="{{ root }}/bevakning/folj-upp">
             <input type="hidden" name="csrf_token" value="{{ operator_csrf }}">
             <input type="hidden" name="plan" value="{{ run.plan }}">
@@ -53,7 +54,7 @@
     {% else %}<p>Inga händelser i arkivet.</p>{% endfor %}
   </section>
   {% else %}
-    <p>Ingen engångskörning finns sparad.</p>
+    <section class="panel capital-panel"><p>Ingen körning finns sparad för ditt konto i Demo.</p></section>
   {% endif %}
 </div>
 {% endblock %}
