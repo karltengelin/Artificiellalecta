@@ -77,6 +77,8 @@ Lokalt (demo) byggs samtalet i `create_app` när handläggaragenten och ärended
    **Införd 2026-12-09** efter backup `backups/20261209T052212Z`: två tomma tabeller med index, övriga
    radantal oförändrade, inga agenträttigheter och en ny körning gör ingenting.
 2. `scripts/setup/grant_agent_role.py --team forsakring` (torrkörning, därefter `--apply`) – läsrätt för `agent_forsakring` på
-   `invoices`, `bank_events` och `payment_allocations`.
+   `invoices`, `bank_events` och `payment_allocations`. **Satt 2026-12-10** efter backup
+   `backups/20261210T200656Z`: rollens övriga rättigheter oförändrade; med agentens anslutning går de tre tabellerna
+   att läsa medan samtalen och ärendemeddelandena nekas.
 3. Ärendepolicyns byte till `review_required: false` för `salary_report` (H9), bara när inga ärendeuppdrag
    är aktiva i Lakebase.

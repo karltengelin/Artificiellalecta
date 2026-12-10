@@ -13,6 +13,7 @@ from tests.case_work_helpers import (
     make_workspace,
     proposal,
     read_case,
+    register_previous,
     work,
 )
 from tests.conftest import seed_insurance
@@ -51,6 +52,7 @@ def test_hela_kedjan_med_manskligt_eller_automatiskt_beslut(tmp_path, automatic)
         Base.metadata.create_all(db.engine)
         seed_insurance(db.session_factory)
         env = make_workspace(db.session_factory, tmp_path, automatic=automatic)
+        register_previous(env)  # H9 jämför med föregående månad (B-063)
         number = create(env)
         ident = env.workspace.submit(number, "Handlägg", actor=HUMAN, key="hela", mode="handle")
         env.fake.queue(read_case(number), proposal())

@@ -378,6 +378,8 @@ stället för mot ett personscope: webbens betrodda kod bygger mandatet för den
 hör till uppdragets `worklist_ref`. Utan mandat är skillsen dolda; profilen, dispatchern och loopen kräver
 samma referens, och en specialist kan inte få mandatet genom delegering. Personuppgifter i samtalet läses
 med ett vanligt `ExecutionScope` som betrodd kod bygger ur handläggarens val ([handlaggare_dialog.md](handlaggare_dialog.md)).
+För listorna har `agent_forsakring` också `SELECT` på `invoices`, `bank_events` och `payment_allocations`; satt i
+Lakebase 2026-12-10 efter backup och operatörens OK.
 
 **Första aggregattjänsten byggd i 3c-B (2026-10-25, B-035):** `estimate_parameter_change_impact` (`tjänstelager.md` §9.5) döljer celler med 1–9 individer, döljer vid behov fler så att en dold cell inte kan räknas fram ur totalen, och avrundar belopp till hela tusental kronor. Den skyddar varje enskilt svar. Skyddet mot differenser mellan upprepade anrop ligger i parametermandatet sedan 3c-T: i podden `bestand` får aktuarieagenten bara anropa den med exakt den parameter, det värde, den giltighetsdag och den horisont som uppdragets godkända förslag anger.
 

@@ -191,6 +191,8 @@ def test_dispatchern_hela_vagen_med_agentrollen(db):
     assert {d.skill for d in profile.visible()} == {
         "get_case", "get_insured_overview", "get_premium_history", "get_salary_reports",
         "register_salary_report", "calculate_premium_preview",
+        # regelverket monteras hos försäkringsteamet sedan B-063 (projekt 12 steg 5)
+        "get_product_parameters", "list_regulatory_documents", "read_regulatory_document",
     }
     outcome = Dispatcher(profile, service, run_id="run-pg", scope=scope).dispatch([
         ToolCall(id="c1", name="get_insured_overview",
