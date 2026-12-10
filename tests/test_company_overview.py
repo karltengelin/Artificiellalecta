@@ -42,8 +42,16 @@ def test_aggregaten_ar_agentnivå_utan_personuppgifter_och_monteras_bara_for_cen
         assert service.decision(name).effective == AgentAccess.AGENT
         assert eco.pod_of(name) == "bolagslage"
     assert eco.pods["bolagslage"].mountable_by == ("operator_central",)
-    for name in ("list_cases", "get_receivables", "get_pension_status"):
-        assert service.decision(name).effective == AgentAccess.HUMAN_ONLY, "handläggarnas läsningar är oförändrade"
+
+    # B-063 H5: listorna hör till försäkringens arbetslistmandat.
+    worklists = eco.pods["arbetslistor"]
+    assert worklists.mountable_by == ("forsakring",)
+    for name in ("list_cases", "list_insured_persons", "list_invoices", "get_receivables"):
+        assert default_registry.get(name).kind.value == "read"
+        assert service.decision(name).effective == AgentAccess.AGENT
+        assert worklists.skills[name].service_operation == name
+        assert worklists.skills[name].worklist_mandate
+    assert service.decision("get_pension_status").effective == AgentAccess.HUMAN_ONLY
 
 
 def test_smaceller_doljs_sa_att_de_inte_kan_raknas_fram():

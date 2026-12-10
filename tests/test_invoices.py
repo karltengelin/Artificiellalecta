@@ -267,5 +267,6 @@ def test_fakturor_andras_inte_och_far_unik_ocr(db):
 
 def test_agenter_far_inte_fakturera(db):
     layer = ServiceLayer(session_factory=db.session_factory, rules=ProductRuleCatalog(today=START))
-    for name in ("create_invoice", "check_overdue_invoices", "get_invoice", "list_invoices"):
+    for name in ("create_invoice", "check_overdue_invoices", "get_invoice"):
         assert layer.decision(name).effective == AgentAccess.HUMAN_ONLY
+    assert layer.decision("list_invoices").effective == AgentAccess.AGENT  # B-063 H5

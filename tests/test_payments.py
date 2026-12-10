@@ -261,8 +261,9 @@ class TestFordringar:
 
 def test_agenter_far_inte_hantera_betalningar(db):
     layer = ServiceLayer(session_factory=db.session_factory, rules=ProductRuleCatalog(today=START))
-    for name in ("import_bank_file", "allocate_unmatched_payment", "get_receivables"):
+    for name in ("import_bank_file", "allocate_unmatched_payment"):
         assert layer.decision(name).effective == AgentAccess.HUMAN_ONLY
+    assert layer.decision("get_receivables").effective == AgentAccess.AGENT  # B-063 H5
 
 
 class TestInbetalningslistan:
