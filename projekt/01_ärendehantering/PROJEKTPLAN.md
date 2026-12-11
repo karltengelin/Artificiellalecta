@@ -100,6 +100,7 @@ Den närmaste fråge-/rapportkedjan i [projekt 10](../10_operatörscentral/PROJE
 - Agentförslag och hela ärendeflödet är slutverifierade i F5-5–6 (klart 2026-11-02, se ATT_GORA).
 - Verifiera hela verksamhetsflödet med ärendearbetaren från 2026-11-01 enligt [planen](../../02_system/arendedialog_och_automation.md); välj återkommande ärendefall och aktivera därefter F5-7:s schema/policy. Designstopp 2026-11-02: [beslutsunderlaget](SJALVSTANDIGA_ARENDEN_BESLUTSFORSLAG.md) godkänt som B-043. Policyn `case-work-v2` verifierad i demo, `svc_test` och Lakebase samma dag och mergad till main; uppgiften i Windows Schemaläggaren skapades 2026-11-03, och de första körningarna 2026-11-04 och 2026-11-07 gick utan fel med tom kö.
 - Samordna modelloberoende bolagsdialog med [projekt 10](../10_operatörscentral/PROJEKTPLAN.md), OC-3, och försäkringsteamets område med OC-8 (B-036).
+- *2026-12-11:* [beslutsförslaget om standardflöden på schema](STANDARDFLODEN_BESLUTSFORSLAG.md) väntar på Karls val SF1–SF10: paket A:s kedja och en förberedd månadsstängning körs av betrodd kod före ärendearbetaren, och bara undantag blir ärenden.
 
 ## Öppna designfrågor
 
