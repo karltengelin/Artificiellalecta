@@ -30,6 +30,7 @@ from agents.gateways.regulatory import (
 from ai import ToolSpec
 from capital.agent_tools import ANALYZE, MARKET, PORTFOLIO, POSITION, THESIS, Empty, EquityDraft, PortfolioDraft
 from capital.dialogue_sources import WATCH
+from capital.lakebase_status import STATUS_TOOL
 from services.errors import AccessDeniedError, ServiceError
 
 
@@ -163,6 +164,8 @@ GATEWAY_TOOLS = {
                       "specialistutkast och tillgänglig genomlysning i rapportfallet."),
         _capital_tool(WATCH, "portfolj", "read", Empty,
                       "Läs källtäckning och antal uppföljningspunkter från kontots senaste demobevakning."),
+        _capital_tool(STATUS_TOOL, "portfolj", "read", Empty,
+                      "Läs kapitalets driftstatus i Lakebase: radantal för portföljer, innehav och affärer."),
         _capital_tool(POSITION, "portfolj", "write", PortfolioDraft,
                       "Spara behåll eller bevaka med motivering och uppföljning. Ett frivilligt orderutkast omprövas "
                       "med provportföljens ordinarie riskkontroller och sparas för operatören."),

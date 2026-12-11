@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Kapitalets driftstatus{% endblock %}
+{% block content %}
+<div class="capital-workspace" hx-boost="false">
+  <header class="capital-heading">
+    <div><h1>Kapitalets driftstatus</h1><p>Skrivskyddad översikt över registrerade rader i Lakebase.</p></div>
+  </header>
+  {% if notice %}<p class="alert" role="status">{{ notice }}</p>{% endif %}
+  {% if counts is not none %}
+  <section class="panel capital-panel">
+    <h2>Registrerade rader</h2>
+    <dl>{% for resource, count in counts.items() %}
+      <dt>{{ labels[resource] }}</dt><dd>{{ count | number }}</dd>
+    {% endfor %}</dl>
+    <p class="muted">Källa <code>{{ source }}</code></p>
+  </section>
+  {% if answer %}
+  <section class="panel capital-panel" aria-labelledby="capital-status-answer">
+    <h2 id="capital-status-answer">Portföljförvaltningsagenten</h2>
+    <p>{{ answer }}</p>
+  </section>
+  {% endif %}
+  <form method="post" action="/team/kapital/samtal">
+    <input type="hidden" name="csrf_token" value="{{ area_csrf }}">
+    <button type="submit">Förklara driftstatusen</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}
