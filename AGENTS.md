@@ -81,6 +81,12 @@ Migrationer, `create_tables`-körningar och seed-/genereringsskript mot den dela
 körs aldrig av två agenter samtidigt. Innan ett sådant skript körs: flagga det till operatören och
 bekräfta att ingen annan agent kör mot samma databas just nu.
 
+**Undantag för standardflödet (B-064):** standardflödets varv (`scripts/operations/run_standard_flow.py`)
+har ett stående OK för stegen i B-064 punkt 1 inom policyn och körs på schema utan att flaggas varje gång.
+Varvet tar backup innan det skriver och håller Postgres-låset `pg_try_advisory_lock(6064, 1)` under hela
+körningen. Migrationer och manuella körskript kräver som förut backup och operatörens OK, och körs med
+spärrfilen `drift/PAUS` i huvudkatalogen på, så att varvet inte skriver samtidigt.
+
 ### 4.6 Integration till main
 Egen branch sköts helt av agenten – commit och push kräver inget godkännande i förväg. Merge till `main`
 görs också av agenten själv, men bara efter operatörens explicita muntliga OK i chatten för just den
