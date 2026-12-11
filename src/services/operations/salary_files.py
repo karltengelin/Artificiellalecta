@@ -470,6 +470,10 @@ class SalaryFileApproval(BaseModel):
     employer_org_number: str = Field(pattern=r"^\d{10}$")
     file_reference: str = Field(min_length=1, max_length=60)
     expected_digest: str = Field(pattern=r"^[a-f0-9]{64}$", description="review_digest från granskningen")
+    decision_note: str | None = Field(
+        default=None, min_length=1, max_length=2000,
+        description="Valfri anteckning till beslutet, t.ex. standardflödets policy vid automatiskt godkännande (B-064)",
+    )
 
 
 class CaseRef(BaseModel):
@@ -557,6 +561,7 @@ def approve_salary_file(ctx: OperationContext, data: SalaryFileApproval) -> Sala
     file.status = "approved"
     file.validation, file.review_digest = validation, digest
     file.decided_by, file.decided_at = ctx.actor.id, datetime.now(UTC)
+    file.decision_note = data.decision_note
     file.outcome = {
         "salary_reports": reports, "premium_transactions": premium_ids,
         "premium_total_sek": str(premium_total), "cases": [c.model_dump() for c in cases],

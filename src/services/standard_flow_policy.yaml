@@ -1,0 +1,18 @@
+# Standardflödets policy (B-064, SF6). Granskad konfiguration: en ändring görs med commit och merge, och varje
+# varv binder filens SHA-256. Ingen agent, ingen webbtext och inget skript kan ändra den under körning.
+# Varvet pausas utan merge med spärrfilen drift/PAUS i huvudkatalogen.
+schema_version: 1
+policy_id: standard-flow-v1
+# Stegen i den ordning varvet kör dem (§4.1 i beslutsförslaget). false stänger av steget.
+steps:
+  salary_intake: true            # löneunderlagsfiler ur inkorgen -> import_salary_file
+  salary_approval: true          # approve_salary_file när filen klarar gränserna nedan
+  invoicing: true                # create_invoice för godkända filers premieperiod
+  bank_intake: true              # bankfiler ur inkorgen -> import_bank_file
+  overdue: true                  # check_overdue_invoices
+  close_paid_reminders: true     # stänger payment_overdue när fakturan är betald
+  month_close_preparation: true  # prepare_month_close och ett ärende till operatören; stängningen är mänsklig
+salary_approval:
+  row_max_change: 0.20           # lönen mot personens förra registrerade månad (samma gräns som B-063 H9)
+  file_max_change: 0.20          # lönesumman mot arbetsgivarens förra godkända fil
+  sample_every: 10               # den första och därefter var tionde automatiskt godkända fil blir stickprov

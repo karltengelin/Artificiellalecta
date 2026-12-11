@@ -1,0 +1,11 @@
+# Motpartskalendern för standardflödets inkorg (B-064 SF3). Levererar med scripts/simulation/deliver_counterparty_files.py
+# före varvet. Simulatorn skriver aldrig i databasen; facit hamnar utanför inkorgen.
+schema_version: 1
+seed: 64
+employers:
+  "5560000001":
+    salary_day: 25            # filen lämnas den 25:e, som i paket C
+    period_lag_months: 1      # och gäller föregående månad
+    first_period: 2026-12-01  # period 2026-11 körs för hand i paket A (tidigast 2026-12-08)
+    salary: {}                # inga avvikelser; ange t.ex. missing: 1 för att pröva ett stopp
+    payment: {kind: on_time, days_after_invoice: 5}

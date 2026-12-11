@@ -51,11 +51,15 @@ _JSON = JSON(none_as_null=True).with_variant(JSONB(none_as_null=True), "postgres
 #: Ärendet gäller kollektivet, inte en person
 #: capital_buffer: bolagskontot understiger aktuariens E_min efter en månads stängning (PR-ITP1-028, A8 steg b,
 #: B-059). Gäller bolaget, inte en person; inga operationer stoppas i v1
+#: flow_exception: standardflödet stannade utan ärendetyp som passar – en fil i inkorgen som inte gick att läsa in
+#: (avsändaren kan vara okänd) eller månadsstängningen som är redo eller blockerad (B-064 SF8). Kan sakna person
+#: och arbetsgivare
 CASE_TYPES = ("salary_report", "salary_file_deviation", "payment_overdue", "payment_unmatched",
               "payout_reconstruction", "payout_request", "payout_review", "company_capital", "payout_hindrance",
-              "tax_status", "death_report", "death_recovery", "inheritance_pool", "capital_buffer")
+              "tax_status", "death_report", "death_recovery", "inheritance_pool", "capital_buffer", "flow_exception")
 #: Ärendetyper som får sakna både försäkrad och arbetsgivare
-SUBJECTLESS_CASE_TYPES = ("payment_unmatched", "company_capital", "inheritance_pool", "capital_buffer")
+SUBJECTLESS_CASE_TYPES = ("payment_unmatched", "company_capital", "inheritance_pool", "capital_buffer",
+                          "flow_exception")
 CASE_STATUSES = ("open", "in_progress", "waiting_approval", "waiting_info", "closed")
 CASE_OUTCOMES = ("approved", "rejected", "supplement_requested", "manual_review", "no_action")
 #: system: betrodd bevakning som upptäcker ärendet själv, t.ex. förfallen faktura (B-046)

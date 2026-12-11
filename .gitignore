@@ -71,6 +71,11 @@ logs/
 # --- Databasbackuper (scripts/maintenance/backup_database.py) – innehåller personuppgifter ---
 backups/
 
+# --- Standardflödet (B-064): inkorg, simulatorns facit och spärrfilen drift/PAUS – i huvudkatalogen, utanför git ---
+inkorg/
+simulering/
+drift/
+
 # --- Editorer och OS ---
 .vscode/
 .idea/

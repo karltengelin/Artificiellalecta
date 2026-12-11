@@ -11,7 +11,7 @@ dependents = ["agents", "web", "tooling"]
 [suites.premiums]
 description = "Löneunderlag, premie, faktura, inbetalning, överlämning till månadsjournalen och produktparametrar"
 status = "partial"
-tests = ["tests/test_premium_month.py", "tests/test_calculate_itp1_premium.py", "tests/test_product_parameters.py", "tests/test_product_parameter_changes.py", "tests/test_services_write_ops.py", "tests/test_bank_calendar.py", "tests/test_premium_basis.py", "tests/test_salary_files.py", "tests/test_invoices.py", "tests/test_ocr.py", "tests/test_payments.py", "tests/test_premium_month_export.py", "tests/test_migration_premium_flow.py", "tests/test_period_2026_11_scripts.py"]
+tests = ["tests/test_premium_month.py", "tests/test_calculate_itp1_premium.py", "tests/test_product_parameters.py", "tests/test_product_parameter_changes.py", "tests/test_services_write_ops.py", "tests/test_bank_calendar.py", "tests/test_premium_basis.py", "tests/test_salary_files.py", "tests/test_invoices.py", "tests/test_ocr.py", "tests/test_payments.py", "tests/test_premium_month_export.py", "tests/test_migration_premium_flow.py", "tests/test_period_2026_11_scripts.py", "tests/test_standard_flow.py", "tests/test_migration_flow_exception.py"]
 dependents = ["services", "agents", "web", "insights", "data", "tooling"]
 
 [suites.pensions]
@@ -109,7 +109,7 @@ dependents = ["tooling"]
 [suites.data]
 description = "Datamodeller, backup och migrationer"
 status = "active"
-tests = ["tests/test_premium_month.py", "tests/test_actuarial_workspace.py", "tests/test_case_workspace_postgres.py", "tests/test_migration_team_conversations.py", "tests/test_backup.py", "tests/test_migration_cases.py", "tests/test_migration_premium_flow.py", "tests/test_migration_payout_parts.py", "tests/test_migration_capital_ledger.py", "tests/test_migration_month_close.py", "tests/test_migration_payout_plans.py", "tests/test_migration_pension_claims.py", "tests/test_migration_payout_orders.py", "tests/test_migration_death_reports.py", "tests/test_migration_actuarial_checks.py", "tests/test_migration_t3.py", "tests/test_models_cases.py", "tests/test_models_uuid.py", "tests/test_portfolio_models.py", "tests/test_product_parameters.py"]
+tests = ["tests/test_premium_month.py", "tests/test_actuarial_workspace.py", "tests/test_case_workspace_postgres.py", "tests/test_migration_team_conversations.py", "tests/test_backup.py", "tests/test_migration_cases.py", "tests/test_migration_premium_flow.py", "tests/test_migration_payout_parts.py", "tests/test_migration_capital_ledger.py", "tests/test_migration_month_close.py", "tests/test_migration_payout_plans.py", "tests/test_migration_pension_claims.py", "tests/test_migration_payout_orders.py", "tests/test_migration_death_reports.py", "tests/test_migration_actuarial_checks.py", "tests/test_migration_flow_exception.py", "tests/test_migration_t3.py", "tests/test_models_cases.py", "tests/test_models_uuid.py", "tests/test_portfolio_models.py", "tests/test_product_parameters.py"]
 dependents = []
 
 [suites.design]
@@ -161,10 +161,13 @@ postgres = [
   "tests/test_capital_buffer.py::test_kedjan_mot_postgres",
   "tests/test_valuation_close.py::test_kedjan_mot_postgres",
   "tests/test_migration_actuarial_checks.py",
+  "tests/test_migration_flow_exception.py::test_migrationen_blir_identisk_med_create_all_och_ar_idempotent",
+  "tests/test_migration_flow_exception.py::test_saknad_a8_stoppar",
+  "tests/test_migration_flow_exception.py::test_varvet_mot_postgres_torrkorning_las_och_skarpt",
   "tests/test_migration_team_conversations.py::test_migrationen_mot_postgres_ar_idempotent_och_rubbar_inga_rader",
   "tests/test_period_2026_11_scripts.py::test_kedjan_mot_postgres",
 ]
-integration = ["tests/test_company_missions.py", "tests/test_web_actuary.py", "tests/test_web_valuations.py", "tests/test_web_development.py", "tests/test_services_postgres.py", "tests/test_agents_postgres_role.py", "tests/test_services_transactions.py", "tests/test_web_cases.py", "tests/test_agents_case_runs.py", "tests/test_backup.py", "tests/test_migration_cases.py", "tests/test_migration_premium_flow.py", "tests/test_migration_payout_parts.py", "tests/test_migration_capital_ledger.py", "tests/test_migration_month_close.py", "tests/test_migration_payout_plans.py", "tests/test_migration_pension_claims.py", "tests/test_migration_payout_orders.py", "tests/test_migration_death_reports.py", "tests/test_product_parameters.py", "tests/test_portfolio_impact.py", "tests/test_agents_teams.py"]
+integration = ["tests/test_company_missions.py", "tests/test_web_actuary.py", "tests/test_web_valuations.py", "tests/test_web_development.py", "tests/test_services_postgres.py", "tests/test_agents_postgres_role.py", "tests/test_services_transactions.py", "tests/test_web_cases.py", "tests/test_agents_case_runs.py", "tests/test_backup.py", "tests/test_migration_cases.py", "tests/test_migration_premium_flow.py", "tests/test_migration_payout_parts.py", "tests/test_migration_capital_ledger.py", "tests/test_migration_month_close.py", "tests/test_migration_payout_plans.py", "tests/test_migration_pension_claims.py", "tests/test_migration_payout_orders.py", "tests/test_migration_death_reports.py", "tests/test_migration_flow_exception.py", "tests/test_product_parameters.py", "tests/test_portfolio_impact.py", "tests/test_agents_teams.py"]
 security = ["tests/test_company_missions.py", "tests/test_web_actuary.py", "tests/test_web_valuations.py", "tests/test_web_development.py", "tests/test_web_auth.py", "tests/test_web_roles.py", "tests/test_web_company_dialogue.py", "tests/test_company_overview.py", "tests/test_services_access.py", "tests/test_services_transactions.py", "tests/test_agents_dispatcher.py", "tests/test_agents_ecosystem.py", "tests/test_agents_external_services.py", "tests/test_agents_gateways.py", "tests/test_agents_documents.py", "tests/test_agents_journal.py", "tests/test_agents_skills.py", "tests/test_agents_postgres_role.py", "tests/test_ai_boundaries.py", "tests/test_portfolio_impact.py::TestIngaIndividuppgifter", "tests/test_portfolio_impact.py::TestAtkomst", "tests/test_agents_teams.py::TestGatewayverktyg", "tests/test_agents_teams.py::TestParametermandatet"]
 
 # Alla matchande regler förenas. dependents utvidgar sedan kodändringens urval transitivt.
@@ -181,7 +184,7 @@ paths = [
 full = true
 
 [[rules]]
-paths = ["src/skills/calculation/**", "src/utils/bank_calendar.py", "src/utils/ocr.py", "src/services/operations/invoices.py", "src/models/invoice.py", "src/services/operations/payments.py", "src/models/bank.py", "src/services/parameters.py", "src/services/operations/premium_basis.py", "src/services/operations/salary_files.py", "src/models/salary_file.py", "src/services/operations/premiums.py", "src/services/operations/salary.py", "src/services/operations/corrections.py", "src/services/operations/product_parameters.py", "src/services/premium_month_export.py", "src/services/operations/premium_export.py"]
+paths = ["src/skills/calculation/**", "src/utils/bank_calendar.py", "src/utils/ocr.py", "src/services/operations/invoices.py", "src/models/invoice.py", "src/services/operations/payments.py", "src/models/bank.py", "src/services/parameters.py", "src/services/operations/premium_basis.py", "src/services/operations/salary_files.py", "src/models/salary_file.py", "src/services/operations/premiums.py", "src/services/operations/salary.py", "src/services/operations/corrections.py", "src/services/operations/product_parameters.py", "src/services/premium_month_export.py", "src/services/operations/premium_export.py", "src/services/standard_flow.py", "src/services/standard_flow_policy.yaml", "src/services/operations/standard_flow.py", "src/simulation/counterparty_calendar.py", "src/simulation/counterparty_calendar.yaml", "scripts/operations/**", "scripts/simulation/deliver_counterparty_files.py", "src/utils/migration_flow_exception.py", "scripts/migrations/migrate_flow_exception.py"]
 suites = ["premiums", "simulation"]
 
 [[rules]]

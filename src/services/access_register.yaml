@@ -122,6 +122,7 @@ operations:
   check_overdue_invoices: HUMAN_ONLY  # daglig bevakning: payment_overdue-ärenden och eskalering (B-046)
   import_bank_file: HUMAN_ONLY        # bankfil: inbetalningar matchas på OCR och betalare i samma transaktion (B-046)
   allocate_unmatched_payment: HUMAN_ONLY  # fördelning från avstämningskontot efter verifierad betalare (B-046)
+  record_flow_case: HUMAN_ONLY        # standardflödets stoppärenden, skapas av betrodd kod som systemaktör (B-064 SF8)
   correct_premium_transaction: HUMAN_ONLY  # rättelse med motpost; negativ ändring avgörs av människa (PR-ITP1-019, -031)
 
   # Stamdata och anslutning (Fas 4 S5). Gäller också golvet: write utan godkänd regel -> HUMAN_ONLY.
