@@ -194,7 +194,10 @@ Varje val kan godkännas för sig. Rekommendationen står först.
 
 ## 6. Vad januariutbetalningen ska visa
 
-Den här listan ska bockas av när utbetalningen görs för hand i januari. Svaren förs in i §7.
+Den här listan ska bockas av när utbetalningen görs för hand i januari. Svaren förs in i §7. Generalrepetitionen
+2026-12-11 på en kopia i `svc_test` gav facit för punkt 1–4: fyra uppdrag och fem rader, brutto 21 664,63 kr, skatt
+6 418 kr, inga blockerade, i tid när stängning och godkännande görs 2027-01-04, och skulden noll efter kvittona
+([rapporten](../../scripts/simulation/januari_repetition/RAPPORT.md)).
 
 1. Hur många dagar efter betalningsdagen 2027-01-04 decembers stängning, filen, godkännandet och kvittona
    kom, och om förseningen syntes i filen.
