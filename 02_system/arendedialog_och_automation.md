@@ -61,7 +61,8 @@ global försvagning av åtkomstregistret.
 
 Levererad konfiguration för `salary_report` (`case-work-v3`, B-043 och B-063):
 
-- `review_required: true`: registreringsförslaget väntar på handläggaren.
+- `review_required: false` (sedan 2026-12-11, B-063 H9): ett förslag inom `automation`-gränserna avslutas av
+  betrodd kod utan godkännande; allt annat väntar på handläggaren som tidigare.
 - `auto_close: true`: ett överlämnat ärende avslutas efter verifierad åtgärd
   och beslut. Läs-/deluppdrag stänger inte ärendet.
 - `schedule.enabled: true` från 07.00 i `Europe/Stockholm`, inklusive
@@ -81,8 +82,7 @@ och väntande uppdrag binder den tidigare policyns hash och stoppas annars
 för handläggare. Beslutsunderlaget finns i
 [SJALVSTANDIGA_ARENDEN_BESLUTSFORSLAG.md](../projekt/01_ärendehantering/SJALVSTANDIGA_ARENDEN_BESLUTSFORSLAG.md).
 
-`review_required: false` kan senare aktiveras genom granskad konfigurationsändring.
-Den betrodda arbetaren använder då `complete_case_automatically` och kontrollerar
+Med `review_required: false` (påslaget 2026-12-11, se nedan) använder den betrodda arbetaren `complete_case_automatically` och kontrollerar
 i samma transaktion som verkställigheten:
 
 1. Att uppdraget gäller hela ärendet och fortfarande är aktivt.
@@ -107,9 +107,11 @@ andra operationer får inget generellt undantag genom ärendepolicyn.
 
 Från `case-work-v3` har policyn ett block `automation` per ärendetyp: `new_max_change: 0.20`,
 `correction_max_increase: 0.10`, `sample_every: 10` och `close_duplicates: true`. Blocket används bara när
-`review_required: false`. Den levererade policyn har fortfarande `review_required: true`; bytet är ett
-separat steg efter merge, backup och operatörens OK, och görs bara när inga ärendeuppdrag är aktiva i
-måldatabasen (policyns hash ändras). Redan övergången från `case-work-v2` till `v3` ändrar hashen: när
+`review_required: false`. Den levererade policyn har `review_required: false` sedan 2026-12-11, påslaget efter
+operatörens OK när inga ärendeuppdrag var aktiva i Lakebase (policyns hash ändras). Den dagliga arbetaren
+läser policyn från huvudutcheckningen. H9 gäller bara ärenden av typen `salary_report`; arbetsgivarfiler går
+sedan paket A genom filflödet, där avvikelser blir `salary_file_deviation`, så i Lakebase märks bytet först
+när det finns öppna löneunderlagsärenden. Redan övergången från `case-work-v2` till `v3` ändrar hashen: när
 main med v3 når den dagliga arbetaren stoppas köade uppdrag som bundit v2 för handläggare. Mergen görs
 därför när inga ärendeuppdrag är aktiva i Lakebase.
 

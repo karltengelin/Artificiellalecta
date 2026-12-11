@@ -81,4 +81,4 @@ Lokalt (demo) byggs samtalet i `create_app` när handläggaragenten och ärended
    `backups/20261210T200656Z`: rollens övriga rättigheter oförändrade; med agentens anslutning går de tre tabellerna
    att läsa medan samtalen och ärendemeddelandena nekas.
 3. Ärendepolicyns byte till `review_required: false` för `salary_report` (H9), bara när inga ärendeuppdrag
-   är aktiva i Lakebase.
+   är aktiva i Lakebase. **Gjort 2026-12-11** efter Karls OK, utan aktiva uppdrag eller väntande förslag.

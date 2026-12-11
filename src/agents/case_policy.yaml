@@ -2,9 +2,9 @@ schema_version: 1
 policy_id: case-work-v3
 case_types:
   salary_report:
-    review_required: true
-    # B-063 H9: gränserna för avslut utan granskning. Gäller först när review_required sätts till false,
-    # vilket görs som eget steg efter merge när inga ärendeuppdrag är aktiva i måldatabasen.
+    # B-063 H9: avslut utan granskning inom gränserna nedan. Påslaget 2026-12-11 efter Karls OK, när inga
+    # ärendeuppdrag var aktiva i Lakebase. Allt utanför gränserna går fortfarande till godkännandekön.
+    review_required: false
     automation:
       new_max_change: 0.20
       correction_max_increase: 0.10

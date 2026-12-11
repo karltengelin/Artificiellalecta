@@ -340,10 +340,14 @@ def test_dagligt_urval_haller_dagstaket_och_gar_vidare_till_nya_arenden(insuranc
     assert env.workspace.view(second, HUMAN)["messages"][0]["role"] == "system"
 
 
-def test_levererad_policy_foljer_b043():
+def test_levererad_policy_foljer_b043_och_b063():
     policy, _ = CasePolicy.load()
     rule = policy.case_types["salary_report"]
-    assert rule.review_required and rule.auto_close
+    # B-063 H9 påslaget 2026-12-11: avslut utan granskning bara inom gränserna, stickprov var tionde
+    assert not rule.review_required and rule.auto_close
+    automation = rule.automation
+    assert (automation.new_max_change, automation.correction_max_increase) == (0.20, 0.10)
+    assert automation.sample_every == 10 and automation.close_duplicates
     assert (rule.max_jobs_per_day, rule.max_daily_cost_usd) == (20, 5.0)
     schedule = rule.schedule
     assert schedule.enabled and (schedule.timezone, schedule.hour, schedule.minute) == ("Europe/Stockholm", 7, 0)
