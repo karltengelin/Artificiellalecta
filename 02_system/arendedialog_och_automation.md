@@ -168,6 +168,25 @@ Mer detaljerade urvalsregler
 läggs till när de återkommande ärendena valts. Sedan B-043 filtrerar policyn
 på sort och källa, och `max_cases` hindrar urvalet från att fylla hela dagsbudgeten.
 
+### Standardflödet före ärendearbetaren (B-064)
+
+Sedan B-064 körs paket A:s kedja och en förberedd månadsstängning av betrodd kod före ärendearbetaren, så att
+ärendena som arbetaren väljer redan finns (se [tjänstelager §9.23](tjänstelager.md) och
+[beslutsförslaget](../projekt/01_ärendehantering/STANDARDFLODEN_BESLUTSFORSLAG.md)). Samma Windows-uppgift kör i
+tur och ordning, från huvudkatalogen:
+
+```powershell
+python scripts/simulation/deliver_counterparty_files.py --db lakebase
+python scripts/operations/run_standard_flow.py --db lakebase --once
+python scripts/agents/run_case_worker.py --db lakebase --once
+```
+
+Ärendearbetaren körs även om varvet stoppat. Varvet skriver en statusrad till `logs/standard_flow.log` med
+mottagna filer, automatiskt godkända, väntande på handläggare, fakturor, bankhändelser, påminnelser,
+månadsstängningens läge och nya ärenden per typ, utan personuppgifter. Spärrfilen `drift/PAUS` pausar leveransen
+och varvet utan merge. **Inte infört i Lakebase:** migrationen `migrate_flow_exception.py` och en vecka med
+`--dry-run` kräver backup och Karls OK, tidigast efter 2026-12-16 (B-064 SF10). Uppgiften ändras av operatören.
+
 En körning som stod som `running` efter en processkrasch körs aldrig om
 automatiskt. Operatören kontrollerar att föregående arbetare har stoppats,
 markerar den för avstämning och kontrollerar förslag/händelser. Ett okänt
@@ -345,7 +364,8 @@ Detta är första byggda ärendeförmågan, inte hela den färdiga organisatione
   byggda. Samtalskomplettering här är handläggarens underlag.
 - Flera mänskliga roller/teammedlemskap, centralens generella teamsamtal och
   fler ärendetyper ingår i fortsättningen.
-- Automatisk slutbehandling är inte aktiverad (B-043 val C). Det dagliga
+- Automatisk slutbehandling var avstängd enligt B-043 val C; sedan 2026-12-11 avslutas
+  löneunderlagsärenden som klarar B-063 H9 utan godkännande (se ovan). Det dagliga
   urvalet är påslaget i policyn och verifierat i Lakebase. Det körs där
   vardagar 07.05 från 2026-11-04; uppgiften i Windows Schemaläggaren skapades 2026-11-03.
   Den körs bara när operatören är inloggad, och en missad start körs vid nästa

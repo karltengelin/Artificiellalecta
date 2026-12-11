@@ -580,7 +580,7 @@ Beslutat i **B-046** och [P1-PREMIE-001](../projekt/01_ärendehantering/PREMIEFL
 |---|---|---|---|---|
 | `import_salary_file` | `write` | Ja | `HUMAN_ONLY` | Tar emot en fil per arbetsgivare och period, kontrollerar kontrollsumman och validerar varje rad. Sparar fil och valideringsresultat; registrerar inga löner eller premier |
 | `get_salary_file` | `read` | Ja | `HUMAN_ONLY` | Sammanställning, varje rads utfall och saknade rader. En fil som väntar valideras om mot dagens bestånd och får en aktuell granskningssumma |
-| `approve_salary_file` | `write` | Ja | `HUMAN_ONLY` | Godkänner med granskningssumman. I en transaktion: giltiga rader registreras med `register_salary_report`, premieunderlag skapas med `create_premium_from_salary_report` och avvikande eller saknade rader blir ärenden |
+| `approve_salary_file` | `write` | Ja | `HUMAN_ONLY` | Godkänner med granskningssumman och en valfri beslutsanteckning (`decision_note`; standardflödet anger policyn där, B-064). I en transaktion: giltiga rader registreras med `register_salary_report`, premieunderlag skapas med `create_premium_from_salary_report` och avvikande eller saknade rader blir ärenden |
 | `reject_salary_file` | `write` | Nej | `HUMAN_ONLY` | Avslår med motivering. Registrerar ingenting och skapar ett uppföljningsärende |
 | `list_salary_files` | `read` | Nej | `HUMAN_ONLY` | Filerna med status, sparad sammanställning, antal ärenden och beslut, utan individrader (steg 7). Saknas premieflödets tabeller returneras en tom lista med `missing_tables` i stället för ett fel |
 
@@ -1016,6 +1016,21 @@ Designstoppet för [projekt 12](../projekt/12_arbetsytor_och_granssnitt/DESIGNST
 | `get_case_overview` | `read` | Nej | `AGENT` | Öppna ärenden per typ och status och antal stängda, utan ärendenummer |
 | `get_receivables_overview` | `read` | Nej | `AGENT` | Fakturerat, inbetalt, fördelat, avstämningskontot, öppna fordringar, antal öppna och förfallna fakturor och om avstämningen går ihop. Inga fakturarader eller arbetsgivare |
 | `get_pension_overview` | `read` | Nej | `AGENT` | Införda steg, senast stängda och nästa öppna månad, uttagsdelar per läge, antal som fyller 66 inom tolv månader, öppna pensionsärenden per typ och saldona för betalningsskulden, bolagskontot, skatteskulden och arvsvinstpoolen. Inga ärendenummer |
+
+### 9.23 Standardflödet på schema (B-064) – vad som körs och var det stannar
+
+Beslutat i **B-064** efter [beslutsförslaget](../projekt/01_ärendehantering/STANDARDFLODEN_BESLUTSFORSLAG.md). Paket A:s kedja och en förberedd månadsstängning körs av betrodd kod, och bara undantag blir ärenden. Kod: `src/services/standard_flow.py` (varvet), `src/services/standard_flow_policy.yaml` (policyn), `src/services/operations/standard_flow.py` (stoppärendena) och `scripts/operations/run_standard_flow.py` (körskriptet). Ingen modell anropas och inga agentbefogenheter ändras.
+
+- **Stegen** i policyns ordning, som systemaktören `standard_flow:<steg>` med motiveringen "Standardflöde enligt B-064, policy `<id>@<hash>`": lönefiler ur inkorgen (`import_salary_file`), filgodkännande (`approve_salary_file` som `standard_flow:salary_file`, med beslutsanteckning), fakturering (`create_invoice` för godkända filers premieperiod med öppet underlag), bankfiler ur inkorgen (`import_bank_file`), bevakningen (`check_overdue_invoices`), stängning av betalda påminnelser (`close_case`, ingen åtgärd) och månadsstängningens förberedelse (`prepare_month_close`). Själva stängningen (`close_policy_month`) är mänsklig och nekar systemaktören.
+- **Filgodkännandet** kräver inga avvikande eller saknade rader, inga rättelser och inga rader utan premie; lika många personer i filen som premiebetalande hos arbetsgivaren; varje lön inom ±20 % av personens förra registrerade månad; lönesumman inom ±20 % av arbetsgivarens förra godkända fil; ingen annan väntande fil och inget öppet ärende för arbetsgivaren och perioden. Den första och därefter var tionde automatiskt godkända fil får ett stickprovsärende.
+- **Stopp.** Ett affärsstopp (`BlockedError`, `ConflictError`, `NotFoundError`, `InvalidInputError`) gäller objektet och blir ett ärende genom `record_flow_case`; ett tekniskt fel stoppar varvet med slutkod 1.
+- **Torrkörning och lås.** Varje varv börjar med en torrkörning i en yttre transaktion som rullas tillbaka (varje anrop en savepoint), och utan att flytta filer. Har den effekt i databasen tas backup innan det skarpa varvet. Hela varvet håller sessionslåset `pg_try_advisory_lock(6064, 1)`; ett upptaget lås stoppar varvet.
+
+| Operation | Typ | PII | Register | Vad den gör |
+|---|---|---|---|---|
+| `record_flow_case` | `write` | Nej | `HUMAN_ONLY` | Öppnar eller uppdaterar standardflödets ärende för ett objekt (`source_reference`): `salary_file_deviation` med skälkoden `file_review`, `invoice_skipped` eller `sample`, eller `flow_exception` med `intake_error`, `month_close_ready` eller `month_close_blocked`. Ett öppet ärende uppdateras när underlagets fingeravtryck ändrats; ett stängt ärende med samma fingeravtryck ger inget nytt. Agenter nekas även i operationen |
+
+**Spärras:** ett skarpt varv utan ärendetypen `flow_exception` i databasen (`migrate_flow_exception.py`, databasschema §12) – torrkörningen går och räknar sådana ärenden utan att skriva dem. Spärrfilen `drift/PAUS` i huvudkatalogen stoppar varvet och leveransen utan merge. `--as-of` tillåts bara i SQLite och den isolerade testdatabasen.
 
 **Ärendeuppdrag 2026-10-31:** `amend_salary_case` är en ny `HUMAN_ONLY`-operation
 för komplettering av ärendets löneunderlag med hashkontroll och motivering.

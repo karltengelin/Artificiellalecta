@@ -1,7 +1,7 @@
 # Beslutsförslag: standardflöden på schema, med människa och agent bara för undantag
 
 > **Status:** Valen SF1–SF10 godkända av Karl i chatten 2026-12-11 enligt rekommendationerna (”Godkänn alla”).
-> Loggat som **B-064** efter Karls OK samma dag (”Logga och bygg”). Bygget av etapp 1 pågår; ingenting är kört mot Lakebase.
+> Loggat som **B-064** efter Karls OK samma dag (”Logga och bygg”). Etapp 1 är byggd 2026-12-11 och prövad i SQLite och isolerad Postgres ([tjänstelager §9.23](../../02_system/tjänstelager.md)); ingenting är kört mot Lakebase.
 > **Datum:** 2026-12-11, på `main` `98f284f` (H9-policyn `case-work-v3` med `review_required: false` påslagen).
 > **Uppdrag:** Karl påpekade 2026-12-11 att standardfall, till exempel månadens premier, inte ska kräva en agent
 > eller ett handgrepp. Bara manuella undantag ska kräva människa eller agent.

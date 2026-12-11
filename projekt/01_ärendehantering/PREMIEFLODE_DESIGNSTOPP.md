@@ -22,7 +22,7 @@
 > Steg 5 (motpartssimulatorn) byggt 2026-11-07 i `src/simulation/`, se [tjänstelager §9.12](../../02_system/tjänstelager.md).
 > Hela kedjan körd i demo med `smoke_test_premium_chain.py`, 19 av 19 kontroller; i `svc_test` återstår körningen
 > eftersom testdatabasens endpoint var avstängd. Röktestet sätter operationernas dagsfunktion till kedjans
-> affärsdatum, eftersom ingen gemensam simuleringsklocka (S-01) finns. Bevakningens körsätt är fortfarande öppet (§13).
+> affärsdatum, eftersom ingen gemensam simuleringsklocka (S-01) finns. Bevakningens körsätt avgjordes i B-064 (§13).
 > Steg 6 (överlämning till månadsjournalen) byggt och testat lokalt 2026-11-07, se [tjänstelager §9.13](../../02_system/tjänstelager.md).
 > `export_premium_month` (läsning, `HUMAN_ONLY`) gör periodens mottagna premier till källpaketet för
 > `open_premium_month`; journalens kvitton motsvarar allokeringarna exakt i ören (fall 20). Inga nya tabeller.
@@ -479,6 +479,10 @@ och får inte byggas parallellt utan avstämning (AGENTS.md §4.2).
   tjänstelagrets dokumentation.
 - **Fakturans bevakningsvarv:** i ärendearbetarens befintliga `--once` eller ett eget
   systemsteg i samma schemauppgift. Ingen ny schemaläggare.
+  *Avgjort i B-064 (2026-12-11):* ett eget systemsteg, standardflödets varv
+  (`scripts/operations/run_standard_flow.py --once`), i samma Windows-uppgift före ärendearbetaren.
+  Varvet kör hela kedjan – intag, filgodkännande inom policyn, fakturering, bankfil och bevakning – och
+  bara undantag blir ärenden ([tjänstelager §9.23](../../02_system/tjänstelager.md)).
 - **Lön och anställning:** `insured_persons.monthly_salary_sek` är aktuell lön.
   Ska ett godkänt löneunderlag uppdatera den? Förslag: nej, de är olika begrepp
   (ATT_GORA, *Lönehistorik för aktuell lön*).

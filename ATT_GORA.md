@@ -47,6 +47,17 @@ Se [MASTER_CONTEXT §1](MASTER_CONTEXT.md#1-vision-och-syfte) och
 
 ## 🔴 Hög prioritet – grunden
 
+### Standardflödet på schema (B-064) – etapp 1 byggd, inte i Lakebase
+
+Beslutat 2026-12-11 (”Godkänn alla”, ”Logga och bygg”), se [beslutsförslaget](projekt/01_ärendehantering/STANDARDFLODEN_BESLUTSFORSLAG.md) och [tjänstelager §9.23](02_system/tjänstelager.md). Paket A:s kedja och en förberedd månadsstängning körs av betrodd kod före ärendearbetaren, och bara undantag blir ärenden. **Ingenting körs mot Lakebase före 2026-12-16 eller utan Karls OK per punkt.**
+
+- [x] **Etapp 1 byggd** 2026-12-11: policy, varv, stoppärenden (`record_flow_case`), ärendetypen `flow_exception` med migration, motpartskalender och körskript; prövad i SQLite och isolerad Postgres med paket C som facit.
+- [ ] **Migrationen** `migrate_flow_exception.py` i Lakebase – backup, torrkörning och Karls OK, med `drift/PAUS` på.
+- [ ] **En vecka `--dry-run`** i Lakebase (SF10), statusraderna granskade av Karl.
+- [ ] **Windows-uppgiften** utökas av Karl med leveransen och varvet före ärendearbetaren ([driften](02_system/arendedialog_och_automation.md)).
+- [ ] **Skarpt steg för steg** efter Karls OK: intag, filgodkännande, fakturering, bank, bevakning, månadsstängningens förberedelse.
+- [ ] **Etapp 2:** utbetalningen (SF9) – eget beslut.
+
 ### ✅ Novembers månadsstängning i Lakebase – bokad 2026-12-06 (paket B steg 3, B-050)
 
 Gjord 2026-12-06, varje steg efter Karls separata OK och med backup och samordning enligt AGENTS.md §4.5. *Karl
