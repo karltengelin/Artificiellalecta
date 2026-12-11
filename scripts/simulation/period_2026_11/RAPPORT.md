@@ -88,6 +88,17 @@ fakturabeloppen, att upprepad fakturering inte skapade dubletter och att oktober
 stämde. Körkvittot och kontrollresultatet finns i `intake_postgresql.json` och `verify_intake_postgresql.json`
 i periodens loggmapp.
 
+## Förfallobevakning i Lakebase 2026-12-10
+
+Punkt 2, med spärrdatum 2026-12-09, kördes 2026-12-10. Före körningen togs backupen `backups/20261210T180143Z`.
+Förhandsgranskningen fann en förfallen faktura: INV-000001, två dagar efter förfallodagen 2026-12-08, med
+15 362,24 kr öppet. Granskningssumman `e218a6f09fb45e26d01b0d644e20bb78206564a4e54e30e2c3466591b6cc87f0` band körningen.
+Den skapade påminnelseärendet CASE-000030 (`payment_overdue`), och bara `cases` och `operation_events` fick en rad var.
+Fordringen står kvar, utan avgift, ränta eller eskalering (PR-ITP1-017). Den skrivskyddade efterkontrollen
+`verify.py --phase overdue` gav 30 av 30. Den bekräftade bland annat att oktobers rester och avstämningskontot är
+oförändrade, och att novembers fakturor inte är förfallna. Körkvittot och kontrollresultatet finns i
+`check_overdue_20261210_postgresql.json` och `verify_overdue_postgresql.json` i periodens loggmapp.
+
 ## Verifiering 2026-11-29
 
 `tests/test_period_2026_11_scripts.py` bygger ett läge som Lakebase efter oktober på ett litet bestånd: två
