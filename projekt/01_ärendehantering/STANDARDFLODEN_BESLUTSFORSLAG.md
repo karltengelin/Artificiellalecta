@@ -1,7 +1,7 @@
 # Beslutsförslag: standardflöden på schema, med människa och agent bara för undantag
 
 > **Status:** Valen SF1–SF10 godkända av Karl i chatten 2026-12-11 enligt rekommendationerna (”Godkänn alla”).
-> Beslutsposten i §8 väntar på Karls OK till loggning. Ingen kod är skriven och ingenting är kört mot Lakebase.
+> Loggat som **B-064** efter Karls OK samma dag (”Logga och bygg”). Bygget av etapp 1 pågår; ingenting är kört mot Lakebase.
 > **Datum:** 2026-12-11, på `main` `98f284f` (H9-policyn `case-work-v3` med `review_required: false` påslagen).
 > **Uppdrag:** Karl påpekade 2026-12-11 att standardfall, till exempel månadens premier, inte ska kräva en agent
 > eller ett handgrepp. Bara manuella undantag ska kräva människa eller agent.
@@ -336,7 +336,7 @@ I `02_system/arendedialog_och_automation.md`, under *Verifiering och kvarståend
 att automatisk slutbehandling inte är aktiverad (B-043 val C). Sedan 2026-12-11 gäller `review_required: false`
 enligt B-063 H9, vilket samma dokument säger tidigare. Raden är inte rättad här.
 
-## 8. Förslag till beslutspost (loggas först efter Karls OK)
+## 8. Beslutsposten (loggad som B-064 2026-12-11)
 
 > ### B-064 | 2026-12-11 | Standardflöden på schema: paket A:s kedja körs av betrodd kod, undantag blir ärenden
 >

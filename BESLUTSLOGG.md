@@ -8,6 +8,62 @@
 
 ## Beslut
 
+### B-064 | 2026-12-11 | Standardflöden på schema: paket A:s kedja körs av betrodd kod, undantag blir ärenden
+
+**Beslut:** Operatören godkände valen SF1–SF10 i
+[beslutsförslaget](projekt/01_ärendehantering/STANDARDFLODEN_BESLUTSFORSLAG.md) enligt rekommendationerna i
+chatten 2026-12-11: ”Godkänn alla”. Loggningen och byggstarten godkändes samma dag:
+”Logga och bygg”.
+
+1. **Omfattning (SF1).** Etapp 1 omfattar paket A:s kedja och en förberedd månadsstängning: ta emot
+   löneunderlagsfiler, godkänna filer inom gränserna, fakturera, bevaka förfall, läsa in bankfiler och
+   stänga påminnelser som blivit betalda, samt granska månadsstängningen och lägga granskningssumman i ett ärende.
+2. **Filgodkännande (SF2).** En fil godkänns av betrodd kod när den saknar avvikande och saknade rader och
+   rader utan premie, bara har nya rapporter, varje lön ligger inom ±20 % av personens förra registrerade månad,
+   lönesumman inom ±20 % av arbetsgivarens förra godkända fil, radantalet är lika med de premiebetalande och
+   inget annat underlag eller ärende väntar för arbetsgivaren och perioden. Godkännandet binder granskningssumman.
+   Den första och därefter var tionde blir stickprov. Allt annat väntar på handläggaren.
+3. **Mottagning (SF3).** Filer landar i en inkorg i huvudkatalogen. Motpartssimulatorn levererar dit enligt en
+   egen kalender och skriver aldrig i databasen (PA8).
+4. **Körväg (SF4).** `scripts/operations/run_standard_flow.py --once` körs i samma Windows-uppgift som
+   ärendearbetaren, före den, vardagar 07.05. Ärendearbetaren körs även om varvet stoppat.
+5. **Aktör och spår (SF5).** `Actor.system("standard_flow:<steg>")`, ett `run_id` per varv och en motivering
+   med beslut och policyhash. Ingen mänsklig granskare uppfinns.
+6. **Policy och stopp (SF6).** Versionsbunden `standard_flow_policy.yaml` med steg och gränser, och en
+   spärrfil `drift/PAUS` som stoppar varvet utan merge. Ett affärsstopp gäller objektet och blir ett ärende;
+   ett tekniskt fel stoppar varvet med slutkod 1. Ett objekt med öppet stoppärende prövas inte igen.
+7. **Lakebase (SF7).** Stående OK för stegen i punkt 1 inom policyn. Varvet tar backup innan det skriver och
+   ett lås mot samtidiga körningar. Migrationer och manuella körskript kräver som förut backup och Karls OK,
+   och görs med varvet pausat.
+8. **Ärenden (SF8).** Befintliga ärendetyper och nya skälkoder (`intake_error`, `file_review`,
+   `invoice_skipped`, `sample`), och en ny ärendetyp `flow_exception` utan person och arbetsgivare, införd i
+   Lakebase efter backup och Karls OK.
+9. **Utbetalningen (SF9).** Bankfil och kvitton för utbetalning blir etapp 2 med eget designstopp efter den
+   första skarpa utbetalningen. Godkännandet av bankfilen förblir mänskligt.
+10. **Införande (SF10).** Demo och `svc_test` med paket C:s kalender som facit, en vecka `--dry-run` i Lakebase,
+    därefter steg för steg efter Karls OK, tidigast efter period 2026-11:s punkt 4 (2026-12-16).
+
+**Motivering:** Alla steg är deterministisk tjänstelagerkod utan modell, med kontrollsummor och idempotens.
+Att en människa startar varje steg ger ingen kontroll som koden inte redan gör, men gör bolaget beroende av
+handgrepp. Undantagen blir ärenden, där människa och agent arbetar som förut.
+
+**Övervägda alternativ:** Att bara automatisera fakturering och bevakning, att låta handläggaren godkänna
+varje fil, att varvet anropar simulatorn direkt, ett steg i ärendearbetaren eller en egen uppgift, och att
+ta med utbetalningskedjan nu (förslagets §5).
+
+**Konsekvenser:**
+- Inga agentbefogenheter ändras; registret och B-028:s golv består.
+- Månadsstängning, AVK, uttagsplaner, bolagskapital, fördelning från avstämningskontot och externa
+  handlingar sker aldrig utan människa.
+- Windows-uppgiften ändras av operatören efter bygget.
+- Tjänstelagret §9.10–9.13 och §9.16, arendedialog_och_automation, handläggar-UI, skriptkatalogen,
+  P1-PREMIE-001 §13, MASTER_CONTEXT, ATT_GORA och AGENTS.md §4.5 uppdateras vid bygget.
+
+**Ändrar:** B-046 punkt 2 och 6 och AGENTS.md §4.5 för stegen i punkt 1. **Preciserar:** B-043 punkt 4
+och P1-PREMIE-001 §13. **Bygger på:** B-028, B-046, B-047, B-050 och B-063.
+
+---
+
 ### B-063 | 2026-12-08 | Projekt 12 steg 5: handläggaragentens mandat i dialog och sidochatt
 
 **Beslut:** Operatören godkände version 2 av
