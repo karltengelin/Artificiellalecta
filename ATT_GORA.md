@@ -56,7 +56,7 @@ Beslutat 2026-12-11 (”Godkänn alla”, ”Logga och bygg”), se [beslutsför
 - [ ] **En vecka `--dry-run`** i Lakebase (SF10), statusraderna granskade av Karl.
 - [ ] **Windows-uppgiften** utökas av Karl med leveransen och varvet före ärendearbetaren ([driften](02_system/arendedialog_och_automation.md)).
 - [ ] **Skarpt steg för steg** efter Karls OK: intag, filgodkännande, fakturering, bank, bevakning, månadsstängningens förberedelse.
-- [ ] **Etapp 2:** utbetalningen (SF9) – eget beslut.
+- [ ] **Etapp 2:** utbetalningen (SF9) – eget beslut. *2026-12-11:* [utkastet till beslutsförslag](projekt/01_ärendehantering/STANDARDFLODEN_ETAPP2_BESLUTSFORSLAG.md) (SF11–SF17) är skrivet. Enligt B-064 punkt 9 görs januariutbetalningen för hand och observeras mot §6 i förslaget, och valen beslutas därefter.
 
 ### ✅ Novembers månadsstängning i Lakebase – bokad 2026-12-06 (paket B steg 3, B-050)
 
