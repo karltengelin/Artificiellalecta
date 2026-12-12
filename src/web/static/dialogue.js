@@ -4,6 +4,65 @@
    Handläggarens vyer (steg 5) börjar med chatten stängd tills den öppnas första gången. */
 (() => {
   const CLOSED = "certa-sidochatt-dold";
+  const QUESTION_HISTORY_LIMIT = 16;
+  const QUESTION_SUGGESTION_LIMIT = 3;
+  const suggestionLists = "[data-question-suggestions]";
+  const ranked = new WeakSet();
+  const submitted = new WeakSet();
+  const questionKey = list => "certa-fragetyper:" + list.dataset.questionSuggestions;
+  const topics = list => [...list.querySelectorAll("button[data-topic]")];
+  const history = list => {
+    try {
+      const recent = JSON.parse(localStorage.getItem(questionKey(list)));
+      return Array.isArray(recent) ? recent.slice(-QUESTION_HISTORY_LIMIT) : [];
+    } catch { return []; }
+  };
+  const rankSuggestions = () => {
+    for (const list of document.querySelectorAll(suggestionLists)) {
+      if (ranked.has(list)) continue;
+      ranked.add(list);
+      const recent = history(list);
+      const scores = new Map();
+      recent.forEach((topic, index) => {
+        scores.set(topic, (scores.get(topic) || 0) + index + 1);
+      });
+      const rows = topics(list);
+      // Stabil sortering behåller serverns ordning vid lika poäng.
+      rows.sort((a, b) => (scores.get(b.dataset.topic) || 0) - (scores.get(a.dataset.topic) || 0));
+      for (const [index, row] of rows.entries()) {
+        const item = row.closest("li");
+        item.hidden = index >= QUESTION_SUGGESTION_LIMIT;
+        item.parentElement.append(item);
+      }
+    }
+  };
+  const questionTopic = (list, message) => {
+    const normalize = value => value.normalize("NFC").toLocaleLowerCase("sv").trim().replace(/\s+/g, " ");
+    const input = normalize(message);
+    const rows = topics(list);
+    const exact = rows.find(row => normalize(row.dataset.suggest) === input);
+    if (exact) return exact.dataset.topic;
+    let best;
+    let strongest = 0;
+    for (const row of rows) {
+      const score = row.dataset.terms.split("|").reduce((total, term) =>
+        input.includes(term) ? total + term.length : total, 0);
+      if (score > strongest) {
+        strongest = score;
+        best = row.dataset.topic;
+      }
+    }
+    return best;
+  };
+  const rememberTopic = form => {
+    const list = form.querySelector(suggestionLists);
+    if (!list || submitted.has(form)) return;
+    submitted.add(form);
+    const topic = questionTopic(list, form.querySelector("textarea").value);
+    if (!topic) return;
+    const recent = [...history(list), topic].slice(-QUESTION_HISTORY_LIMIT);
+    try { localStorage.setItem(questionKey(list), JSON.stringify(recent)); } catch { /* startförslagen kvarstår */ }
+  };
   const host = () => document.querySelector("[data-sidechat-host].actuary-body--side");
   const key = element => element?.dataset.sidechatStore || CLOSED;
   const stored = () => {
@@ -19,8 +78,10 @@
     if (open) open.hidden = !closed;
   };
   try { show(stored()); } catch { /* utan lagring gäller sidans eget utgångsläge */ }
+  rankSuggestions();
   document.addEventListener("htmx:afterSettle", () => {
     try { show(stored()); } catch { /* som ovan */ }
+    rankSuggestions();
   });
   document.addEventListener("click", event => {
     const toggle = event.target.closest("[data-sidechat-toggle]");
@@ -33,7 +94,8 @@
     }
     const suggestion = event.target.closest("[data-suggest]");
     if (!suggestion) return;
-    const field = document.querySelector("[data-dialogue-composer] textarea");
+    const scope = suggestion.closest("[data-dialogue-composer]") || document;
+    const field = scope.querySelector(scope === document ? "[data-dialogue-composer] textarea" : "textarea");
     if (!field) return;
     field.value = suggestion.dataset.suggest;
     field.focus();
@@ -48,6 +110,7 @@
   document.addEventListener("submit", event => {
     const form = event.target.closest("[data-dialogue-composer]");
     if (!form) return;
+    rememberTopic(form);
     const send = form.querySelector("button[type=submit]");
     if (send) send.disabled = true;
   });

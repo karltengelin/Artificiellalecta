@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "partials/question_suggestions.html" import question_suggestions %}
 {% block title %}{{ (dialogue.title | truncate(60)) if dialogue else 'Samtal med portföljförvaltningsagenten' }}{% endblock %}
 {% macro composer(action, field_id, placeholder) %}
 <form method="post" action="{{ action }}" class="composer{% if dialogue %} dialogue__col{% endif %}" hx-boost="false" data-dialogue-composer>
@@ -6,6 +7,7 @@
   <input type="hidden" name="submission_key" value="{{ submission_key }}">
   <label class="visually-hidden" for="{{ field_id }}">Skriv till portföljförvaltningsagenten</label>
   <textarea id="{{ field_id }}" name="message" maxlength="6000" rows="2" required placeholder="{{ placeholder }}"></textarea>
+  {{ question_suggestions(suggestions) }}
   <div class="composer__row">
     <span class="chip">Portföljförvaltningsagenten</span>
     <button type="submit" class="composer__send" aria-label="Skicka"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 16V4M4.5 9.5 10 4l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -24,11 +26,6 @@
     </div>
     {% if available %}
       {{ composer(root ~ '/' ~ conversation_id, "capital-message", "Ställ en fråga om kapitalförvaltningen …") }}
-      <div class="dialogue-suggest" aria-label="Förslag">
-        {% for title, text in suggestions %}
-        <button type="button" data-suggest="{{ text }}"><b>{{ title }}</b><span>{{ text }}</span></button>
-        {% endfor %}
-      </div>
       {% if conversations and not (menu_dialog and menu_dialog.id == 'kapital_samtal') %}
       <p class="msg__label">Tidigare samtal</p>
       <ul class="msg__sources">{% for c in conversations[:8] %}<li><a href="{{ root }}/{{ c.id }}">{{ c.title }}</a></li>{% endfor %}</ul>

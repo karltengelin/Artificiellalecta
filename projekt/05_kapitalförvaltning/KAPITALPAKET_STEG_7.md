@@ -160,10 +160,18 @@ Ange den befintliga driftläsarrollens anslutning i
 Radantalen visas även när alla tre är noll. Om läsvägen är otillgänglig
 visar Certa ett felmeddelande.
 
-Knappen *Förklara driftstatusen* ger agenten samma radantal som visas på
-sidan. Agenten använder driftstatusens läsverktyg och svaret visas i den
-aktuella sidan. Rapportanalys, bevakning, orderberedning och orderbeslut
-har sina ordinarie vägar i Demo.
+I kapitalöversikten kan användaren skriva en fråga. Agenten använder
+driftstatusens och periodunderlagets tillgängliga läsverktyg. Användaren
+ser svaret i samma vy. Rapportanalys, bevakning, orderberedning och
+orderbeslut har sina ordinarie vägar i den lokala utvecklingsmiljön.
+
+Under skrivfältet visas upp till tre frågeförslag utifrån de underlag som
+finns i vyn. Att välja ett förslag fyller skrivfältet. Frågan kan redigeras
+före sändning. Ordningsföljden anpassas efter frågetyper som användaren
+nyligen har skickat, även från egen text. Webbläsaren sparar en kort lista
+med frågetyper per användare, miljö och vy. Frågetexterna sparas inte för
+rangordningen. Samma beteende finns i den lokala kapitaldialogen och dess
+sidochattar, där rapportanalys, bevakning och order har egna förslag.
 
 ### Godkänt periodunderlag i Certa
 
@@ -190,9 +198,10 @@ slutkurser. Räntedelen visas för sig. En vikt i en räntefond beskriver fonden
 andel av NAV. Underlag för innehaven inuti fonden, portföljens jämförelseindex
 och matchning mot pensionsåtaganden behöver tas fram separat.
 
-*Förklara periodens siffror* låter kapitalagenten läsa den godkända
-periodens sammanfattning med samma versionsbundna värden som Certa visar.
-Läskörningen får avkastning, NAV, likviditet, värdeförändring och tillgångsvikter.
+Vid frågor om perioden läser kapitalagenten samma versionsbundna värden
+som Certa visar. Läsningen omfattar avkastning, NAV, likviditet, värdeförändring,
+tillgångsvikter, totalt antal bokade affärer och upp till tjugo av de senaste
+bokade affärerna.
 Godkännandereferenser och affärskvittenser stannar i den mänskliga arbetsytan.
 
 Vid saknad konfiguration eller ändrad fil visas periodunderlaget som

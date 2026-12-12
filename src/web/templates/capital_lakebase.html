@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "partials/question_suggestions.html" import question_suggestions %}
 {% block title %}Kapitalöversikt{% endblock %}
 {% block content %}
 <div class="capital-workspace" hx-boost="false">
@@ -6,6 +7,25 @@
     <div><h1>Kapitalöversikt</h1><p>Skrivskyddad periodvisning och driftstatus i Lakebase.</p></div>
   </header>
   {% if notice %}<p class="alert" role="status">{{ notice }}</p>{% endif %}
+  {% if suggestions.questions %}
+  <section class="panel capital-panel" id="kapitalfraga" aria-labelledby="kapitalfraga-rubrik">
+    <h2 id="kapitalfraga-rubrik">Fråga portföljförvaltningsagenten</h2>
+    {% if question_answer %}
+    <div class="msg msg--me"><p>{{ question }}</p></div>
+    <p class="dialogue-text">{{ question_answer }}</p>
+    {% endif %}
+    <form method="post" action="/team/kapital/samtal/fraga#kapitalfraga" class="composer" data-dialogue-composer>
+      <input type="hidden" name="csrf_token" value="{{ area_csrf }}">
+      <label class="visually-hidden" for="capital-lakebase-message">Fråga om kapitalöversikten</label>
+      <textarea id="capital-lakebase-message" name="message" rows="2" maxlength="6000" required
+                placeholder="Fråga om det du ser …">{{ question if question and not question_answer else '' }}</textarea>
+      {{ question_suggestions(suggestions) }}
+      <div class="composer__row">
+        <button type="submit" class="composer__send" aria-label="Skicka"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 16V4M4.5 9.5 10 4l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </form>
+  </section>
+  {% endif %}
   <section{% if not approved_period %} id="periodens-affarer"{% endif %} class="panel capital-panel" aria-labelledby="kapitalperiod">
     <h2 id="kapitalperiod">Godkänt periodunderlag</h2>
     {% if approved_period %}
@@ -69,10 +89,6 @@
     <h2 id="kapitalperiodsvar">Agentens periodanalys</h2><p>{{ period_answer }}</p>
   </section>
   {% endif %}
-  <form method="post" action="/team/kapital/samtal/periodanalys">
-    <input type="hidden" name="csrf_token" value="{{ area_csrf }}">
-    <button type="submit">Förklara periodens siffror</button>
-  </form>
   <section id="periodens-affarer" class="panel capital-panel" aria-labelledby="periodens-affarer-rubrik">
     <h2 id="periodens-affarer-rubrik">Periodens bokade affärer</h2>
     {% set trades = approved_period.trades %}
@@ -115,10 +131,6 @@
     <p>{{ answer }}</p>
   </section>
   {% endif %}
-  <form method="post" action="/team/kapital/samtal">
-    <input type="hidden" name="csrf_token" value="{{ area_csrf }}">
-    <button type="submit">Förklara driftstatusen</button>
-  </form>
   {% endif %}
 </div>
 {% endblock %}

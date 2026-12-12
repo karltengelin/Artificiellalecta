@@ -381,6 +381,7 @@ def test_lakebase_status_uses_same_reading_for_page_and_agent(config, monkeypatc
         page = client.get(ROOT)
         assert page.status_code == 200 and page.context["counts"] == counts
         assert "public.kapital_driftstatus" in page.text
+        assert [question.topic for question in page.context["suggestions"]["questions"]] == ["status"]
         assert client.get(DIALOGUE).context["counts"] == counts
         form = {"csrf_token": page.context["area_csrf"]}
         assert client.post(DIALOGUE, data={"csrf_token": "fel"}, headers=ORIGIN).status_code == 403
@@ -499,11 +500,47 @@ def test_rapportanalysen_visar_pe_vid_tre_prisnivaer(operator):
     assert "P/E vid tre prisnivåer" in page.text
 
 
+def test_lakebase_question_uses_only_read_tools_and_verified_view_data(config, monkeypatch):
+    counts = {"portfolios": 1, "portfolio_holdings": 3, "trades": 7}
+    monkeypatch.setattr(lakebase_page, "read_status", lambda _: counts)
+    fake = FakeProvider()
+    fake.queue(*_capital_answer(PERIOD_TOOL, "Den senaste bokade affären likviderades under månaden."))
+    monkeypatch.setattr(capital_lakebase, "get_client", lambda: _ai(fake))
+    production = replace(config, database="lakebase", capital_read_database_url="test-url",
+                         capital_period_file=MONTH_FIXTURE, capital_period_checksum=MONTH_CHECKSUM,
+                         capital_period_decision="Operatörens provreferens")
+    path = DIALOGUE + "/fraga"
+    with TestClient(app(production), base_url="https://testserver") as client:
+        login(client, CAPITAL_USER)
+        page = client.get(ROOT)
+        assert "Förslag på frågor" in page.text
+        assert "Förklara driftstatusen" not in page.text
+        assert {suggestion.topic for suggestion in page.context["suggestions"]["questions"]} == {
+            "status", "nav", "cash", "return", "allocation", "trades",
+        }
+        question = "När avvecklades den senaste bokade affären?"
+        form = {"csrf_token": page.context["area_csrf"], "message": question}
+        assert client.post(path, headers=ORIGIN, data=form | {"csrf_token": "fel"}).status_code == 403
+        assert client.post(path, headers=ORIGIN, data=form | {"message": "Läs 199001011234"}).status_code == 422
+        assert client.post(path, headers=ORIGIN, data=form | {"counts": "42"}).status_code == 400
+        assert not fake.requests
+        reply = client.post(path, headers=ORIGIN, data=form)
+        assert reply.status_code == 200 and "likviderades under månaden" in reply.text
+        assert reply.context["question"] == question
+        assert {tool.name for tool in fake.requests[0].tools} == {PERIOD_TOOL, STATUS_TOOL}
+        evidence = repr(fake.requests[-1].messages)
+        assert question in evidence and "latest_trades" in evidence
+        assert "Operatörens provreferens" not in evidence
+        assert not config.demo_path.exists()
+
+
 def test_capital_dialogue_is_start_page_and_persists_read_only_turns(dialogue_app):
     application, fake = dialogue_app
     with TestClient(application, base_url="https://testserver") as capital:
         assert login(capital, CAPITAL_USER) == DIALOGUE
         home = capital.get(DIALOGUE)
+        assert "Förslag på frågor" in home.text
+        scope = home.context["suggestions"]["scope"]
         path = f"{DIALOGUE}/{home.context['conversation_id']}"
         form = {"csrf_token": home.context["area_csrf"], "submission_key": home.context["submission_key"],
                 "message": "Vilka källor kan du använda för rapportanalysen?"}
@@ -522,7 +559,9 @@ def test_capital_dialogue_is_start_page_and_persists_read_only_turns(dialogue_ap
         assert capital.get("/forsakring/samtal").status_code == 403
     with TestClient(application, base_url="https://testserver") as another:
         login(another)
-        assert another.get(DIALOGUE).status_code == 200
+        another_home = another.get(DIALOGUE)
+        assert another_home.status_code == 200
+        assert another_home.context["suggestions"]["scope"] != scope
         assert another.get(path).status_code == 404
 
 
@@ -534,11 +573,14 @@ def test_capital_sidechat_uses_server_view_and_respects_removed_context(dialogue
     watch.run(atlas_access(CAPITAL_USER, "operator"), uuid4().hex, inputs)
     with TestClient(application, base_url="https://testserver") as capital:
         login(capital, CAPITAL_USER)
+        scopes = set()
         for path, key in ((ROOT, "rapportanalys"), (ROOT + "/bevakning", "bevakning"),
                           (ROOT + "/order?dag=2026-10-28", "order:lista:2026-10-28")):
             page = capital.get(path)
             assert page.status_code == 200 and page.context["side"]["view"].key == key
             assert "vyns-kontext" in page.text
+            scopes.add(page.context["side"]["suggestions"]["scope"])
+        assert len(scopes) == 3
         order_view = page.context["side"]["ident"]
         order_form = {"csrf_token": page.context["area_csrf"], "submission_key": page.context["side"]["submission_key"],
                       "message": "Vilket läge visar vyn?", "vy": key, "ctx-kapitalunderlag": "1"}
