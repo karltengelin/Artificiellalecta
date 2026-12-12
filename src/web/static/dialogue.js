@@ -77,13 +77,47 @@
     const open = element.querySelector(".sidechat__open");
     if (open) open.hidden = !closed;
   };
+  const capitalContextInput = (workspace, id) =>
+    workspace.querySelector(`input[name="ctx-${id}"]`);
+  const updateCapitalContext = workspace => {
+    for (const button of workspace.querySelectorAll("[data-capital-context]")) {
+      const active = capitalContextInput(workspace, button.dataset.capitalContext).checked;
+      button.setAttribute("aria-pressed", String(active));
+      button.textContent = active ? "I samtalets kontext" : "Ta med i samtalet";
+    }
+  };
+  const scrollCapitalChat = () => {
+    const thread = document.querySelector(".capital-lakebase .sidechat__thread");
+    if (thread) thread.scrollTop = thread.scrollHeight;
+  };
   try { show(stored()); } catch { /* utan lagring gäller sidans eget utgångsläge */ }
   rankSuggestions();
+  scrollCapitalChat();
   document.addEventListener("htmx:afterSettle", () => {
     try { show(stored()); } catch { /* som ovan */ }
     rankSuggestions();
+    scrollCapitalChat();
+  });
+  document.addEventListener("change", event => {
+    const chip = event.target.closest("[data-capital-context-chip] input");
+    if (!chip) return;
+    const workspace = chip.closest(".capital-lakebase");
+    workspace.querySelector(`[data-capital-context="${chip.name.slice(4)}"]`).focus({preventScroll: true});
+    updateCapitalContext(workspace);
   });
   document.addEventListener("click", event => {
+    const contextButton = event.target.closest("[data-capital-context]");
+    if (contextButton) {
+      const workspace = contextButton.closest(".capital-lakebase");
+      const input = capitalContextInput(workspace, contextButton.dataset.capitalContext);
+      input.checked = !input.checked;
+      if (input.checked && host()?.classList.contains("is-closed")) {
+        show(false);
+        try { localStorage.setItem(key(host()), "0"); } catch { /* valet gäller i vyn */ }
+      }
+      updateCapitalContext(workspace);
+      return;
+    }
     const toggle = event.target.closest("[data-sidechat-toggle]");
     if (toggle) {
       const closed = !host()?.classList.contains("is-closed");

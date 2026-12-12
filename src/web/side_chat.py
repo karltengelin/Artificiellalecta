@@ -49,6 +49,13 @@ TEAMS = {
         note="Agenten läser kapitalunderlag för Demo.", working="Portföljförvaltningsagenten läser underlaget …",
         unavailable="Kapitalförvaltarens samtal är tillgängliga i lokal Demo."),
 }
+LAKEBASE_CAPITAL = Team(
+    root=TEAMS["kapital"].root, state="", who="Portföljförvaltningsagenten",
+    open_label="Visa samtalet", hint="Fråga om kapitalöversikten eller välj ett avsnitt som kontext.",
+    note="Kapitalförvaltaren bereder. Operatören beslutar.",
+    working="Portföljförvaltningsagenten läser underlaget …", unavailable="Kapitalunderlaget är otillgängligt.",
+)
+
 #: Aktuariedialogens adress (steg 4); behålls för äldre anrop
 ROOT = TEAMS["aktuarie"].root
 
