@@ -47,11 +47,12 @@ Se [MASTER_CONTEXT §1](MASTER_CONTEXT.md#1-vision-och-syfte) och
 
 ## 🔴 Hög prioritet – grunden
 
-### Driftstart vecka 8 2027 – beslutsförslag väntar på loggning
+### Driftstart vecka 8 2027 (B-065) – genomgång 2027-02-22–26
 
-*2026-12-12, på Karls begäran, reviderat samma dag efter Karls besked:* [beslutsförslaget](02_system/driftstart_beslutsforslag.md) föreslår att bolaget går från uppbyggnad till drift med en genomgång av verksamheten vecka 8 (2027-02-22–26) i de ordinarie arbetsytorna mot Lakebase. Omfånget är hela visionen, även kundportal, kundchattbot, utskick, standardflödets etapp 2 och ALM med solvens. Driftstarten bedöms med kriterierna K1–K22. Datumet är ett mål: vid kontrollpunkten 2027-02-08 beslutar Karl om det håller, och hellre flyttas datumet än omfånget. Kodfrys 2027-02-15. Fjorton arbetspaket (AP1–AP14). Miljöerna blir drift (Lakebase), förhandsmiljö (`svc_test`) och lokal testmiljö (SQLite), och en förmåga är klar först mot Postgres. Karl har gett besked om D1–D3, D6–D8, D10 och D11. Inget är loggat eller startat.
+*2026-12-12, på Karls begäran, reviderat samma dag efter Karls besked:* [beslutsförslaget](02_system/driftstart_beslutsforslag.md) föreslår att bolaget går från uppbyggnad till drift med en genomgång av verksamheten vecka 8 (2027-02-22–26) i de ordinarie arbetsytorna mot Lakebase. Omfånget är hela visionen, även kundportal, kundchattbot, utskick, standardflödets etapp 2 och ALM med solvens. Driftstarten bedöms med kriterierna K1–K22. Datumet är ett mål: vid kontrollpunkten 2027-02-08 beslutar Karl om det håller, och hellre flyttas datumet än omfånget. Kodfrys 2027-02-15. Fjorton arbetspaket (AP1–AP14). Miljöerna blir drift (Lakebase), förhandsmiljö (`svc_test`) och lokal testmiljö (SQLite), och en förmåga är klar först mot Postgres. Beslutat som B-065 2026-12-12. Arbetet följer ordningen i förslagets §5.
 
-- [ ] **Karls godkännande av D4, D5, D9, D12 och D13** och loggning av beslutsposten (utkast B-065, §8).
+- [x] **Beslutet loggat** som B-065 (2026-12-12).
+- [ ] **Kontrollpunkt 2027-02-08:** Karl beslutar om datumet håller.
 - [ ] **Karl ställer in Windows-uppgiften** att köra oavsett inloggning (D8, K4).
 
 ### Standardflödet på schema (B-064) – etapp 1 byggd, inte i Lakebase

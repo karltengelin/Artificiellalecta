@@ -1,8 +1,8 @@
 # Driftstart februari 2027 – beslutsförslag
 
-> **Status:** Förslag 2026-12-12 på Karls begäran i chatten. Reviderat samma dag efter Karls besked om
-> D1–D12: genomgång vecka 8 och hela visionens omfång. Inget är infört i `BESLUTSLOGG.md`, och
-> förslaget startar inget bygge och ingen körning mot Lakebase.
+> **Status:** Beslutat 2026-12-12 som **B-065**. Förslaget skrevs samma dag på Karls begäran och
+> reviderades efter Karls besked om D1–D12: genomgång vecka 8 och hela visionens omfång. Beslutet
+> startar ingen körning mot Lakebase; varje ingrepp kräver som förut backup och Karls OK.
 > **Bygger på:** visionen i [MASTER_CONTEXT §1](../MASTER_CONTEXT.md#1-vision-och-syfte) (B-024, B-037),
 > [struktureringsplanen](../struktureringsplan_uppbyggnad_och_live.md) §6 punkt 4 ("Vad räknas som Live-start?"),
 > B-064 (standardflödet) med [etapp 2-utkastet](../projekt/01_ärendehantering/STANDARDFLODEN_ETAPP2_BESLUTSFORSLAG.md),
@@ -207,9 +207,9 @@ Karl gav besked om D1–D12 i chatten 2026-12-12. D13 är nytt efter att kundsid
 | D12 | Efter genomgången förs nya behov och regeländringar som ändringsärenden (projekt 11). Struktureringsplanens fas 1–3 påbörjas i mars | Ja |
 | D13 | Kundsidan är sluten: syntetiska kunder loggar in med en testidentitet i Certa (ingen BankID), och utskick går bara till kundens inkorg i portalen och till utskicksloggen, aldrig till verklig e-post eller post | Ja |
 
-## 8. Utkast till beslutspost
+## 8. Beslutspost
 
-Loggas bara efter Karls godkännande.
+Loggad som B-065 i [BESLUTSLOGG](../BESLUTSLOGG.md) 2026-12-12. Utkastet nedan är kvar som referens.
 
 > **B-065 | 2026-12-12 | Driftstart med genomgång vecka 8 2027 och kontrollerbara kriterier**
 >

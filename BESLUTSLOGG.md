@@ -8,6 +8,67 @@
 
 ## Beslut
 
+### B-065 | 2026-12-12 | Driftstart med genomgång vecka 8 2027, kontrollerbara kriterier och tre miljöer
+
+**Beslut:** Operatören godkände [beslutsförslaget](02_system/driftstart_beslutsforslag.md) i chatten
+2026-12-12. Valen D1–D3, D6–D8, D10 och D11 gavs i besked ("vi siktar på vecka 8 istället och försöker
+verkligen hinna med allt"), och D4, D5, D9, D12 och D13 godkändes enligt rekommendationen: "Ja, logga B-065".
+
+1. **Delmål (D1).** Bolaget går från uppbyggnad till drift. Driftstarten bedöms vid en genomgång av
+   verksamheten vecka 8 (2027-02-22–26) i de ordinarie arbetsytorna mot Lakebase. Datumet är ett mål och
+   inte en gräns: vid en kontrollpunkt 2027-02-08 beslutar Karl om det håller, och hellre flyttas datumet
+   än att omfånget krymps eller en tillfällig lösning byggs.
+2. **Omfång och kriterier (D2).** Hela visionen ingår, även kundportal, kundchattbot, utskick,
+   standardflödets etapp 2 och ALM med solvens. Kriterierna K1–K22 i förslagets §4 gäller, och alla
+   utom K16 (kapitalförvaltningens koppling, som Codex driver) måste vara uppfyllda. Utanför ligger bara
+   verkliga externa integrationer och omstruktureringen av repot.
+3. **Miljöer (D3).** Drift är Lakebase, förhandsmiljön är `svc_test` med en återställbar kopia av Lakebase,
+   och lokal testmiljö är SQLite för automatiska tester och utvecklingsprov. Någon demomiljö finns inte.
+   **En förmåga räknas som klar först när den fungerar mot Postgres.** Utvecklaragentens ändringar provas
+   av Karl i förhandsmiljön innan de förs in.
+4. **Orkestratorn (D4).** `company_missions` flyttas till Lakebase med egen databasroll och samma golv som
+   övriga team (AP1).
+5. **Register (D5).** AI-registret, behandlingsregistret och IKT-registret förs som Markdown i repot med
+   läsvy i compliance-ytan, inte som databastabeller i första versionen.
+6. **Styrdokument (D6).** Karl antar som styrelse och VD fyra minimala styrdokument före genomgången:
+   styrdokumentshierarkin, AI-policy, policy för informationssäkerhet och kontinuitet och dataskyddspolicy.
+7. **Utvecklaragenten (D7).** Kör med Karls Claude-licens via CLI i förhandsmiljön (B-060), med kostnadstak
+   per ärende, efter en kort verifierande körning med Karls OK.
+8. **Körning utan inloggning (D8).** Ärendearbetaren och standardflödet körs även när Karl inte är
+   inloggad. Karl ställer in Windows-uppgiften.
+9. **Kodfrys (D9)** 2027-02-15. Därefter bara rättelser.
+10. **Kostnadstak (D10).** 50 USD totalt för modellkörningar i bygge och prov fram till genomgången, följt
+    i finops-paketet och redovisat vid kontrollpunkten.
+11. **Kapitalförvaltningen (D11).** K16 tas upp med Codex. Claude ändrar inte projekt 5. ALM-analysens
+    tillgångssida hämtas ur kapitaljournalen tills projekt 5 är kopplat.
+12. **Efter genomgången (D12).** Nya behov och regeländringar förs som ändringsärenden i projekt 11.
+    Struktureringsplanens fas 1–3 påbörjas i mars 2027.
+13. **Kundsidan är sluten (D13).** Syntetiska kunder loggar in med en testidentitet i Certa, utan BankID.
+    Utskick går bara till kundens inkorg i portalen och till utskicksloggen, aldrig till verklig e-post
+    eller post.
+
+**Motivering:** Kärndriften finns i Lakebase. Det som återstår är att binda ihop bolaget med
+orkestrering, tillsyn, spårbarhet och kontrollerad förändring och att bygga kundsidan och ALM. Ett
+datum och kontrollerbara kriterier ger delprojekten en gemensam mållinje. Avgränsningen följer B-037:
+inget byggs för visningens skull, och den lokala databasen är en testmiljö och inte en visningsmiljö.
+
+**Övervägda alternativ:** Genomgång vecka 4 med kundsidan, etapp 2 och full ALM utanför, och vecka 7 med
+etapp 2, utskick och en enkel portal som B-kriterier (förslagets tidigare versioner). Att behålla SQLite
+som demomiljö.
+
+**Konsekvenser:**
+- Fjorton arbetspaket (AP1–AP14) i förslagets §5 styr prioriteringen i ATT_GORA fram till genomgången.
+- Alla Lakebase-ingrepp följer som förut AGENTS.md §4.5 med backup och Karls OK per punkt, och B-064:s
+  spärrdatum gäller.
+- Certas DEMO-genväg och miljöval mellan Lakebase och lokal övningsdata (README, handläggar-UI §3) ses
+  över i AP9 mot miljömodellen i punkt 3.
+- MASTER_CONTEXT, README, AGENTS.md §4.5 (förhandsmiljön) och delprojektens planer uppdateras när
+  respektive paket byggs.
+
+**Besvarar:** struktureringsplanen §6 punkt 4. **Bygger på:** B-024, B-037, B-060, B-063 och B-064.
+
+---
+
 ### B-064 | 2026-12-11 | Standardflöden på schema: paket A:s kedja körs av betrodd kod, undantag blir ärenden
 
 **Beslut:** Operatören godkände valen SF1–SF10 i
