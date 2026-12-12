@@ -122,6 +122,7 @@ class ApprovedPeriod:
     checksum: str
     decision_reference: str
     analysis: PeriodAnalysis
+    opening: bool = False
 
     @property
     def cutoff(self) -> _Balance:
@@ -187,6 +188,22 @@ def _analyze(month: _Month) -> PeriodAnalysis:
         price_date, allocation, positions = _allocation(month)
         return PeriodAnalysis(_movements(month), _rounded(month.twr * 100) if month.twr is not None else None,
                               price_date, allocation, positions)
+
+
+def from_opening(opening) -> ApprovedPeriod:
+    snapshot = opening.model.snapshot
+    day = snapshot.observed_at.date()
+    positions = {row["instrument"]: row["quantity"] for row in opening.entries}
+    month = _Month(
+        period=day.replace(day=1), portfolio=opening.model.scenario, version=1, currency="SEK",
+        closing_nav_sek=snapshot.nav_sek, opening_nav_sek=snapshot.nav_sek,
+        closing=_Closing(cash_sek=snapshot.cash_sek, receivable_sek=0, payable_sek=0, positions=positions),
+        bridge=[_Balance(date=day, nav_after_flow_sek=snapshot.nav_sek, free_cash_sek=snapshot.cash_sek)],
+        trades=[], holdings={fund.isin: fund.bucket for fund in opening.model.funds},
+        marks=[_Mark(at=snapshot.observed_at, price_date=day,
+                     prices={row["instrument"]: _Price(price=row["price"], currency="SEK") for row in opening.entries})],
+    )
+    return ApprovedPeriod(month, opening.version, opening.decision, _analyze(month), opening=True)
 
 
 def load_approved_period(path: Path, checksum: str, decision_reference: str) -> ApprovedPeriod:

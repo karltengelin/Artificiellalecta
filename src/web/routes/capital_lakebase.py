@@ -9,7 +9,8 @@ from agents.capital_lakebase import answer_question, explain_period, explain_sta
 from agents.delegation import PERSONAL_NUMBER
 from agents.errors import HarnessError
 from ai import AIError
-from capital.approved_period import TRADE_READING_LIMIT, ApprovedPeriodUnavailable, load_approved_period
+from capital.approved_period import TRADE_READING_LIMIT, ApprovedPeriodUnavailable, from_opening, load_approved_period
+from capital.lakebase_model_portfolio import read_model
 from capital.lakebase_status import SOURCE, CapitalStatusUnavailable, read_status
 from web import capital_question_suggestions, capital_research, capital_view_context, side_chat
 from web.capital_lakebase_chat import Turn
@@ -26,17 +27,38 @@ CONTEXT_FIELDS = {f"ctx-{key}": key for key in (
 )}
 
 
+def _model(request):
+    if not hasattr(request.state, "capital_opening"):
+        config = settings(request)
+        request.state.capital_opening = None
+        if config.capital_model_scenario and config.capital_read_database_url:
+            try:
+                request.state.capital_opening = read_model(config.capital_read_database_url, config.capital_model_scenario)
+            except CapitalStatusUnavailable:
+                pass
+    return request.state.capital_opening
+
+
 def _read_period(request):
     config = settings(request)
+    opening = _model(request)
     path, checksum, decision = config.capital_period_file, config.capital_period_checksum, config.capital_period_decision
-    if not (path or checksum or decision):
-        return None, "Godkänt periodunderlag saknas."
     if path and checksum and decision:
         try:
-            return load_approved_period(path, checksum, decision), None
+            period = load_approved_period(path, checksum, decision)
+            if (not config.capital_model_scenario or
+                    (period.month.portfolio == config.capital_model_scenario
+                     and (not opening or period.cutoff.date >= opening.model.snapshot.observed_at.date()))):
+                return period, None
         except ApprovedPeriodUnavailable:
             pass
-    return None, "Det godkända periodunderlaget kunde inte verifieras."
+    if opening:
+        return from_opening(opening), None
+    if config.capital_model_scenario:
+        return None, "Modellportföljens öppningsbild kunde inte verifieras."
+    if path or checksum or decision:
+        return None, "Det godkända periodunderlaget kunde inte verifieras."
+    return None, "Godkänt periodunderlag saknas."
 
 
 def _scope(request, period, page):
@@ -111,7 +133,10 @@ def overview(request: Request):
 def _detail(request, kind, ident, period):
     actor = area_actor(request)
     presentation = capital_research.holdings if kind == "holdings" else capital_research.company
-    return presentation(actor.id, period, ident)
+    config = settings(request)
+    opening = _model(request)
+    return presentation(actor.id, period, ident, registry=opening,
+                        registry_required=bool(config.capital_model_scenario))
 
 
 async def detail(request: Request, kind: str, ident: str | None):

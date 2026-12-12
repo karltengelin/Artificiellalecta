@@ -98,6 +98,7 @@ class WebSettings:
     capital_period_file: Path | None = None
     capital_period_checksum: str | None = None
     capital_period_decision: str | None = None
+    capital_model_scenario: str | None = None
 
     def __post_init__(self) -> None:
         if not _HANDLER_ID.match(self.handler_id):
@@ -176,6 +177,7 @@ class WebSettings:
             capital_period_file=Path(capital_period_file) if capital_period_file else None,
             capital_period_checksum=(os.environ.get("KAPITAL_PERIODUNDERLAG_SHA256") or "").strip() or None,
             capital_period_decision=(os.environ.get("KAPITAL_PERIODUNDERLAG_BESLUT") or "").strip() or None,
+            capital_model_scenario=(os.environ.get("KAPITAL_MODELLPORTFOLJ_SCENARIO") or "").strip() or None,
         )
 
 

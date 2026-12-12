@@ -10,7 +10,8 @@ from uuid import uuid4
 import pytest
 from argon2 import PasswordHasher
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, func, select
+from sqlalchemy.orm import Session
 
 from agents import capital_lakebase
 from ai import AIClient, AIConfig
@@ -20,11 +21,12 @@ from capital.agent_tools import MARKET
 from capital.approved_period import PERIOD_TOOL
 from capital.dialogue_sources import READS, WATCH
 from capital.lakebase_status import STATUS_TOOL, CapitalStatusUnavailable, read_status
+from capital.model_portfolio import Company, DEFAULT_INPUT, ModelInput, TABLES, load_model, publish_opening, read_opening
 from capital.report_case import ATLAS_FIXTURE, ATLAS_QUESTION, atlas_access
 from capital.watch import CapitalWatch, WatchInput
 from capital.workspace import CapitalWorkspace
-from models import TeamConversation, TeamTurn
-from services import AccessDeniedError, Actor, ServiceLayer
+from models import Base, Portfolio, PortfolioHolding, TeamConversation, TeamTurn, Trade
+from services import AccessDeniedError, Actor, ConflictError, ServiceLayer
 from services.db import session_factory_for
 from utils.checksums import canonical_hash
 from web import capital_research
@@ -709,6 +711,66 @@ def test_lakebase_atlas_company_keeps_human_sources_outside_the_agent(lakebase_r
         for restricted in ("AMF", "8.81", "8,81", "9950", "Kundaktiviteten", "2026-06-30"):
             assert restricted not in evidence
         assert not lakebase_research.demo_path.exists()
+
+
+def test_lakebase_model_opening_renders_saved_portfolio_and_new_companies_automatically(lakebase_research, monkeypatch, tmp_path):
+    engine = create_engine("sqlite:///" + (tmp_path / "certa-model.sqlite3").as_posix())
+    model = load_model(DEFAULT_INPUT)
+    decision = "Testgodkänd modellöppning"
+    Base.metadata.create_all(engine, tables=TABLES)
+
+    def publish(source):
+        with Session(engine) as session, session.begin():
+            return publish_opening(session, source, decision=decision, actor="provkapital")
+
+    original = publish(model)
+    assert publish(model).version == original.version
+    with Session(engine) as session:
+        assert [session.scalar(select(func.count()).select_from(table))
+                for table in (Portfolio, PortfolioHolding, Trade)] == [1, 3, 3]
+        assert session.scalar(select(Portfolio)).funding_basis["decision_reference"] == decision
+        assert original.model.snapshot.cash_sek == Decimal("150000.00")
+
+    def read_model(url, scenario):
+        assert url == "test-view"
+        with Session(engine) as session:
+            return read_opening(session, scenario)
+
+    monkeypatch.setattr(lakebase_page, "read_model", read_model)
+    monkeypatch.setattr(lakebase_page, "read_status", lambda _: {"portfolios": 1, "portfolio_holdings": 3, "trades": 3})
+    config = replace(lakebase_research, capital_read_database_url="test-view", capital_model_scenario=model.scenario)
+    with TestClient(app(config), base_url="https://testserver") as client:
+        login(client, CAPITAL_USER)
+        page = client.get(ROOT)
+        assert page.status_code == 200 and page.context["approved_period"].opening
+        assert "Avstämd öppningsbild" in page.text and "1\u00a0000\u00a0000,00" in page.text
+        assert "150\u00a0000,00" in page.text and "Ta med affärstabellen" not in page.text
+        assert page.context["approved_period"].month.portfolio == model.scenario
+        fund = client.get(ROOT + "/innehav?fond=SE0000739195")
+        assert "AMF Aktiefond Sverige" in fund.text and "Investor A" in fund.text
+        assert "9,70 %" in fund.text and "2026-06-30" in fund.text
+        listed = client.get(ROOT + "/bolag")
+        assert "Nvidia" in listed.text and "Atlas Copco A" in listed.text and "Microsoft" in listed.text
+        assert "9,7" not in repr(fund.context["capital_chat"]["machine"])
+        nvidia = client.get(ROOT + "/bolag/US67066G1040")
+        assert nvidia.status_code == 200 and "6,77 %" in nvidia.text and "2026-06-30" in nvidia.text
+        atlas_a = client.get(ROOT + "/bolag/SE0017486889")
+        assert atlas_a.status_code == 200 and "Daterad fondgenomlysning</h2>" not in atlas_a.text
+        atlas_b = client.get(ROOT + "/bolag/SE0017486897")
+        assert atlas_b.status_code == 200 and "Värdering vid" in atlas_b.text and "8,81 %" in atlas_b.text
+        new_company = Company(isin="SE0015811963", name="Investor B", purpose="Bevakningsprov för ny aktieserie")
+        assert client.get(ROOT + "/bolag/SE0015811963").status_code == 404
+        expanded = ModelInput.model_validate(model.model_dump() | {"companies": (*model.companies, new_company)})
+        assert publish(expanded).version != original.version
+        added = client.get(ROOT + "/bolag/SE0015811963")
+        assert added.status_code == 200 and "Investor B" in added.text and "Portföljkoppling ej verifierad" in added.text
+        assert "Daterad fondgenomlysning</h2>" not in added.text
+        assert "Investor B" in client.get(ROOT + "/bolag").text
+        with pytest.raises(ConflictError):
+            publish(model)
+        assert len(read_model("test-view", model.scenario).model.companies) == 11
+        assert not config.demo_path.exists()
+    engine.dispose()
 
 
 def test_capital_dialogue_is_start_page_and_persists_read_only_turns(dialogue_app):

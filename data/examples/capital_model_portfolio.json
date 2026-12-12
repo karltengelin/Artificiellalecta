@@ -1,0 +1,180 @@
+{
+  "scenario": "CERTA-SIM-BOLAGSBEVAKNING-01",
+  "name": "Certas modellportfölj",
+  "snapshot": {
+    "source": "syntetisk-oppningsbild",
+    "observed_at": "2026-12-12T12:00:00+01:00",
+    "available_at": "2026-12-12T12:00:00+01:00",
+    "nav_sek": "1000000.00",
+    "cash_sek": "150000.00",
+    "fund_values_sek": {
+      "SE0000739187": "500000.00",
+      "SE0000862278": "250000.00",
+      "SE0000739195": "100000.00"
+    }
+  },
+  "funds": [
+    {
+      "isin": "SE0000739187",
+      "name": "AMF Räntefond Lång",
+      "bucket": "sek_fixed_income",
+      "price_sek": "100.00"
+    },
+    {
+      "isin": "SE0000862278",
+      "name": "AMF Aktiefond Global",
+      "bucket": "global_equity",
+      "price_sek": "100.00"
+    },
+    {
+      "isin": "SE0000739195",
+      "name": "AMF Aktiefond Sverige",
+      "bucket": "swedish_equity",
+      "price_sek": "100.00"
+    }
+  ],
+  "companies": [
+    {
+      "isin": "SE0017486897",
+      "name": "Atlas Copco B",
+      "purpose": "Befintligt rapportfall"
+    },
+    {
+      "isin": "SE0015811955",
+      "name": "Investor A",
+      "purpose": "Investmentbolag och emittentsamband"
+    },
+    {
+      "isin": "SE0000115446",
+      "name": "Volvo B",
+      "purpose": "Industrikonjunktur och åtskillnad från Volvo Cars"
+    },
+    {
+      "isin": "SE0000148884",
+      "name": "SEB A",
+      "purpose": "Bank och kreditrisk"
+    },
+    {
+      "isin": "SE0000872095",
+      "name": "Swedish Orphan Biovitrum",
+      "purpose": "Hälsovård och produktnyheter"
+    },
+    {
+      "isin": "US67066G1040",
+      "name": "Nvidia",
+      "purpose": "Teknik och koncentration"
+    },
+    {
+      "isin": "US02079K1079",
+      "name": "Alphabet C",
+      "purpose": "Aktieserier och valuta"
+    },
+    {
+      "isin": "US5949181045",
+      "name": "Microsoft",
+      "purpose": "Mjukvara och valuta"
+    },
+    {
+      "isin": "US5324571083",
+      "name": "Eli Lilly",
+      "purpose": "Global hälsovård"
+    },
+    {
+      "isin": "SE0017486889",
+      "name": "Atlas Copco A",
+      "purpose": "Kontroll att Atlas Copco B:s rad bara följer B-aktien."
+    }
+  ],
+  "exposures": [
+    {
+      "fund_isin": "SE0000739195",
+      "instrument_isin": "SE0017486897",
+      "as_of": "2026-06-30",
+      "verified_on": "2026-12-12",
+      "weight_pct": "8.81",
+      "source_title": "AMF Fonders halvårsredogörelse 2026",
+      "source_url": "https://www.amf.se/globalassets/pdf/rapporter/fonder/halvarsrapporter-2026/amf_fonder_halvarsredogorelse_2026.pdf",
+      "locator": "AMF Aktiefond Sverige, finansiella instrument, s. 18"
+    },
+    {
+      "fund_isin": "SE0000739195",
+      "instrument_isin": "SE0015811955",
+      "as_of": "2026-06-30",
+      "verified_on": "2026-12-12",
+      "weight_pct": "9.70",
+      "source_title": "AMF Fonders halvårsredogörelse 2026",
+      "source_url": "https://www.amf.se/globalassets/pdf/rapporter/fonder/halvarsrapporter-2026/amf_fonder_halvarsredogorelse_2026.pdf",
+      "locator": "AMF Aktiefond Sverige, finansiella instrument, s. 18"
+    },
+    {
+      "fund_isin": "SE0000739195",
+      "instrument_isin": "SE0000115446",
+      "as_of": "2026-06-30",
+      "verified_on": "2026-12-12",
+      "weight_pct": "7.19",
+      "source_title": "AMF Fonders halvårsredogörelse 2026",
+      "source_url": "https://www.amf.se/globalassets/pdf/rapporter/fonder/halvarsrapporter-2026/amf_fonder_halvarsredogorelse_2026.pdf",
+      "locator": "AMF Aktiefond Sverige, finansiella instrument, s. 18"
+    },
+    {
+      "fund_isin": "SE0000739195",
+      "instrument_isin": "SE0000148884",
+      "as_of": "2026-06-30",
+      "verified_on": "2026-12-12",
+      "weight_pct": "5.94",
+      "source_title": "AMF Fonders halvårsredogörelse 2026",
+      "source_url": "https://www.amf.se/globalassets/pdf/rapporter/fonder/halvarsrapporter-2026/amf_fonder_halvarsredogorelse_2026.pdf",
+      "locator": "AMF Aktiefond Sverige, finansiella instrument, s. 18"
+    },
+    {
+      "fund_isin": "SE0000739195",
+      "instrument_isin": "SE0000872095",
+      "as_of": "2026-06-30",
+      "verified_on": "2026-12-12",
+      "weight_pct": "3.11",
+      "source_title": "AMF Fonders halvårsredogörelse 2026",
+      "source_url": "https://www.amf.se/globalassets/pdf/rapporter/fonder/halvarsrapporter-2026/amf_fonder_halvarsredogorelse_2026.pdf",
+      "locator": "AMF Aktiefond Sverige, finansiella instrument, s. 18"
+    },
+    {
+      "fund_isin": "SE0000862278",
+      "instrument_isin": "US67066G1040",
+      "as_of": "2026-06-30",
+      "verified_on": "2026-12-12",
+      "weight_pct": "6.77",
+      "source_title": "AMF Fonders halvårsredogörelse 2026",
+      "source_url": "https://www.amf.se/globalassets/pdf/rapporter/fonder/halvarsrapporter-2026/amf_fonder_halvarsredogorelse_2026.pdf",
+      "locator": "AMF Aktiefond Global, fondinnehav, s. 9–11"
+    },
+    {
+      "fund_isin": "SE0000862278",
+      "instrument_isin": "US02079K1079",
+      "as_of": "2026-06-30",
+      "verified_on": "2026-12-12",
+      "weight_pct": "4.83",
+      "source_title": "AMF Fonders halvårsredogörelse 2026",
+      "source_url": "https://www.amf.se/globalassets/pdf/rapporter/fonder/halvarsrapporter-2026/amf_fonder_halvarsredogorelse_2026.pdf",
+      "locator": "AMF Aktiefond Global, fondinnehav, s. 9–11"
+    },
+    {
+      "fund_isin": "SE0000862278",
+      "instrument_isin": "US5949181045",
+      "as_of": "2026-06-30",
+      "verified_on": "2026-12-12",
+      "weight_pct": "4.42",
+      "source_title": "AMF Fonders halvårsredogörelse 2026",
+      "source_url": "https://www.amf.se/globalassets/pdf/rapporter/fonder/halvarsrapporter-2026/amf_fonder_halvarsredogorelse_2026.pdf",
+      "locator": "AMF Aktiefond Global, fondinnehav, s. 9–11"
+    },
+    {
+      "fund_isin": "SE0000862278",
+      "instrument_isin": "US5324571083",
+      "as_of": "2026-06-30",
+      "verified_on": "2026-12-12",
+      "weight_pct": "2.37",
+      "source_title": "AMF Fonders halvårsredogörelse 2026",
+      "source_url": "https://www.amf.se/globalassets/pdf/rapporter/fonder/halvarsrapporter-2026/amf_fonder_halvarsredogorelse_2026.pdf",
+      "locator": "AMF Aktiefond Global, fondinnehav, s. 9–11"
+    }
+  ]
+}

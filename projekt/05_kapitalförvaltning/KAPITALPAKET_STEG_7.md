@@ -236,6 +236,40 @@ positionerna ur det godkända periodunderlaget i innehavsvyn. Bolagsakten
 har ett eget samtal i Certa-sessionen. Översikten och innehavsvyn delar
 portföljens samtal.
 
+### Modellportföljen med bolagsregister
+
+[Öppningsunderlaget](../../data/examples/capital_model_portfolio.json)
+beskriver ett fristående simuleringsscenario med 1 000 000 kr i NAV,
+150 000 kr fri kassa, tre fondandelar och tio aktieserier i bolagsregistret.
+Kurserna för öppningsbokningen är syntetiska 100 kr per fondandel. Modellen
+lagrar finansieringskvittot, instrumenten och öppningskvittensen i
+`portfolios`, `portfolio_holdings` och `trades`. En avstämning kontrollerar
+att de bokade raderna summerar till samma NAV och kassa som källunderlaget.
+
+Provkör en särskild lokal databas med en namngiven operatör och
+beslutsreferens:
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m capital.model_portfolio --sqlite tmp/certa-modellportfolj.sqlite3 --beslut "Godkänd modellöppning i isolerat prov" --operator karl
+```
+
+Samma öppning kan läsas om utan dubletter. En ny version av bolagsunderlaget
+kan lägga till instrument och nya daterade observationer. Tidigare rader
+och öppningsbelopp måste finnas kvar. Bolagslistan och fondvyn läser
+registret vid varje förfrågan, så tillskott syns utan ändring i webbens kod.
+Aktieserier utan en länkad daterad fondrad kan visas för bevakning.
+Atlas Copcos befintliga bolagsanalys är knuten till B-aktiens ISIN.
+
+I Lakebase-läget läser Certa den fasta vyn `public.kapital_modellportfolj`
+med samma verifierade läsroll som kapitalets driftstatus. Funktionen
+`install_read_view` i `capital.lakebase_model_portfolio` förbereder vyn
+vid en separat, samordnad införandekörning. Funktionen `publish_opening`
+skriver under operatörens beslut i en separat transaktion. Därefter väljer
+`KAPITAL_MODELLPORTFOLJ_SCENARIO` det uttryckliga scenariot. Den avstämda
+öppningsbilden visas tills en verifierad periodfil för samma portfölj finns.
+Öppningen har ingen periodavkastning. Fondrapporterna stannar i människovyn.
+
 ## Läsprov och driftrapport
 
 Den första uppgiften är att manuellt öppna ett godkänt, låst källpaket,
