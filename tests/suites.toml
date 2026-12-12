@@ -91,7 +91,7 @@ dependents = ["agents", "web", "tooling"]
 [suites.agents]
 description = "Harness, ärendekörningar, behörigheter och gateways"
 status = "active"
-tests = ["tests/test_actuarial_workspace.py", "tests/test_case_workspace.py", "tests/test_handler_dialogue.py", "tests/test_agents_case_runs.py", "tests/test_agents_delegation.py", "tests/test_agents_demo.py", "tests/test_agents_dispatcher.py", "tests/test_agents_documents.py", "tests/test_agents_ecosystem.py", "tests/test_agents_external_services.py", "tests/test_agents_gateways.py", "tests/test_agents_journal.py", "tests/test_agents_listing.py", "tests/test_agents_loop.py", "tests/test_agents_postgres_aktuarie.py", "tests/test_agents_postgres_compliance.py", "tests/test_agents_postgres_role.py", "tests/test_agents_skills.py", "tests/test_agents_teams.py"]
+tests = ["tests/test_actuarial_workspace.py", "tests/test_case_workspace.py", "tests/test_handler_dialogue.py", "tests/test_agents_case_runs.py", "tests/test_agents_delegation.py", "tests/test_agents_demo.py", "tests/test_agents_dispatcher.py", "tests/test_agents_documents.py", "tests/test_agents_ecosystem.py", "tests/test_agents_external_services.py", "tests/test_agents_gateways.py", "tests/test_agents_journal.py", "tests/test_agents_listing.py", "tests/test_agents_loop.py", "tests/test_agents_postgres_aktuarie.py", "tests/test_agents_postgres_compliance.py", "tests/test_agents_postgres_role.py", "tests/test_agents_skills.py", "tests/test_agents_teams.py", "tests/test_decision_rights.py", "tests/test_guardrail_check.py"]
 dependents = ["orchestration", "web", "tooling"]
 
 [suites.ai]
@@ -132,6 +132,7 @@ postgres = [
   "tests/test_case_workspace_postgres.py",
   "tests/test_services_postgres.py", "tests/test_agents_postgres_role.py",
   "tests/test_agents_postgres_aktuarie.py", "tests/test_agents_postgres_compliance.py",
+  "tests/test_guardrail_check.py::test_the_check_holds_against_svc_test_postgres",
   "tests/test_migration_cases.py::test_migrationen_skapar_bara_cases_och_blir_identisk_med_create_all",
   "tests/test_product_parameters.py::test_migrationen_skapar_fyller_och_raknar_om_identiskt",
   "tests/test_product_parameters.py::test_migrationen_rullas_tillbaka_vid_avvikande_premie",

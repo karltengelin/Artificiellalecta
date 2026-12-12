@@ -48,6 +48,7 @@ areas:
       - {path: /central/premierapporter, label: Premierapporter}
       - {path: /handelselogg, label: Händelselogg}
       - {path: /parametrar, label: Parametrar}
+      - {path: /central/beslutsratt, label: Beslutsrätt}
   fraga_bolaget:
     label: Fråga bolaget
     prefixes: [/central/fragor, /central/bolagsuppdrag, /central/uppdragsarkiv, /floden]

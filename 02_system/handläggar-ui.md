@@ -251,6 +251,12 @@ Rättas lönen för en månad som har premie, länkar resultatsidan direkt till 
 Handläggaren utför ändringarna direkt. En agent kan bara föreslå en ny version, och förslaget avgörs i
 `/godkannanden`. Procentsatser skrivs som andel (0,045 = 4,5 %) och visas i procent.
 
+**Beslutsrätt (B-065 K11).**
+
+| Adress | Innehåll | Operationer |
+|---|---|---|
+| `/central/beslutsratt` | Per människans roll och agentteam: vad agenten gör själv, vad den föreslår och vem som godkänner, och vad bara en människa får göra. Visar också databasroll och tak per agent. Samma innehåll som [beslutsratt_per_roll.md](beslutsratt_per_roll.md). | Ingen – sidan räknas fram ur registret, körpolicyn och rollerna |
+
 **Premier och betalningar (paket A steg 7, B-046).** Handläggarens sida för premieflödet från
 arbetsgivarens löneunderlagsfil till mottagen nettopremie ([designstoppet P1-PREMIE-001](../projekt/01_ärendehantering/PREMIEFLODE_DESIGNSTOPP.md) §8).
 Kod i `src/web/routes/premium_payments.py`, tester i `tests/test_web_premium_payments.py`.
