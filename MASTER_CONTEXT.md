@@ -294,6 +294,8 @@ Artificiellalecta/
 │   ├── flaggskeppsflöde.md          ← avgränsat parameterändringsflöde och separat framtida visningsscenario (B-035/B-037)
 │   ├── tjänstelager.md             ← Operationer för handläggare, agenter och skript (B-028)
 │   ├── tjänstelager_operationer.md ← Genererad förteckning: operationer, agentnivå och skäl (T4)
+│   ├── beslutsratt_per_roll.md     ← Genererad: vad agenten gör själv, föreslår och vad bara människan får, per roll (B-065 K11)
+│   ├── guardrailkarta.md           ← Var skydden mot agenterna sitter och vilket kontrollfall som prövar dem (B-065 K2)
 │   ├── handläggar-ui.md            ← Handläggar-UI:t: start, databasval, sidor och gränser (Fas 4)
 │   ├── skriptkatalog.md             ← Kodbas, körverktyg, beroenden och körordning
 │   ├── agentkarta.md               ← Översikt över alla agenter

@@ -52,6 +52,8 @@ Se [MASTER_CONTEXT §1](MASTER_CONTEXT.md#1-vision-och-syfte) och
 *2026-12-12, på Karls begäran, reviderat samma dag efter Karls besked:* [beslutsförslaget](02_system/driftstart_beslutsforslag.md) föreslår att bolaget går från uppbyggnad till drift med en genomgång av verksamheten vecka 8 (2027-02-22–26) i de ordinarie arbetsytorna mot Lakebase. Omfånget är hela visionen, även kundportal, kundchattbot, utskick, standardflödets etapp 2 och ALM med solvens. Driftstarten bedöms med kriterierna K1–K22. Datumet är ett mål: vid kontrollpunkten 2027-02-08 beslutar Karl om det håller, och hellre flyttas datumet än omfånget. Kodfrys 2027-02-15. Fjorton arbetspaket (AP1–AP14). Miljöerna blir drift (Lakebase), förhandsmiljö (`svc_test`) och lokal testmiljö (SQLite), och en förmåga är klar först mot Postgres. Beslutat som B-065 2026-12-12. Arbetet följer ordningen i förslagets §5.
 
 - [x] **Beslutet loggat** som B-065 (2026-12-12).
+- [x] **AP2 Guardrail-kontroll (K2)** 2026-12-12: `scripts/operations/check_guardrails.py` försöker sexton saker agenterna inte får göra (G01–G16). Alla nekas med skäl, lokalt och i `svc_test`, där teamens databasroller verkställer G10–G11. Belägget ligger i [guardrailkontroll_belagg.md](02_system/guardrailkontroll_belagg.md), och skydden och fallen beskrivs i [guardrailkartan](02_system/guardrailkarta.md).
+- [x] **AP2 Beslutsrätt per roll (K11)** 2026-12-12: [beslutsratt_per_roll.md](02_system/beslutsratt_per_roll.md) genereras ur registret med `list_decision_rights.py`, och ett test fallerar om den är inaktuell. Läsvyn finns på `/central/beslutsratt` i Bolaget.
 - [ ] **Kontrollpunkt 2027-02-08:** Karl beslutar om datumet håller.
 - [ ] **Karl ställer in Windows-uppgiften** att köra oavsett inloggning (D8, K4).
 
