@@ -30,7 +30,7 @@ from web.handler import render, service, settings
 from web.operator_auth import area_action, area_actor, check_origin, current_session, operator_action, operator_actor
 from web.operator_forms import HEADERS
 from web.routes.auth import auth_form
-from web.routes.capital_lakebase import overview as lakebase_overview
+from web.routes import capital_lakebase
 
 router = APIRouter()
 ROOT = "/team/kapital"
@@ -207,11 +207,26 @@ def _page(request: Request, actor_id: str, *, work_id=None, version=None, compar
 def board(request: Request):
     actor = area_actor(request)
     if settings(request).database == "lakebase":
-        return lakebase_overview(request)
+        return capital_lakebase.overview(request)
     try:
         return _page(request, actor.id)
     except ServiceError as exc:
         raise _error(exc) from None
+
+
+@router.api_route(ROOT + "/innehav", methods=["GET", "POST"])
+async def holdings(request: Request, fond: str | None = None):
+    return await capital_lakebase.detail(request, "holdings", fond)
+
+
+@router.get(ROOT + "/bolag")
+async def companies(request: Request):
+    return await capital_lakebase.detail(request, "companies", None)
+
+
+@router.api_route(ROOT + "/bolag/{instrument}", methods=["GET", "POST"])
+async def company(request: Request, instrument: str):
+    return await capital_lakebase.detail(request, "companies", instrument)
 
 
 @router.get(ROOT + "/bevakning")

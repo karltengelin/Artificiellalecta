@@ -53,6 +53,19 @@ def demo(request, actor_id, view):
     return _scoped(request, actor_id, view_type, DEMO_QUESTIONS[view_type])
 
 
+def lakebase_detail(request, actor_id, page):
+    if page.kind == "holdings":
+        questions = (Question("holdings", "Vilka innehav har portföljen vid periodslut?", "innehav|position|fond"),
+                     ALLOCATION, CASH) if page.data["positions_available"] else ()
+        if page.data["fund"]:
+            questions = (Question("fund", "Hur stor är vikten för det valda innehavet?", "fond|vikt|andela"), *questions)
+    else:
+        questions = (Question("valuation", "Hur ändras P/E i nedscenariot?", VALUATION.terms),
+                     Question("assumptions", "Vilken kurs och vilka vinstantaganden används?", "kurs|vinst|antag"),
+                     Question("coverage", "Vilket bolagsunderlag har du tillgång till?", "underlag|rapport|käll")) if page.readings else ()
+    return _scoped(request, actor_id, page.view.key, questions)
+
+
 def lakebase(request, actor_id, counts, period):
     questions = [STATUS] if counts is not None else []
     if period is not None:

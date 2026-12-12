@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% from "partials/capital_context_button.html" import select_context with context %}
+{% macro exposure_table(rows, show_fund) %}
+<div class="oc-table"><table class="table capital-booked-trades">
+  <thead><tr><th scope="col">{{ 'Fond' if show_fund else 'Underliggande innehav' }}</th><th scope="col">Innehavsdag</th>
+    <th scope="col">Andel av fonden</th><th scope="col">Källa</th></tr></thead>
+  <tbody>{% for row in rows %}
+  <tr><th scope="row">
+    {% if show_fund %}{{ row.fund }}<br><small>{{ row.fund_id }}</small>
+    {% elif row.company_url %}<a href="{{ row.company_url }}">{{ row.instrument }}</a>
+    {% else %}{{ row.instrument }}{% endif %}
+  </th>
+    <td>{{ row.as_of }}</td><td>{{ row.weight_pct | number }} %</td>
+    <td>{% if row.link %}<a href="{{ row.link }}" rel="noreferrer">{{ row.source }}</a>{% else %}{{ row.source }}{% endif %}
+        <br><small>Verifierad i rapportfallet {{ row.available_on }}</small></td>
+  </tr>
+  {% endfor %}</tbody>
+</table></div>
+{% endmacro %}
+{% block title %}{{ 'Innehav' if capital_page == 'holdings' else 'Bolagsanalys' }}{% endblock %}
+{% block content %}
+<div id="capital-lakebase-workspace" class="capital-lakebase capital-workspace" hx-boost="false">
+  <header class="capital-heading"><div>
+    {% if capital_page == 'holdings' %}
+    <h1>Portföljens innehav</h1>
+    {% if approved_period %}<p>{{ approved_period.month.portfolio }} · Innehav per {{ approved_period.cutoff.date }}</p>{% endif %}
+    {% else %}
+    <h1>Bolagsanalys</h1><p>Diagnostiskt rapportfall</p>
+    {% endif %}
+  </div></header>
+  {% include "partials/capital_tabs.html" %}
+  {% if notice %}<p class="alert" role="status">{{ notice }}</p>{% endif %}
+  <div class="actuary-body{% if capital_chat %} actuary-body--side{% endif %}"
+       {% if capital_chat %}data-sidechat-host data-sidechat-store="certa-sidochatt-dold-kapital-lakebase"{% endif %}>
+    <div class="actuary-main">
+      {% if capital_chat %}<button type="button" class="sidechat__open" data-sidechat-toggle hidden>{{ capital_chat.team.open_label }}</button>{% endif %}
+      {% if capital_page == 'holdings' %}
+      <section class="panel capital-panel capital-context-panel" aria-labelledby="holdings-title">
+        <div class="capital-section-head">
+          <h2 id="holdings-title">Innehav och kassa</h2>
+          {% if positions_available %}{{ select_context("portfoljinnehav", "portföljens innehav") }}{% endif %}
+        </div>
+        {% if positions_available %}
+        <p class="muted">Låsta slutkurser per {{ approved_period.analysis.price_date }}</p>
+        <div class="oc-table"><table class="table capital-booked-trades">
+          <thead><tr><th scope="col">Innehav</th><th scope="col">Marknadsvärde</th><th scope="col">Andel av NAV</th></tr></thead>
+          <tbody>{% for row in holdings %}{% set item = row.position %}
+          <tr><th scope="row"><a href="{{ row.url }}#valt-innehav"{% if fund == row %} aria-current="location"{% endif %}>{{ row.label }}</a>
+            {% if row.label != item.instrument %}<br><small>{{ item.instrument }}</small>{% endif %}</th>
+            <td>{{ item.value_sek | sek }}</td><td>{{ item.weight_pct | number }} %</td></tr>
+          {% endfor %}
+          <tr><th scope="row">Kassa inklusive fordran och skuld</th><td>{{ cash.value_sek | sek }}</td><td>{{ cash.weight_pct | number }} %</td></tr>
+          </tbody>
+        </table></div>
+        {% if holdings | length > position_reading_limit %}
+        <p class="muted">I samtalet kan agenten läsa de {{ position_reading_limit }} största positionerna och det valda innehavet.</p>
+        {% endif %}
+        {% else %}
+        <p role="status">{{ period_notice or "Avstämda positioner och låsta slutkurser saknas i periodunderlaget." }}</p>
+        {% endif %}
+      </section>
+      {% if fund %}
+      {% set item = fund.position %}
+      <section id="valt-innehav" class="panel capital-panel capital-context-panel" aria-labelledby="fund-title">
+        <div class="capital-section-head"><h2 id="fund-title">{{ fund.label }}</h2>{{ select_context("fondinnehav", "valt innehav") }}</div>
+        <p class="muted">{{ item.instrument }} · Kursdag {{ approved_period.analysis.price_date }}</p>
+        <dl class="capital-facts capital-grid">
+          <div><dt>Antal</dt><dd>{{ item.quantity | number }}</dd></div>
+          <div><dt>Slutkurs</dt><dd>{{ item.price_sek | number }} SEK</dd></div>
+          <div><dt>Marknadsvärde</dt><dd>{{ item.value_sek | sek }}</dd></div>
+          <div><dt>Andel av NAV</dt><dd>{{ item.weight_pct | number }} %</dd></div>
+        </dl>
+        {% if exposures %}
+        <h3>Daterad fondgenomlysning</h3>
+        {{ exposure_table(exposures, false) }}
+        <p class="muted">Vikten gäller fonden på innehavsdagen. Portföljens aktuella indirekta exponering är ej verifierad.</p>
+        {% else %}
+        <p class="muted">Daterade fondinnehavsrapporter saknas för det här instrumentet i underlaget.</p>
+        {% endif %}
+      </section>
+      {% endif %}
+      {% else %}
+      <section class="panel capital-panel" aria-labelledby="company-list-title">
+        <h2 id="company-list-title">Bevakade bolag</h2>
+        {% if asset %}
+        <div class="oc-table"><table class="table">
+          <thead><tr><th scope="col">Bolag</th><th scope="col">Underlag</th><th scope="col">Portföljkoppling</th></tr></thead>
+          <tbody><tr><th scope="row"><a href="{{ atlas_url }}#bolagsakt"{% if company_open %} aria-current="location"{% endif %}>Atlas Copco B</a></th>
+            <td>{{ report_source.title if report_source else "Rapportunderlag saknas" }}</td>
+            <td>{{ "Verifierat direkt innehav" if direct else "Aktuell exponering ej verifierad" }}</td>
+          </tr></tbody>
+        </table></div>
+        {% else %}
+        <p role="status">Rapportfallet är tillfälligt otillgängligt.</p>
+        {% endif %}
+      </section>
+      {% if company_open and asset %}
+      <section id="bolagsakt" class="panel capital-panel capital-context-panel" aria-labelledby="company-title">
+        <div class="capital-section-head">
+          <h2 id="company-title">{{ asset.label }}</h2>
+          {% if capital_chat %}{{ select_context("bolagsvardering", "värderingsscenarierna") }}{% endif %}
+        </div>
+        <p class="muted">{{ asset.issuer }} · {{ asset.currency }}</p>
+        {% if report %}
+        <h3>Rapportperiod till {{ report.period_end }}</h3>
+        <p>{{ report.outlook }}</p><p>{{ report.tone_evidence }}</p>
+        <dl class="capital-facts capital-grid">
+          <div><dt>Rörelseresultat</dt><dd>{{ report.operating_profit_msek | number }} Mkr</dd></div>
+          <div><dt>Operativt kassaflöde</dt><dd>{{ report.operating_cash_flow_msek | number }} Mkr</dd></div>
+          <div><dt>Rapporterad vinst per aktie</dt><dd>{{ report.quarterly_eps_sek | sek }}</dd></div>
+        </dl>
+        <p>{% if report_link %}<a href="{{ report_link }}" rel="noreferrer">{{ report_source.title }}</a>{% else %}{{ report_source.title }}{% endif %}</p>
+        {% endif %}
+        {% if valuation %}
+        <h3>Värdering vid {{ valuation.price_sek | sek }}</h3>
+        <p class="muted">Syntetisk kurs {{ price_date }} och vinstantaganden för kommande tolv månader i rapportfallet.</p>
+        <div class="oc-table"><table class="table">
+          <thead><tr><th scope="col">Scenario</th><th scope="col">Vinst per aktie</th><th scope="col">P/E</th></tr></thead>
+          <tbody><tr><th scope="row">Bas</th><td>{{ valuation.base_eps_sek | sek }}</td><td>{{ valuation.base_pe | number }}</td></tr>
+            <tr><th scope="row">Ned</th><td>{{ valuation.downside_eps_sek | sek }}</td><td>{{ valuation.downside_pe | number }}</td></tr></tbody>
+        </table></div>
+        {% endif %}
+        <p class="muted">Rapport- och fondkällorna är tillgängliga för mänsklig läsning. Agenten kan läsa den syntetiska värderingen.</p>
+      </section>
+      {% if exposures %}
+      <section class="panel capital-panel" aria-labelledby="company-exposure-title">
+        <h2 id="company-exposure-title">Daterad fondgenomlysning</h2>
+        <p>Historiska innehavsrader för Atlas Copco B i de angivna fonderna.</p>
+        {{ exposure_table(exposures, true) }}
+        <p class="muted">Vikterna gäller respektive fond på innehavsdagen. Den aktuella indirekta portföljexponeringen är ej verifierad.</p>
+      </section>
+      {% endif %}
+      {% endif %}
+      {% endif %}
+    </div>
+    {% if capital_chat %}{% with side = capital_chat %}{% include "partials/side_chat.html" %}{% endwith %}{% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -53,13 +53,13 @@ def explain_period(period: ApprovedPeriod) -> str | None:
 
 
 def answer_question(question: str, counts: dict[str, int] | None, period: ApprovedPeriod | None,
-                    *, context=(), history: str = "") -> str | None:
-    readings = {}
+                    *, context=(), history: str = "", view_readings=None) -> str | None:
+    readings = dict(view_readings or {})
     if counts is not None:
         readings[STATUS_TOOL] = {"source": SOURCE, "counts": counts}
     if period is not None:
         trades = period.trades
-        readings[PERIOD_TOOL] = _period_reading(period, len(trades)) | {
+        readings[PERIOD_TOOL] = _period_reading(period, len(trades)) | readings.get(PERIOD_TOOL, {}) | {
             "latest_trades": [
                 {"instrument": trade.instrument, "side": "sälj" if trade.signed_quantity < 0 else "köp",
                  "date": trade.date.isoformat(), "settlement": trade.settlement.isoformat(),
@@ -79,6 +79,9 @@ def answer_question(question: str, counts: dict[str, int] | None, period: Approv
          "Belägg uppgifter med läsverktygen. Tidigare repliker ger sammanhang.",
          "Säg vilken information som saknas när underlaget inte räcker. Uppskatta inte en ränteschock, "
          "duration eller matchning mot pensionsåtaganden från enbart fondvikter.",
+         "Skilj fondandelarnas portföljvikt från enskilda bolags innehav i daterade fondrapporter. "
+         "Källor som bara visas för människan är inte tillgängliga i den här körningen. "
+         "Beskriv syntetiska värderingsscenarier som scenarioantaganden.",
          "Kapitalförvaltaren bereder och operatören beslutar. Uppdraget får enbart läsa underlagen."),
         background="\n\n".join(filter(None, (view, history))),
     )

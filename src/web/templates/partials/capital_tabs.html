@@ -1,0 +1,5 @@
+<nav class="tabs capital-tabs" aria-label="Kapitalförvaltningens vyer">
+  <a href="/team/kapital"{% if capital_page == 'overview' %} aria-current="page"{% endif %}>Översikt</a>
+  <a href="/team/kapital/innehav"{% if capital_page == 'holdings' %} aria-current="page"{% endif %}>Innehav</a>
+  <a href="/team/kapital/bolag"{% if capital_page == 'companies' %} aria-current="page"{% endif %}>Bolagsanalys</a>
+</nav>

@@ -215,6 +215,27 @@ Vid saknad konfiguration eller ändrad fil visas periodunderlaget som
 otillgängligt. Driftstatusen har sin egen skrivskyddade läsning från
 Lakebase. Periodvisningen läser den godkända filen lokalt.
 
+### Innehav och bolagsanalys i Lakebase-läget
+
+Flikarna i kapitalytan leder till `/team/kapital/innehav` och
+`/team/kapital/bolag`. Innehaven räknas från samma godkända
+periodfil, slutkurser och NAV-avstämning som tillgångsvikterna. Sidochatten
+kan läsa de tjugo största positionerna och det valda innehavet.
+
+Bolagsakten visar det diagnostiska Atlas Copco B-fallet med daterad rapport,
+syntetisk kurs och vinstantaganden. Daterade fondrader matchas mot exakt
+instrument-ID och visas först när källan är tillgänglig vid vyns bryttid.
+Raden för AMF Aktiefond Sverige gäller fondens innehav den 30 juni 2026.
+Den syntetiska novemberportföljens `TEST-SVERIGE` har ett eget ID.
+Vikten i den daterade fondrapporten ger ingen verifierad aktuell
+portföljexponering.
+
+De mänskliga rapport- och fondkällorna stannar i vyn. Sidochatten får
+modellgodkända syntetiska värderingsscenarier i bolagsakten samt
+positionerna ur det godkända periodunderlaget i innehavsvyn. Bolagsakten
+har ett eget samtal i Certa-sessionen. Översikten och innehavsvyn delar
+portföljens samtal.
+
 ## Läsprov och driftrapport
 
 Den första uppgiften är att manuellt öppna ett godkänt, låst källpaket,

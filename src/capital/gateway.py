@@ -277,6 +277,18 @@ class CapitalGateway:
         row = self._select(request)
         return self._view(request, self._load(row), self._version(row), access, use)
 
+    @classmethod
+    def read_reference(cls, request: ReadRequest, raw: bytes, access: CapitalAccess) -> SourceView:
+        """Läs ett versionssatt referenspaket för mänsklig visning utan att skapa ett arkiv."""
+        cls._authorize(access, request.scope, "read", "human")
+        data = _parse(raw)
+        digest = sha256(raw).hexdigest()
+        if (_scope_key(data) != _scope_key(request.scope) or data.effective_at > request.as_of
+                or (request.version_id is not None and request.version_id != digest)):
+            raise NotFoundError("Det diagnostiska referenspaketet är otillgängligt vid vald tidpunkt.")
+        version = SourceVersion(digest, data.supersedes, data.effective_at, data.effective_at, "repository")
+        return cls._view(request, data, version, access, "human")
+
     def model_coverage(self, request: ReadRequest, access: CapitalAccess) -> dict:
         """Täckning utan att återge identitet eller innehåll från mänskliga källor."""
         self._authorize(access, request.scope, "read", "model")
@@ -335,8 +347,9 @@ class CapitalGateway:
                 "historical_fund_exposures": [row.model_dump(mode="json") for row in exposures],
                 "current_exposure_status": "unverified"}
 
+    @staticmethod
     def _view(
-        self, request: ReadRequest, data: Package, version: SourceVersion, access: CapitalAccess, use: Use,
+        request: ReadRequest, data: Package, version: SourceVersion, access: CapitalAccess, use: Use,
     ) -> SourceView:
         if request.price_day > market_day(request.as_of):
             raise InvalidInputError("Kursdagen ligger efter kunskapstidpunkten.")
