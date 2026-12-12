@@ -4,6 +4,8 @@
 > ur operationsregistret, åtkomstregistret (`src/services/access_register.yaml`) och
 > produktreglernas status (`01_domän/produktregler/`). Kontrolleras av
 > `tests/test_services_listing.py`. Design och nivåer: [tjänstelager.md](tjänstelager.md) §4.
+> Per roll och agentteam: [beslutsratt_per_roll.md](beslutsratt_per_roll.md); skydden och deras prov:
+> [guardrailkarta.md](guardrailkarta.md).
 
 **Effektiv nivå** är den strängaste av registrets nivå och golven: saknas i registret →
 `HUMAN_ONLY`; `external` → minst `APPROVAL`; `write`/`external` vars produktregel inte är

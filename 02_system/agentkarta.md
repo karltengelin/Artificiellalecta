@@ -134,6 +134,8 @@ Ett dedikerat flöde triggas när ett regelverk ändras. Dokumenteras separat i 
 - Skillkatalog: `03_skills/skillkatalog.md`
 - Regelförändringsflöde: `02_system/Agentsystem/regelförändringsflöde.md`
 - Agentekosystem (team, poddar, delegering, modellval, nycklar): `02_system/agentekosystem.md`
+- Beslutsrätt per roll och agentteam (genererad ur registret, B-065 K11): `02_system/beslutsratt_per_roll.md`
+- Skydden mot agenterna och fallen som prövar dem (B-065 K2): `02_system/guardrailkarta.md`
 - AI-lagret som alla agenter anropar modeller via: `02_system/ai_abstraktion.md`
 - Arkitekturprinciper: `MASTER_CONTEXT.md §3`
 - Beslut om agentarkitektur: B-006, B-007, B-008, B-011
