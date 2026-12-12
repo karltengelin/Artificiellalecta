@@ -37,6 +37,10 @@ fristående prov. [Operatörsinloggning](../../02_system/operator_inloggning.md)
    vinstantagandena valts. Analysen visar stängningskursens datum, B-aktiens P/E
    på följande tolv månaders prognostiserade EPS samt totalavkastning jämfört
    med den syntetiska svenska jämförelseserien för samma SEK-period.
+   Känslighetstabellen visar hur P/E i båda scenarierna ändras om kursen är
+   10 % lägre eller högre. Beräkningen använder den sparade analysens kurs
+   och vinstprognoser. Aktieanalytikeragentens beräkningsverktyg ger samma
+   tre prisnivåer inom källpaketets modellrättigheter.
 3. Öppna **Portfölj och beslut**. Bedöm den syntetiska portföljbilden och den
    fria kassan. Förvaltaren kan föreslå **Behåll** eller **Bevaka** med
    motivering och en daterad bevakningspunkt. Exponeringen mot Atlas Copco

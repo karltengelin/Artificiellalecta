@@ -80,6 +80,18 @@ def _price_to_earnings(price: Decimal, eps: Decimal) -> Decimal | None:
     return (price / eps).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
+def pe_sensitivity(price: Decimal, assumptions: Assumptions) -> list[dict]:
+    """P/E vid tre prisnivåer med oförändrade vinstprognoser."""
+    rows = []
+    for change in (-10, 0, 10):
+        factor = 1 + Decimal(change) / 100
+        level = (price * factor).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        rows.append({"change_pct": change, "price_sek": level,
+                     "base_pe": _price_to_earnings(level, assumptions.base_eps_next_12m_sek),
+                     "downside_pe": _price_to_earnings(level, assumptions.downside_eps_next_12m_sek)})
+    return rows
+
+
 def _market_values(market: MarketObservations, request: ReadRequest, assumptions: Assumptions) -> dict:
     start, end = assumptions.start_day, request.price_day
     if start >= end:

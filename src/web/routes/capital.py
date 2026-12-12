@@ -16,7 +16,7 @@ from starlette.formparsers import MultiPartException, MultiPartParser
 from agents.capital_assignment import CapitalAssignment
 from agents.journal import JournalError, read_journal
 from agents.trace import run_trace
-from capital.analysis import Assumptions
+from capital.analysis import Assumptions, pe_sensitivity
 from capital.gateway import ReadRequest
 from capital.report_case import (
     ATLAS_ASSUMPTIONS, ATLAS_QUESTION, ATLAS_SCOPE, ATLAS_SHARE, TEST_GUIDELINE, PriorForecast, atlas_access, forecast_for, workspace_path,
@@ -183,12 +183,15 @@ def _page(request: Request, actor_id: str, *, work_id=None, version=None, compar
     editor.update(form_values or {})
     listing = workspace.listing(reader) if item is None else ()
     view_key = f"rapportanalys:{item.id}:{selected['event'].checksum}" if selected else "rapportanalys"
+    assumptions = selected["reference"].assumptions if selected else preview_assumptions
+    sensitivity = pe_sensitivity(metrics["close_sek"], assumptions) if metrics else ()
     response = render(request, "capital_workspace.html", {
         "operator_page": True, "root": ROOT, "latest": latest, "reports": reports, "metrics": metrics,
         "forecast": forecast, "preview_error": preview_error, "preview_inputs": preview_assumptions,
         "forecast_change": (selected["reference"].assumptions if selected else preview_assumptions).base_eps_next_12m_sek
         - forecast.eps_sek if forecast else None, "test_guideline": TEST_GUIDELINE,
         "item": item, "listing": listing, "report_request_id": uuid4().hex, "question_request_id": uuid4().hex,
+        "price_sensitivity": sensitivity,
         "selected": selected, "comparison": comparison, "alternatives": alternatives, "editor": editor,
         "report_view": report_view, "current": current, "question": ATLAS_QUESTION, "statuses": STATUS,
         "comparisons": comparisons, "error_message": error, "position_values": position_values or {},

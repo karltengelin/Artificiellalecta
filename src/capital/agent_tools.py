@@ -5,7 +5,7 @@ from datetime import date
 from typing import Literal
 from uuid import uuid4
 
-from capital.analysis import AnalysisReference, analyze, model_market_values
+from capital.analysis import AnalysisReference, analyze, model_market_values, pe_sensitivity
 from capital.gateway import ReadRequest
 from capital.orders import CapitalOrders, OrderRequest, _jsonable
 from capital.report_case import ATLAS_ASSUMPTIONS, atlas_access, forecast_for
@@ -85,6 +85,7 @@ class CapitalAgentTools:
                 metrics = model_market_values(self.workspace.gateway, self.request, ATLAS_ASSUMPTIONS, access)
                 return CapitalToolResult(data={
                     "status": "market_only", "source_version": self.request.version_id, "metrics": _jsonable(metrics),
+                    "price_sensitivity": _jsonable(pe_sensitivity(metrics["close_sek"], ATLAS_ASSUMPTIONS)),
                     "reason": "Rapportanalysen kräver källor som får användas av modellen. Lämna needs_human.",
                 })
             self._calculations[run_id] = reference
@@ -96,6 +97,7 @@ class CapitalAgentTools:
                        if key in {result["report"]["source"], result["prior_report"]["source"],
                                   *result["quote_source_origins"]}}
             return CapitalToolResult(data={"reference": reference.model_dump(mode="json"), "metrics": _jsonable(numbers),
+                                           "price_sensitivity": _jsonable(pe_sensitivity(result["close_sek"], reference.assumptions)),
                                            "sources": sources, "prior_forecast": prior.model_dump(mode="json") if prior else None})
         if skill == THESIS:
             reference = self._calculations.get(run_id)
