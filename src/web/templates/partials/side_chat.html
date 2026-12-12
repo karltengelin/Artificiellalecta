@@ -3,11 +3,11 @@
 {% set d = side.dialogue %}
 {% from "partials/question_suggestions.html" import question_suggestions %}
 {% set active = d and d.active %}
-{% set fragment = side.root ~ '/' ~ side.ident ~ '/vy?vy=' ~ (side.view.key | urlencode) %}
+{% if not side.action %}{% set fragment = side.root ~ '/' ~ side.ident ~ '/vy?vy=' ~ (side.view.key | urlencode) %}{% endif %}
 <aside class="sidechat" id="sidechat" aria-label="Samtal med {{ side.team.who | lower }} om vyn">
   <header class="sidechat__head">
     <span class="msg__mark" aria-hidden="true">{% include "partials/certa_mark.html" %}</span><b>{{ side.team.who }}</b>
-    {% if d %}<a href="{{ side.root }}/{{ side.ident }}">Öppna samtalet</a>{% endif %}
+    {% if d and not side.action %}<a href="{{ side.root }}/{{ side.ident }}">Öppna samtalet</a>{% endif %}
     <button type="button" class="sidechat__close" data-sidechat-toggle aria-label="Dölj samtalet" title="Dölj samtalet">×</button>
   </header>
   <div class="sidechat__thread">
@@ -32,18 +32,25 @@
     {% endif %}
   </div>
   {% if not active %}
-  <form method="post" action="{{ side.root }}/{{ side.ident }}/vy" hx-post="{{ side.root }}/{{ side.ident }}/vy" hx-select="#sidechat" hx-target="#sidechat" hx-swap="outerHTML" class="composer sidechat__composer" data-dialogue-composer>
+  {% set action = side.action or (side.root ~ '/' ~ side.ident ~ '/vy') %}
+  {% set target = side.swap_target or '#sidechat' %}
+  <form method="post" action="{{ action }}" hx-post="{{ action }}" hx-select="{{ target }}" hx-target="{{ target }}" hx-swap="outerHTML"
+        class="composer sidechat__composer" data-dialogue-composer>
     <input type="hidden" name="csrf_token" value="{{ area_csrf }}">
     <input type="hidden" name="submission_key" value="{{ side.submission_key }}">
-    <input type="hidden" name="vy" value="{{ side.view.key }}">
+    {% if side.action %}<input type="hidden" name="period_checksum" value="{{ side.period_checksum }}">
+    {% else %}<input type="hidden" name="vy" value="{{ side.view.key }}">{% endif %}
     <div class="sidechat__chips" role="group" aria-label="Vyns kontext som följer med frågan">
       {% for item in side.view.items %}
-      <label class="chip chip--context" title="Ta bort eller lägg tillbaka: {{ item.label }}"><input type="checkbox" name="ctx-{{ item.id }}" value="1" checked aria-label="Ta med i frågan: {{ item.label }}"><span>{{ item.label }}</span><span class="chip__x" aria-hidden="true">×</span></label>
+      <label class="chip chip--context"{% if side.action %} data-capital-context-chip title="Ta bort {{ item.label | lower }}"{% else %} title="Ta bort eller lägg tillbaka: {{ item.label }}"{% endif %}>
+        <input type="checkbox" name="ctx-{{ item.id }}" value="1"{% if not side.action or item.id in side.selected %} checked{% endif %} aria-label="Ta med i frågan: {{ item.label }}"><span>{{ item.label }}</span><span class="chip__x" aria-hidden="true">×</span>
+      </label>
       {% endfor %}
     </div>
     <label class="visually-hidden" for="sidechat-message">Fråga om vyn</label>
-    <textarea id="sidechat-message" name="message" maxlength="6000" rows="2" required placeholder="Fråga om det du ser …"></textarea>
+    <textarea id="sidechat-message" name="message" maxlength="6000" rows="2" required placeholder="Fråga om det du ser …">{{ side.draft | default("") }}</textarea>
     {% if side.suggestions %}{{ question_suggestions(side.suggestions) }}{% endif %}
+    {% if side.action %}<p class="capital-pending dialogue-working" role="status">{{ side.team.working }}</p>{% endif %}
     <div class="composer__row">
       <small class="msg__note">{{ side.team.note }}</small>
       <button type="submit" class="composer__send" aria-label="Skicka"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 16V4M4.5 9.5 10 4l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>

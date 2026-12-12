@@ -11,7 +11,7 @@ from agents.run import RunRequest, RunStatus
 from agents.skills import SkillRegistry
 from ai import get_client
 from capital.agent_tools import LEAD, CapitalToolResult
-from capital.approved_period import PERIOD_TOOL, ApprovedPeriod
+from capital.approved_period import PERIOD_TOOL, TRADE_READING_LIMIT, ApprovedPeriod
 from capital.lakebase_status import SOURCE, STATUS_TOOL
 from services import MemoryEventLog, OperationKind, ServiceLayer
 from services.errors import AccessDeniedError
@@ -52,7 +52,8 @@ def explain_period(period: ApprovedPeriod) -> str | None:
     )
 
 
-def answer_question(question: str, counts: dict[str, int] | None, period: ApprovedPeriod | None) -> str | None:
+def answer_question(question: str, counts: dict[str, int] | None, period: ApprovedPeriod | None,
+                    *, context=(), history: str = "") -> str | None:
     readings = {}
     if counts is not None:
         readings[STATUS_TOOL] = {"source": SOURCE, "counts": counts}
@@ -65,17 +66,21 @@ def answer_question(question: str, counts: dict[str, int] | None, period: Approv
                  "quantity": format(trade.quantity, "f"), "gross_sek": _amount(trade.gross_sek),
                  "price": format(trade.execution_price.price, "f"), "currency": trade.execution_price.currency,
                  "cost_sek": _amount(trade.cost)}
-                for trade in sorted(trades, key=lambda trade: trade.date, reverse=True)[:20]
+                for trade in trades[:TRADE_READING_LIMIT]
             ],
         }
+    view = "\n\n".join(f"{item['label']}\n{item['text']}" for item in context)
     return _explain(
         readings, question,
         ("Använd de bifogade läsverktygen för att belägga svaret och ange underlag och period.",
          "Lakebases radantal är driftstatus. Portföljvärden och bokade affärer kommer från periodunderlaget.",
-         "Listan latest_trades visar högst 20 affärer. Antalet booked_trades gäller hela perioden.",
+         f"Listan latest_trades visar högst {TRADE_READING_LIMIT} affärer. Antalet booked_trades gäller hela perioden.",
+         "Använd vald vykontext och tidigare repliker för att förstå hänvisningar i följdfrågan. "
+         "Belägg uppgifter med läsverktygen. Tidigare repliker ger sammanhang.",
          "Säg vilken information som saknas när underlaget inte räcker. Uppskatta inte en ränteschock, "
          "duration eller matchning mot pensionsåtaganden från enbart fondvikter.",
          "Kapitalförvaltaren bereder och operatören beslutar. Uppdraget får enbart läsa underlagen."),
+        background="\n\n".join(filter(None, (view, history))),
     )
 
 
@@ -90,8 +95,10 @@ def _period_reading(period: ApprovedPeriod, booked_trades: int) -> dict:
         "receivable_sek": _amount(month.closing.receivable_sek), "payable_sek": _amount(month.closing.payable_sek),
         "booked_trades": booked_trades,
         "return_pct": _amount(analysis.return_pct),
-        "nav_movements_sek": {key: _amount(value) for key, value in analysis.movements.items()}
-        if analysis.movements is not None else None,
+        "nav_movements_sek": {
+            key: format(value, ".4f" if key == "rounding_sek" else ".2f")
+            for key, value in analysis.movements.items()
+        } if analysis.movements is not None else None,
         "price_date": analysis.price_date.isoformat() if analysis.price_date else None,
         "allocation": [{"asset_class": row.bucket, "value_sek": _amount(row.value_sek),
                         "weight_pct": _amount(row.weight_pct)} for row in analysis.allocation]
@@ -103,7 +110,7 @@ def _amount(value):
     return format(value, ".2f") if value is not None else None
 
 
-def _explain(readings, goal, constraints) -> str | None:
+def _explain(readings, goal, constraints, *, background="") -> str | None:
     if not readings:
         return None
     run_id = "run-" + uuid4().hex[:20]
@@ -113,7 +120,7 @@ def _explain(readings, goal, constraints) -> str | None:
     request = RunRequest(
         task_id=run_id, target_team=TEAM, only_skills=tuple(readings),
         allowed_effects=frozenset({OperationKind.READ}), result_schema="CapitalDialogueAnswer",
-        goal=goal, constraints=constraints,
+        goal=goal, background=background, constraints=constraints,
     )
     result = run_assignment(
         get_client(), ecosystem, skills, service, request,

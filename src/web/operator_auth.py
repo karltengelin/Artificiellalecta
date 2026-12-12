@@ -20,6 +20,7 @@ from argon2.exceptions import InvalidHashError, VerificationError
 from fastapi import HTTPException, Request
 
 from services import Actor
+from web.capital_lakebase_chat import LakebaseChat
 
 IDLE_SECONDS = 15 * 60
 LIFETIME_SECONDS = 8 * 60 * 60
@@ -57,6 +58,7 @@ class OperatorSession:
     created_at: float
     last_seen: float
     role: Role | None = None
+    capital_chat: LakebaseChat = field(default_factory=LakebaseChat, repr=False, compare=False)
 
     @property
     def operator_id(self) -> str | None:

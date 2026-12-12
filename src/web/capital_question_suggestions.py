@@ -14,13 +14,13 @@ class Question:
 
 
 STATUS = Question("status", "Vad säger driftstatusen om kapitalförvaltningen?", "driftstatus|radantal|registrera")
-CASH = Question("cash", "Hur mycket fri kassa finns i portföljen?", "likvid|kassa|köpkraft|pengar")
+CASH = Question("cash", "Hur mycket fri kassa finns i portföljen?", "likviditet|likvida|kassa|köpkraft|pengar")
 NAV = Question("nav", "Vad är portföljen värd och vad ingår i värdet?", "nav|portföljvärd|värd|värde")
 RETURN = Question("return", "Vad drev periodens avkastning?", "avkast|twr|resultat|utveckling")
 ALLOCATION = Question("allocation", "Hur är portföljen fördelad mellan aktier, räntor och kassa?",
                       "fördel|vikt|exponer|andel|ränte")
 TRADES = Question("trades", "Vilka affärer bokades och när avvecklades de?",
-                  "affär|order|avveckl|avslut|sälj|sål|köp")
+                  "affär|order|avveckl|avslut|likviddag|likvider|sälj|sål|köp")
 SOURCES = Question("sources", "Vilka källor kan du använda för rapportanalysen?", "källa|källor|källtäck|källversion")
 WATCH = Question("watch", "Vad behöver följas upp i morgonbevakningen?", "följ|uppfölj|händels|bevak|nyhet")
 VALUATION = Question("valuation", "Vad visar värderingen vid olika antaganden?", "värder|antagand|scenario|p/e|prognos")

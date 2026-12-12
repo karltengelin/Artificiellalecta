@@ -1,136 +1,162 @@
 {% extends "base.html" %}
-{% from "partials/question_suggestions.html" import question_suggestions %}
 {% block title %}Kapitalöversikt{% endblock %}
+{% macro select_context(key, label) %}
+{% if capital_chat %}
+<button type="button" class="secondary capital-context-button" data-capital-context="{{ key }}"
+        aria-label="Ta med {{ label | lower }} i samtalet" aria-controls="sidechat"
+        aria-pressed="{{ 'true' if key in capital_chat.selected else 'false' }}">
+  {{ 'I samtalets kontext' if key in capital_chat.selected else 'Ta med i samtalet' }}
+</button>
+{% endif %}
+{% endmacro %}
 {% block content %}
-<div class="capital-workspace" hx-boost="false">
+<div id="capital-lakebase-workspace" class="capital-lakebase capital-workspace" hx-boost="false">
   <header class="capital-heading">
-    <div><h1>Kapitalöversikt</h1><p>Skrivskyddad periodvisning och driftstatus i Lakebase.</p></div>
+    <div>
+      <h1>Kapitalöversikt</h1>
+      {% if approved_period %}
+      <p>{{ approved_period.month.period.isoformat()[:7] }} · {{ approved_period.month.portfolio }} · Godkänt periodunderlag</p>
+      {% endif %}
+    </div>
   </header>
   {% if notice %}<p class="alert" role="status">{{ notice }}</p>{% endif %}
-  {% if suggestions.questions %}
-  <section class="panel capital-panel" id="kapitalfraga" aria-labelledby="kapitalfraga-rubrik">
-    <h2 id="kapitalfraga-rubrik">Fråga portföljförvaltningsagenten</h2>
-    {% if question_answer %}
-    <div class="msg msg--me"><p>{{ question }}</p></div>
-    <p class="dialogue-text">{{ question_answer }}</p>
-    {% endif %}
-    <form method="post" action="/team/kapital/samtal/fraga#kapitalfraga" class="composer" data-dialogue-composer>
-      <input type="hidden" name="csrf_token" value="{{ area_csrf }}">
-      <label class="visually-hidden" for="capital-lakebase-message">Fråga om kapitalöversikten</label>
-      <textarea id="capital-lakebase-message" name="message" rows="2" maxlength="6000" required
-                placeholder="Fråga om det du ser …">{{ question if question and not question_answer else '' }}</textarea>
-      {{ question_suggestions(suggestions) }}
-      <div class="composer__row">
-        <button type="submit" class="composer__send" aria-label="Skicka"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 16V4M4.5 9.5 10 4l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      </div>
-    </form>
-  </section>
-  {% endif %}
-  <section{% if not approved_period %} id="periodens-affarer"{% endif %} class="panel capital-panel" aria-labelledby="kapitalperiod">
-    <h2 id="kapitalperiod">Godkänt periodunderlag</h2>
-    {% if approved_period %}
-    {% set month = approved_period.month %}
-    <p>Portfölj <strong>{{ month.portfolio }}</strong> · Period {{ month.period.isoformat()[:7] }} · Stoppdag {{ approved_period.cutoff.date }} · Version {{ month.version }}</p>
-    <dl>
-      <dt>Utgående NAV</dt><dd>{{ month.closing_nav_sek | sek }}</dd>
-      <dt>Fri kassa</dt><dd>{{ approved_period.cutoff.free_cash_sek | sek }}</dd>
-      <dt>Avvecklad kassa</dt><dd>{{ month.closing.cash_sek | sek }}</dd>
-      <dt>Försäljningsfordran</dt><dd>{{ month.closing.receivable_sek | sek }}</dd>
-      <dt>Köpskuld</dt><dd>{{ month.closing.payable_sek | sek }}</dd>
-    </dl>
-    <details class="capital-details">
-      <summary>Beslut och kontrollsumma</summary>
-      <dl>
-        <dt>Beslutsreferens</dt><dd>{{ approved_period.decision_reference }}</dd>
-        <dt>Kontrollsumma</dt><dd><code>{{ approved_period.checksum }}</code></dd>
+  <div class="actuary-body{% if capital_chat %} actuary-body--side{% endif %}"
+       {% if capital_chat %}data-sidechat-host data-sidechat-store="certa-sidochatt-dold-kapital-lakebase"{% endif %}>
+    <div class="actuary-main">
+      {% if capital_chat %}<button type="button" class="sidechat__open" data-sidechat-toggle hidden>{{ capital_chat.team.open_label }}</button>{% endif %}
+      {% if approved_period %}
+      {% set month = approved_period.month %}
+      {% set analysis = approved_period.analysis %}
+      <dl class="capital-overview-metrics">
+        <div>
+          <dt>Utgående NAV</dt>
+          <dd>{{ month.closing_nav_sek | sek }}</dd>
+          {% if month.opening_nav_sek is not none %}
+          {% set change = month.closing_nav_sek - month.opening_nav_sek %}
+          <dd class="capital-metric-note">{{ '+' if change > 0 else '' }}{{ change | sek }} under perioden</dd>
+          {% endif %}
+        </div>
+        <div><dt>Fri kassa</dt><dd>{{ approved_period.cutoff.free_cash_sek | sek }}</dd>
+          {% if month.closing_nav_sek %}
+          <dd class="capital-metric-note">{{ ((approved_period.cutoff.free_cash_sek / month.closing_nav_sek * 100) | round(1)) | number }} % av NAV</dd>
+          {% endif %}
+        </div>
+        <div><dt>Tidsviktad avkastning</dt>
+          <dd>{% if analysis.return_pct is not none %}{{ '+' if analysis.return_pct > 0 else '' }}{{ analysis.return_pct | number }} %{% else %}–{% endif %}</dd>
+        </div>
       </dl>
-    </details>
-    {% else %}
-    <p role="status">{{ period_notice }}</p>
+      <section id="vardeforandring" class="panel capital-panel capital-context-panel" aria-labelledby="kapitalresultat">
+        <div class="capital-section-head">
+          <h2 id="kapitalresultat">Vad ändrade portföljvärdet?</h2>
+          {% if bridge %}{{ select_context("vardeforandring", "värdeförändringen") }}{% endif %}
+        </div>
+        {% if bridge %}
+        <dl class="capital-bridge" style="--bridge-zero: {{ bridge.zero }}%">
+          {% for row in bridge.rows %}
+          <div class="capital-bridge-row">
+            <dt>{{ row.label }}</dt>
+            <dd class="capital-bridge-track" aria-hidden="true">
+              <span class="capital-bridge-bar{% if row.value < 0 %} capital-bridge-bar--negative{% endif %}"
+                    style="--bar-left: {{ row.left }}%; --bar-width: {{ row.width }}%"></span>
+            </dd>
+            <dd>{{ '+' if row.value > 0 else '' }}{{ row.value | sek(row.decimals) }}</dd>
+          </div>
+          {% endfor %}
+        </dl>
+        <div class="capital-bridge-totals">
+          <span>Ingående NAV <b>{{ month.opening_nav_sek | sek }}</b></span>
+          <span>Utgående NAV <b>{{ month.closing_nav_sek | sek }}</b></span>
+        </div>
+        {% else %}
+        <p>En avstämd förklaring av NAV-förändringen saknas i underlaget.</p>
+        {% endif %}
+      </section>
+      <section id="periodens-affarer" class="panel capital-panel capital-context-panel" aria-labelledby="periodens-affarer-rubrik">
+        <div class="capital-section-head">
+          <h2 id="periodens-affarer-rubrik">Periodens bokade affärer</h2>
+          {{ select_context("periodens-affarer", "affärstabellen") }}
+        </div>
+        {% if trades %}
+        <div class="oc-table"><table class="table capital-booked-trades">
+          <thead><tr>
+            <th scope="col">Instrument</th><th scope="col">Affärsdag</th>
+            <th scope="col">Likviddag</th><th scope="col">Bruttobelopp</th>
+          </tr></thead>
+          <tbody>{% for trade in trades %}
+          <tr>
+            <th scope="row">
+              {{ trade.instrument }}
+              <details><summary>{{ 'Sälj' if trade.signed_quantity < 0 else 'Köp' }} · {{ trade.quantity | number }} andelar</summary>
+                <dl>
+                  <dt>Kurs</dt><dd>{{ trade.execution_price.price | number }} {{ trade.execution_price.currency }}</dd>
+                  <dt>Kostnad</dt><dd>{{ trade.cost | sek }}</dd>
+                  <dt>Beslut</dt><dd><code>{{ trade.decision }}</code></dd>
+                  {% if trade.group %}<dt>Ordergrupp</dt><dd><code>{{ trade.group }}</code></dd>{% endif %}
+                </dl>
+              </details>
+            </th>
+            <td>{{ trade.date }}</td><td>{{ trade.settlement }}</td><td>{{ trade.gross_sek | sek }}</td>
+          </tr>
+          {% endfor %}</tbody>
+        </table></div>
+        {% if trades | length > trade_reading_limit %}
+        <p class="muted">Agenten kan läsa de {{ trade_reading_limit }} senaste affärerna i tabellen.</p>
+        {% endif %}
+        {% else %}<p>Det godkända underlaget innehåller inga bokade affärer för perioden.</p>{% endif %}
+      </section>
+      {% if analysis.allocation is not none %}
+      {% set bucket_labels = {'sek_fixed_income': 'Räntebärande i SEK', 'global_equity': 'Globala aktier', 'swedish_equity': 'Svenska aktier', 'cash': 'Kassa inklusive fordran och skuld'} %}
+      <details class="panel capital-panel">
+        <summary>Tillgångsvikter vid periodslut</summary>
+        <p>Kursdag {{ analysis.price_date }}.</p>
+        <div class="oc-table"><table class="table">
+          <thead><tr><th scope="col">Tillgångsslag</th><th scope="col">Värde</th><th scope="col">Andel av NAV</th></tr></thead>
+          <tbody>{% for row in analysis.allocation %}
+          <tr><th scope="row">{{ bucket_labels.get(row.bucket, row.bucket) }}</th><td>{{ row.value_sek | sek }}</td><td>{{ row.weight_pct | number }} %</td></tr>
+          {% endfor %}</tbody>
+        </table></div>
+      </details>
+      {% endif %}
+      <details class="panel capital-panel">
+        <summary>Periodunderlag och avvecklad kassa</summary>
+        <dl class="capital-facts capital-grid">
+          <div><dt>Stoppdag</dt><dd>{{ approved_period.cutoff.date }}</dd></div>
+          <div><dt>Version</dt><dd>{{ month.version }}</dd></div>
+          <div><dt>Avvecklad kassa</dt><dd>{{ month.closing.cash_sek | sek }}</dd></div>
+          <div><dt>Försäljningsfordran</dt><dd>{{ month.closing.receivable_sek | sek }}</dd></div>
+          <div><dt>Köpskuld</dt><dd>{{ month.closing.payable_sek | sek }}</dd></div>
+          <div><dt>Beslutsreferens</dt><dd>{{ approved_period.decision_reference }}</dd></div>
+          <div><dt>Kontrollsumma</dt><dd><code>{{ approved_period.checksum }}</code></dd></div>
+        </dl>
+      </details>
+      {% if period_answer %}
+      <section class="panel capital-panel" aria-labelledby="kapitalperiodsvar">
+        <h2 id="kapitalperiodsvar">Agentens periodanalys</h2><p>{{ period_answer }}</p>
+      </section>
+      {% endif %}
+      {% else %}
+      <section id="periodens-affarer" class="panel capital-panel"><p role="status">{{ period_notice }}</p></section>
+      {% endif %}
+      {% if counts is not none %}
+      <details class="panel capital-panel">
+        <summary>Driftstatus i Lakebase</summary>
+        <dl class="capital-facts capital-grid">{% for resource, count in counts.items() %}
+          <div><dt>{{ labels[resource] }}</dt><dd>{{ count | number }}</dd></div>
+        {% endfor %}</dl>
+        <p class="muted">Källa <code>{{ source }}</code></p>
+      </details>
+      {% else %}
+      <p class="muted">Lakebases driftstatus är tillfälligt otillgänglig.</p>
+      {% endif %}
+      {% if answer %}
+      <section class="panel capital-panel" aria-labelledby="capital-status-answer">
+        <h2 id="capital-status-answer">Portföljförvaltningsagenten</h2><p>{{ answer }}</p>
+      </section>
+      {% endif %}
+    </div>
+    {% if capital_chat %}
+    {% with side = capital_chat %}{% include "partials/side_chat.html" %}{% endwith %}
     {% endif %}
-  </section>
-  {% if approved_period %}
-  {% set analysis = approved_period.analysis %}
-  <section class="panel capital-panel" aria-labelledby="kapitalresultat">
-    <h2 id="kapitalresultat">Vad ändrade portföljvärdet?</h2>
-    {% set movements = analysis.movements %}
-    {% if movements is not none %}
-    <dl class="capital-facts capital-grid">
-      <div><dt>Ingående NAV</dt><dd>{{ month.opening_nav_sek | sek }}</dd></div>
-      <div><dt>Marknadens priseffekt</dt><dd>{{ movements.price_effect_sek | sek }}</dd></div>
-      <div><dt>Effekt av avslutspris</dt><dd>{{ movements.execution_effect_sek | sek }}</dd></div>
-      <div><dt>Direkta handelskostnader</dt><dd>{{ movements.direct_cost_sek | sek }}</dd></div>
-      <div><dt>Premieöverföringar</dt><dd>{{ movements.premium | sek }}</dd></div>
-      <div><dt>Pensionsutbetalningar</dt><dd>{{ movements.pension | sek }}</dd></div>
-      <div><dt>Skattebetalningar</dt><dd>{{ movements.tax | sek }}</dd></div>
-      <div><dt>Avrundning</dt><dd>{{ movements.rounding_sek | sek(4) }}</dd></div>
-    </dl>
-    {% else %}<p>En avstämd förklaring av NAV-förändringen saknas i underlaget.</p>{% endif %}
-    {% if analysis.return_pct is not none %}
-    <p>Tidsviktad avkastning <strong>{{ analysis.return_pct | number }} %</strong>. Måttet tar bort effekten av när insättningar och utbetalningar gjordes.</p>
-    {% endif %}
-    <p class="muted">Periodunderlaget har inget godkänt jämförelseindex för portföljen eller underlag för matchning mot pensionsåtaganden.</p>
-  </section>
-  <section class="panel capital-panel" aria-labelledby="kapitalexponering">
-    <h2 id="kapitalexponering">Tillgångsvikter vid periodslut</h2>
-    {% if analysis.allocation is not none %}
-    {% set bucket_labels = {'sek_fixed_income': 'Räntebärande i SEK', 'global_equity': 'Globala aktier', 'swedish_equity': 'Svenska aktier', 'cash': 'Kassa inklusive fordran och skuld'} %}
-    <p>Kursdag {{ analysis.price_date }}. Vikterna utgår från de registrerade fondinnehaven.</p>
-    <div class="oc-table"><table class="table">
-      <thead><tr><th scope="col">Tillgångsslag</th><th scope="col">Värde</th><th scope="col">Andel av NAV</th></tr></thead>
-      <tbody>{% for row in analysis.allocation %}
-      <tr><th scope="row">{{ bucket_labels.get(row.bucket, row.bucket) }}</th><td>{{ row.value_sek | sek }}</td><td>{{ row.weight_pct | number }} %</td></tr>
-      {% endfor %}</tbody>
-    </table></div>
-    {% else %}<p>Avstämda vikter saknas i periodunderlaget.</p>{% endif %}
-  </section>
-  {% if period_answer %}
-  <section class="panel capital-panel" aria-labelledby="kapitalperiodsvar">
-    <h2 id="kapitalperiodsvar">Agentens periodanalys</h2><p>{{ period_answer }}</p>
-  </section>
-  {% endif %}
-  <section id="periodens-affarer" class="panel capital-panel" aria-labelledby="periodens-affarer-rubrik">
-    <h2 id="periodens-affarer-rubrik">Periodens bokade affärer</h2>
-    {% set trades = approved_period.trades %}
-    {% if trades %}
-    <div class="oc-table"><table class="table">
-      <caption>Affärskvittenser i det låsta periodunderlaget</caption>
-      <thead><tr>
-        <th scope="col">Instrument</th><th scope="col">Sida</th><th scope="col">Andelar</th>
-        <th scope="col">Affärsdag</th><th scope="col">Likviddag</th><th scope="col">Kurs</th>
-        <th scope="col">Bruttobelopp</th><th scope="col">Kostnad</th><th scope="col">Referenser</th>
-      </tr></thead>
-      <tbody>{% for trade in trades %}
-      <tr>
-        <th scope="row">{{ trade.instrument }}</th>
-        <td>{{ 'Sälj' if trade.signed_quantity < 0 else 'Köp' }}</td><td>{{ trade.quantity | number }}</td>
-        <td>{{ trade.date }}</td><td>{{ trade.settlement }}</td>
-        <td>{{ trade.execution_price.price | number }} {{ trade.execution_price.currency }}</td>
-        <td>{{ trade.gross_sek | sek }}</td><td>{{ trade.cost | sek }}</td>
-        <td><details><summary>Kvittens</summary>
-          <dl><dt>Beslut</dt><dd><code>{{ trade.decision }}</code></dd>
-          {% if trade.group %}<dt>Ordergrupp</dt><dd><code>{{ trade.group }}</code></dd>{% endif %}</dl>
-        </details></td>
-      </tr>
-      {% endfor %}</tbody>
-    </table></div>
-    {% else %}<p>Det godkända underlaget innehåller inga bokade affärer för perioden.</p>{% endif %}
-  </section>
-  {% endif %}
-  {% if counts is not none %}
-  <section class="panel capital-panel">
-    <h2>Driftstatus i Lakebase</h2>
-    <dl>{% for resource, count in counts.items() %}
-      <dt>{{ labels[resource] }}</dt><dd>{{ count | number }}</dd>
-    {% endfor %}</dl>
-    <p class="muted">Källa <code>{{ source }}</code></p>
-  </section>
-  {% if answer %}
-  <section class="panel capital-panel" aria-labelledby="capital-status-answer">
-    <h2 id="capital-status-answer">Portföljförvaltningsagenten</h2>
-    <p>{{ answer }}</p>
-  </section>
-  {% endif %}
-  {% endif %}
+  </div>
 </div>
 {% endblock %}
