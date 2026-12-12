@@ -11,10 +11,12 @@ from argon2 import PasswordHasher
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 
+from agents import capital_lakebase
 from ai import AIClient, AIConfig
 from ai.providers.fake import FakeProvider, text_result, tool_call_result
 from ai.tracing import MemoryTraceSink
 from capital.dialogue_sources import READS, WATCH
+from capital.lakebase_status import STATUS_TOOL, CapitalStatusUnavailable, read_status
 from capital.report_case import ATLAS_FIXTURE, ATLAS_QUESTION, atlas_access
 from capital.watch import CapitalWatch, WatchInput
 from capital.workspace import CapitalWorkspace
@@ -23,6 +25,7 @@ from services import AccessDeniedError, Actor, ServiceLayer
 from services.db import session_factory_for
 from web.app import create_app
 from web.config import WebSettings
+from web.routes import capital_lakebase as lakebase_page
 from web.routes.capital import workspace_path
 
 ROOT = "/team/kapital"
@@ -283,7 +286,8 @@ def test_capital_manager_saves_own_analysis_and_reads_own_watch(config, operator
 
     with TestClient(app(replace(config, database="lakebase")), base_url="https://testserver") as production:
         login(production, CAPITAL_USER)
-        for path in (ROOT, ROOT + "/bevakning", ROOT + "/order"):
+        assert production.get(ROOT).status_code == 503
+        for path in (ROOT + "/bevakning", ROOT + "/order"):
             notice = production.get(path)
             assert notice.status_code == 403 and notice.template.name == "notice.html"
 
@@ -326,22 +330,75 @@ def dialogue_app(config):
     service = ServiceLayer(session_factory=session_factory_for(engine))
     application = create_app(service=service, settings=config)
     fake = FakeProvider()
+    application.state.capital_dialogue.ai_factory = lambda: _ai(fake)
+    yield application, fake
+    engine.dispose()
+
+
+def _ai(fake):
     ai_config = AIConfig.from_dict({
         "providers": {"alpha": {"type": "fake", "api_key_env": "ALPHA_KEY"}},
         "models": {"alpha:small": {"price": {"input": 1.0, "output": 1.0},
                                    "capabilities": {"tools": True, "structured_output": True}}},
         "roles": {"standard": {"model": "alpha:small"}},
     })
-    application.state.capital_dialogue.ai_factory = lambda: AIClient(
+    return AIClient(
         ai_config, sink=MemoryTraceSink(), provider_overrides={"alpha": fake}, environ={},
     )
-    yield application, fake
-    engine.dispose()
 
 
 def _capital_answer(skill, summary):
     return (tool_call_result(skill, {"data": {}, "reason": "Läs underlaget."}),
             text_result(json.dumps({"status": "answered", "summary": summary})))
+
+
+def test_lakebase_status_uses_same_reading_for_page_and_agent(config, monkeypatch):
+    url = "postgresql+psycopg://kapital_driftlasare@localhost/example"
+    counts = {"portfolios": 4, "portfolio_holdings": 12, "trades": 7}
+    calls = []
+
+    def read_configured_url(configured):
+        calls.append(configured)
+        return counts
+
+    fake = FakeProvider()
+    fake.queue(*_capital_answer(STATUS_TOOL, "Lakebase har 4 portföljer, 12 innehav och 7 affärer."))
+    monkeypatch.setattr(lakebase_page, "read_status", read_configured_url)
+    monkeypatch.setattr(capital_lakebase, "get_client", lambda: _ai(fake))
+    application = app(replace(config, database="lakebase", capital_read_database_url=url))
+    with TestClient(application, base_url="https://testserver") as client:
+        assert client.get(ROOT, follow_redirects=False).status_code == 303
+        login(client, "handlaggare")
+        assert client.get(ROOT).status_code == 403
+        assert client.post(DIALOGUE, data={"csrf_token": "fel"}, headers=ORIGIN).status_code == 403
+        assert not calls
+
+    with TestClient(application, base_url="https://testserver") as client:
+        assert login(client, CAPITAL_USER) == DIALOGUE
+        page = client.get(ROOT)
+        assert page.status_code == 200 and page.context["counts"] == counts
+        assert "public.kapital_driftstatus" in page.text
+        assert client.get(DIALOGUE).context["counts"] == counts
+        form = {"csrf_token": page.context["area_csrf"]}
+        assert client.post(DIALOGUE, data={"csrf_token": "fel"}, headers=ORIGIN).status_code == 403
+        assert client.post(DIALOGUE, data=form | {"message": "Fritext"}, headers=ORIGIN).status_code == 400
+        for path in (ROOT + "/uppdrag", ROOT + "/order"):
+            assert client.post(path, data=form, headers=ORIGIN).status_code == 403
+        assert calls == [url, url] and not fake.requests
+
+        response = client.post(DIALOGUE, data=form, headers=ORIGIN)
+        assert response.status_code == 200 and response.context["counts"] == counts
+        assert "Lakebase har 4 portföljer, 12 innehav och 7 affärer." in response.text
+        assert [tool.name for tool in fake.requests[0].tools] == [STATUS_TOOL]
+        assert calls == [url, url, url]
+        assert not config.demo_path.exists()
+
+
+@pytest.mark.parametrize("url", ("sqlite:///demo.db", "postgresql+psycopg://app_backend@localhost/example"))
+def test_lakebase_status_refuses_a_different_driver_or_role(url, monkeypatch):
+    monkeypatch.setattr("capital.lakebase_status.create_engine", lambda *a, **k: pytest.fail("Öppnade fel anslutning"))
+    with pytest.raises(CapitalStatusUnavailable):
+        read_status(url)
 
 
 def test_capital_dialogue_is_start_page_and_persists_read_only_turns(dialogue_app):
@@ -421,7 +478,7 @@ def test_capital_sidechat_uses_server_view_and_respects_removed_context(dialogue
     with TestClient(app(replace(config, database="lakebase")), base_url="https://testserver") as outside_demo:
         login(outside_demo, CAPITAL_USER)
         notice = outside_demo.get(DIALOGUE)
-        assert notice.status_code == 403 and notice.template.name == "notice.html"
+        assert notice.status_code == 503 and notice.template.name == "capital_lakebase.html"
 
 
 def test_upload_requires_csrf_and_enforces_size(operator):

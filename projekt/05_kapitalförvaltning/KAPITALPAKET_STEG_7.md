@@ -32,7 +32,8 @@ Demo. [Befintliga databasprofiler](../../src/utils/agent_roles.py) ·
 | Aktuarie | NAV-brygga, avkastningsmetod, låst underlag och fördelningsbas. | Granskar och signerar avstämningen. Befintligt AVK-antagande prövas separat vid behov. |
 | Risk och compliance | Risk och compliance får underlagen för limit-, källrätts- och mandatgranskning. | Signerar sitt respektive kontrollområde. Registrera eventuell rollväxling. Kalla granskningen oberoende först när olika personer utför den. |
 | Databasansvarig | Databasens radantal, schemakatalog och effektiva rättigheter för kontrollen. | Separat identitet för backup, migration, behörighet och återställning inom respektive godkänd etapp. |
-| Kapitalets agenter, andra agentroller, oinloggad eller fel roll | Kapitalets nya målresurser ska vara stängda för dessa identiteter i första perioden. | Prova effektiv åtkomst via rollmedlemskap, standardrättigheter och `PUBLIC`. |
+| Kapitalets portföljförvaltningsagent | Certas läsverktyg lämnar enbart radantalen från driftstatusvyn. | Databasanslutningen tillhör Certas läsväg. Agenten får varken databasbehörighet eller skrivverktyg i körningen. |
+| Andra agentroller, oinloggad eller fel roll | Kapitalets nya målresurser ska vara stängda för dessa identiteter i första perioden. | Prova effektiv åtkomst via rollmedlemskap, standardrättigheter och `PUBLIC`. |
 
 Första periodens läsare ska använda en separat identitet utan ägarskap och utan
 rätt till DML, DDL, rollbyte till en skrivare eller individdata. Tilldela
@@ -149,6 +150,21 @@ anslutning i en skrivskyddad transaktion. Direktläsning av portfölj- och
 individtabeller nekades. Skrivning i vyn och tillfällig DDL nekades också
 under provet. Databasens befintliga `TEMP` via `PUBLIC` gäller utanför
 den skrivskyddade transaktionen.
+
+### Driftstatus i Certa
+
+I Lakebase-läget visar `/team/kapital` och kapitalförvaltarens startsida
+`/team/kapital/samtal` driftstatus för operatör och kapitalförvaltare.
+Ange den befintliga driftläsarrollens anslutning i
+`KAPITAL_DRIFTLASARE_DATABASE_URL`. Vyn läses i en skrivskyddad transaktion.
+Radantalen visas även när alla tre är noll. Om läsvägen är otillgänglig
+visar Certa ett felmeddelande.
+
+Knappen *Förklara driftstatusen* ger agenten samma ögonblicksbild som
+visas på sidan. Agenten använder enbart läsverktyget för driftstatus och
+svaret visas i den aktuella sidan. Rapportanalys, bevakning och orderflöde
+har sina ordinarie vägar i Demo. NAV, likviditet och perioddata kräver ett
+godkänt periodunderlag.
 
 ## Läsprov och driftrapport
 
