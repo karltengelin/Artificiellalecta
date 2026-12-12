@@ -1,6 +1,7 @@
 {# Sidochatten i teamens vyer (projekt 12 steg 4–5, B-062 G12, B-063). Vyns kontext följer med frågan som
    etiketter som går att ta bort; servern bygger om innehållet ur vyns nyckel. #}
 {% set d = side.dialogue %}
+{% from "partials/question_suggestions.html" import question_suggestions %}
 {% set active = d and d.active %}
 {% set fragment = side.root ~ '/' ~ side.ident ~ '/vy?vy=' ~ (side.view.key | urlencode) %}
 <aside class="sidechat" id="sidechat" aria-label="Samtal med {{ side.team.who | lower }} om vyn">
@@ -42,6 +43,7 @@
     </div>
     <label class="visually-hidden" for="sidechat-message">Fråga om vyn</label>
     <textarea id="sidechat-message" name="message" maxlength="6000" rows="2" required placeholder="Fråga om det du ser …"></textarea>
+    {% if side.suggestions %}{{ question_suggestions(side.suggestions) }}{% endif %}
     <div class="composer__row">
       <small class="msg__note">{{ side.team.note }}</small>
       <button type="submit" class="composer__send" aria-label="Skicka"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 16V4M4.5 9.5 10 4l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>

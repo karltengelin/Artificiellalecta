@@ -3,7 +3,7 @@
 from decimal import Decimal
 
 from capital.agent_tools import MARKET, PORTFOLIO
-from web import side_chat
+from web import capital_question_suggestions, side_chat
 from web.presenters import sek
 from web.view_context import ContextItem, ViewContext
 
@@ -43,4 +43,11 @@ def panel(request, actor_id, key):
     if not side_chat.usable(request, TEAM):
         return None
     console = side_chat.require(request, TEAM)
-    return side_chat.panel(request, describe(key, console.sources.read(actor_id, key)), team=TEAM)
+    return chat(request, actor_id, describe(key, console.sources.read(actor_id, key)))
+
+
+def chat(request, actor_id, view, *, ident=None, dialogue=None):
+    panel = side_chat.panel(request, view, ident=ident, dialogue=dialogue, team=TEAM)
+    if panel is not None:
+        panel["suggestions"] = capital_question_suggestions.demo(request, actor_id, view.key)
+    return panel

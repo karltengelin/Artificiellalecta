@@ -568,6 +568,19 @@ pre.draft { white-space: pre-wrap; background: var(--color-background); border-r
 .dialogue-suggest button:hover { border-color: var(--color-brand); background: var(--color-accent-soft); }
 .dialogue-suggest b { display: block; font-size: .875rem; font-weight: var(--font-weight-emphasis); }
 .dialogue-suggest span { color: var(--color-text-muted); font-size: .875rem; }
+.question-suggestions { margin-top: var(--space-3); font-size: .875rem; }
+.question-suggestions__label { color: var(--color-text-muted); }
+.question-suggestions ul { margin: 4px 0 0; padding: 0; list-style: none; }
+.question-suggestions button {
+  display: inline-block;
+  padding: 5px 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-link);
+  font: inherit;
+  text-align: left;
+}
+.question-suggestions button:hover { text-decoration: underline; }
 .dialogue-pending { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-5); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-card); background: var(--color-surface); }
 .dialogue-pending p { margin: 0; }
 .dialogue .count { flex: none; min-width: 1.6em; padding: 0 .45em; border-radius: 1em; background: var(--color-brand); color: var(--color-on-brand); font-size: .8rem; line-height: 22px; text-align: center; font-weight: var(--font-weight-emphasis); }
