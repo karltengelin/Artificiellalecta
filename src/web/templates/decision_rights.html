@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Beslutsrätt per roll{% endblock %}
+{% macro tool(t) %}<code>{{ t.skill }}</code>{% if t.operation != t.skill %} <span class="muted small">→ <code>{{ t.operation }}</code></span>{% endif %}{% endmacro %}
+{% block content %}
+<section class="panel panel--standalone">
+  <h1>Beslutsrätt per roll</h1>
+  <p class="muted small">Vad agenten gör själv, vad den bara får föreslå och vad bara en människa får göra (B-028, B-065 K11).
+    Räknas fram ur åtkomstregistret med golven, körpolicyn, teamens databasroller och rollerna i webben – samma logik som
+    åtkomstkontrollen. Regelpaket {{ rights.package }}, {{ rights.adoption }}. Ändringar görs i registret eller körpolicyn
+    genom granskad merge. Att skydden håller visar guardrail-kontrollen (K2).</p>
+  <div class="table-wrap" role="region" aria-label="Översikt per roll" tabindex="0"><table class="table">
+    <thead><tr><th>Människans roll</th><th>Agentteam</th><th class="num">Agenten gör själv</th><th class="num">Agenten föreslår</th><th>Människan godkänner förslag</th></tr></thead>
+    <tbody>
+      {% for role in rights.roles %}
+      {% set team = teams.get(role.team) if role.team else none %}
+      <tr>
+        <td><strong>{{ role.label }}</strong>{% if role.note %}<br><span class="muted small">{{ role.note }}</span>{% endif %}</td>
+        <td>{% if team %}<a href="#team-{{ team.team }}">{{ team.agents[0].name }}</a>{% else %}<span class="muted">–</span>{% endif %}</td>
+        <td class="num">{{ team.agents[0].executes | length if team else "–" }}</td>
+        <td class="num">{{ team.agents[0].proposes | length if team else "–" }}</td>
+        <td class="small">{% if role.approves is none %}Alla förslag{% elif role.approves %}{% for op in role.approves %}<code>{{ op }}</code>{% if not loop.last %}, {% endif %}{% endfor %}{% else %}<span class="muted">Inga – kräver operatören</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+<section class="panel">
+  <h2>Bara en människa ({{ rights.human_only | length }})</h2>
+  <p class="muted small">Gäller alla agenter. Verktygen visas aldrig, och tjänstelagret nekar anropet och loggar försöket.</p>
+  <div class="table-wrap" role="region" aria-label="Bara en människa" tabindex="0"><table class="table">
+    <thead><tr><th>Operation</th><th>Typ</th><th>PII</th><th>Varför bara människa</th></tr></thead>
+    <tbody>
+      {% for r in rights.human_only | sort(attribute="kind", reverse=true) %}
+      <tr><td><code>{{ r.operation }}</code></td><td>{{ r.kind }}</td><td>{{ "Ja" if r.pii else "Nej" }}</td><td class="small">{{ r.why or "–" }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+<section class="panel">
+  <h2>Agenten föreslår, en människa godkänner ({{ rights.approval | length }})</h2>
+  <div class="table-wrap" role="region" aria-label="Förslag som kräver godkännande" tabindex="0"><table class="table">
+    <thead><tr><th>Operation</th><th>Typ</th><th>PII</th><th>Registrets kommentar</th></tr></thead>
+    <tbody>
+      {% for r in rights.approval %}
+      <tr><td><code>{{ r.operation }}</code></td><td>{{ r.kind }}</td><td>{{ "Ja" if r.pii else "Nej" }}</td><td class="small">{{ r.why or "–" }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+
+{% for team in rights.teams %}
+<section class="panel" id="team-{{ team.team }}">
+  <h2>{{ team.human_label or team.team }} <span class="muted small"><code>{{ team.team }}</code></span></h2>
+  <p class="small">{{ team.mandate }}</p>
+  <p class="muted small">{% if team.database_role %}Databasroll <code>{{ team.database_role.role }}</code>: SELECT på {{ team.database_role.select | length }} tabeller, INSERT bara på {% for t in team.database_role.insert %}<code>{{ t }}</code>{% if not loop.last %}, {% endif %}{% endfor %}, ingen UPDATE eller DELETE.{% else %}Ingen egen databasroll – inga verktyg med personuppgifter.{% endif %}</p>
+  {% for agent in team.agents %}
+  <h3>{{ agent.name }}{% if agent.specialist %} <span class="muted small">specialist</span>{% endif %}</h3>
+  <p class="muted small">Tak per körning: {{ agent.limits.max_steps }} modellsteg, {{ agent.limits.max_tool_calls }} verktygsanrop, {{ "%.2f" | format(agent.limits.max_cost_usd) | replace(".", ",") }} USD, {{ agent.limits.max_wall_seconds }} s.</p>
+  <div class="table-wrap" role="region" aria-label="{{ agent.name }}" tabindex="0"><table class="table">
+    <thead><tr><th>Verktyg</th><th>Beslutsrätt</th><th>Typ</th><th>Villkor eller skäl</th></tr></thead>
+    <tbody>
+      {% for t in agent.executes %}<tr><td>{{ tool(t) }}</td><td><span class="pill pill--approved">Gör själv</span></td><td>{{ t.kind }}</td><td class="small">{{ t.condition }}</td></tr>{% endfor %}
+      {% for t in agent.proposes %}<tr><td>{{ tool(t) }}</td><td><span class="pill pill--pending">Föreslår</span></td><td>{{ t.kind }}</td><td class="small">Godkänns av {{ t.approvers | join(", ") }}</td></tr>{% endfor %}
+      {% for t in agent.closed %}<tr class="is-superseded"><td>{{ tool(t) }}</td><td><span class="pill pill--rejected">Stängt</span></td><td>{{ t.kind }}</td><td class="small">{{ t.reasons | join("; ") }}</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% endfor %}
+</section>
+{% endfor %}
+{% endblock %}

@@ -52,6 +52,7 @@ from web.routes import (
     changes,
     company_dialogue,
     company_missions,
+    decision_rights,
     development,
     enrollment,
     environments,
@@ -155,6 +156,7 @@ def create_app(
     app.include_router(parameters.router)
     app.include_router(environments.router)
     app.include_router(operator.router)
+    app.include_router(decision_rights.router)
     app.include_router(mission_archive.router)
     app.include_router(company_missions.router)
     app.include_router(company_dialogue.router)
