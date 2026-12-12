@@ -482,6 +482,8 @@ pre.draft { white-space: pre-wrap; background: var(--color-background); border-r
 .capital-history li { padding-block: var(--space-2); }
 .capital-workspace code { overflow-wrap: anywhere; }
 .capital-lakebase { max-width: 1440px; }
+.capital-lakebase .capital-tabs { margin: 0 0 var(--space-4); }
+#valt-innehav, #bolagsakt { scroll-margin-block-start: var(--space-4); }
 .capital-lakebase .sidechat__open:not([hidden]) { display: block; float: none; margin-inline-start: auto; }
 .capital-lakebase .sidechat { min-height: min(610px, calc(100dvh - 2 * var(--space-4))); }
 .capital-lakebase .sidechat__thread { overflow-wrap: anywhere; }

@@ -2,6 +2,7 @@
 
 import json
 from dataclasses import replace
+from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 from uuid import uuid4
@@ -15,6 +16,7 @@ from agents import capital_lakebase
 from ai import AIClient, AIConfig
 from ai.providers.fake import FakeProvider, text_result, tool_call_result
 from ai.tracing import MemoryTraceSink
+from capital.agent_tools import MARKET
 from capital.approved_period import PERIOD_TOOL
 from capital.dialogue_sources import READS, WATCH
 from capital.lakebase_status import STATUS_TOOL, CapitalStatusUnavailable, read_status
@@ -25,6 +27,7 @@ from models import TeamConversation, TeamTurn
 from services import AccessDeniedError, Actor, ServiceLayer
 from services.db import session_factory_for
 from utils.checksums import canonical_hash
+from web import capital_research
 from web.app import create_app
 from web.config import WebSettings
 from web.routes import capital_lakebase as lakebase_page
@@ -602,6 +605,110 @@ def test_lakebase_sidechat_keeps_verified_context_and_follow_up_in_the_capital_v
     with TestClient(application, base_url="https://testserver") as other_session:
         login(other_session, CAPITAL_USER)
         assert other_session.get(ROOT).context["capital_chat"]["dialogue"] is None
+
+
+@pytest.fixture
+def lakebase_research(config, monkeypatch):
+    class FixedClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime(2026, 12, 12, 12, tzinfo=UTC).astimezone(tz)
+
+    monkeypatch.setattr(capital_research, "datetime", FixedClock)
+    return replace(config, database="lakebase", capital_period_file=MONTH_FIXTURE,
+                   capital_period_checksum=MONTH_CHECKSUM, capital_period_decision="Syntetisk provkvittens")
+
+
+def test_lakebase_holdings_show_verified_positions_without_inferring_fund_exposure(lakebase_research, monkeypatch):
+    fake = FakeProvider()
+    fake.queue(*_capital_answer(PERIOD_TOOL, "Den valda positionen har en portföljvikt på 9,01 %."))
+    monkeypatch.setattr(capital_lakebase, "get_client", lambda: _ai(fake))
+    url = ROOT + "/innehav?fond=TEST-SVERIGE"
+    with TestClient(app(lakebase_research), base_url="https://testserver") as client:
+        assert client.get(url, follow_redirects=False).status_code == 303
+        login(client, "handlaggare")
+        assert client.get(url).status_code == 403
+        assert client.post(url, headers=ORIGIN, data={"csrf_token": "fel"}).status_code == 403
+    with TestClient(app(lakebase_research), base_url="https://testserver") as client:
+        login(client, CAPITAL_USER)
+        overview = client.get(ROOT)
+        assert f'href="{ROOT}/innehav"' in overview.text and f'href="{ROOT}/bolag"' in overview.text
+        page = client.get(url)
+        assert page.status_code == 200 and "Svensk aktiefond" in page.text and "Global aktiefond" in page.text
+        assert "26\u00a0158,20" in page.text and "4\u00a0756,03" in page.text
+        assert "Daterade fondinnehavsrapporter saknas" in page.text
+        assert "AMF Aktiefond Sverige" not in page.text and "8,81 %" not in page.text
+        assert client.get(ROOT + "/innehav?fond=SE0000739195").status_code == 404
+        chat = page.context["capital_chat"]
+        form = {"csrf_token": page.context["area_csrf"], "submission_key": chat["submission_key"],
+                "period_checksum": chat["period_checksum"], "message": "Vilken vikt har den valda positionen?",
+                "ctx-fondinnehav": "1"}
+        assert client.post(url, headers=ORIGIN, data=form | {"ctx-bolagsvardering": "1"}).status_code == 409
+        reply = client.post(url, headers=ORIGIN, data=form)
+        assert reply.status_code == 200 and "portföljvikt på 9,01 %" in reply.text and "Svensk aktiefond" in reply.text
+        assert [tool.name for tool in fake.requests[0].tools] == [PERIOD_TOOL]
+        evidence = repr(fake.requests[-1].messages)
+        assert "selected_position" in evidence and "TEST-SVERIGE" in evidence
+        assert "SE0000739195" not in evidence and "8.81" not in evidence
+        assert client.get(ROOT + "/bolag/SE0017486897").context["capital_chat"]["dialogue"] is None
+        assert client.get(url).context["capital_chat"]["dialogue"]["turns"]
+
+
+def test_lakebase_fund_lookthrough_requires_exact_identity_and_dated_available_source(lakebase_research, tmp_path, monkeypatch):
+    record = json.loads(MONTH_FIXTURE.read_bytes())["month"]
+    record["body"] = json.loads(json.dumps(record["body"]).replace('"TEST-SVERIGE"', '"SE0000739195"'))
+    record["checksum"] = canonical_hash(record["body"])
+    approved = tmp_path / "exact-fund.json"
+    approved.write_text(json.dumps(record), encoding="utf-8")
+    config = replace(lakebase_research, capital_period_file=approved, capital_period_checksum=record["checksum"])
+    with TestClient(app(config), base_url="https://testserver") as client:
+        login(client, CAPITAL_USER)
+        url = ROOT + "/innehav?fond=SE0000739195"
+        page = client.get(url)
+        assert page.status_code == 200 and "Daterad fondgenomlysning" in page.text
+        assert "2026-06-30" in page.text and "8,81 %" in page.text
+        assert "AMF Fonders halvårsredogörelse 2026, s. 18" in page.text
+        assert "aktuella indirekta exponering är ej verifierad" in page.text
+        assert "8,81" not in repr(page.context["capital_chat"]["machine"])
+
+        class BeforeReportVerification(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return datetime(2026, 11, 29, 12, tzinfo=UTC).astimezone(tz)
+
+        monkeypatch.setattr(capital_research, "datetime", BeforeReportVerification)
+        before = client.get(url)
+        assert before.status_code == 200
+        assert "Daterade fondinnehavsrapporter saknas" in before.text and "8,81 %" not in before.text
+
+
+def test_lakebase_atlas_company_keeps_human_sources_outside_the_agent(lakebase_research, monkeypatch):
+    fake = FakeProvider()
+    fake.queue(*_capital_answer(MARKET, "Värderingen ger P/E 36,40 i nedscenariot."))
+    monkeypatch.setattr(capital_lakebase, "get_client", lambda: _ai(fake))
+    url = ROOT + "/bolag/SE0017486897"
+    with TestClient(app(lakebase_research), base_url="https://testserver") as client:
+        login(client, CAPITAL_USER)
+        assert "Ny källa" not in client.get(ROOT + "/bolag").text
+        assert client.get(ROOT + "/bolag/okant").status_code == 404
+        page = client.get(url)
+        assert page.status_code == 200 and "Atlas Copco B" in page.text and "2026-09-30" in page.text
+        assert "30,33" in page.text and "36,40" in page.text and "182,00" in page.text
+        assert "Aktuell exponering ej verifierad" in page.text
+        assert "2026-06-30" in page.text and "8,81 %" in page.text
+        assert "TEST-SVERIGE" not in page.text
+        chat = page.context["capital_chat"]
+        form = {"csrf_token": page.context["area_csrf"], "submission_key": chat["submission_key"],
+                "period_checksum": chat["period_checksum"], "message": "Vad ger nedscenariot för P/E?",
+                "ctx-bolagsvardering": "1"}
+        answer = client.post(url, headers=ORIGIN, data=form)
+        assert answer.status_code == 200 and "Värderingen ger P/E 36,40" in answer.text
+        assert [tool.name for tool in fake.requests[0].tools] == [MARKET]
+        evidence = repr(fake.requests[-1].messages)
+        assert "downside_pe" in evidence and "36.40" in evidence
+        for restricted in ("AMF", "8.81", "8,81", "9950", "Kundaktiviteten", "2026-06-30"):
+            assert restricted not in evidence
+        assert not lakebase_research.demo_path.exists()
 
 
 def test_capital_dialogue_is_start_page_and_persists_read_only_turns(dialogue_app):

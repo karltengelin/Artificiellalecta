@@ -98,11 +98,22 @@ class Allocation:
 
 
 @dataclass(frozen=True)
+class PositionValue:
+    instrument: str
+    bucket: str
+    quantity: Decimal
+    price_sek: Decimal
+    value_sek: Decimal
+    weight_pct: Decimal
+
+
+@dataclass(frozen=True)
 class PeriodAnalysis:
     movements: dict[str, Decimal] | None
     return_pct: Decimal | None
     price_date: date | None
     allocation: tuple[Allocation, ...] | None
+    positions: tuple[PositionValue, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -145,33 +156,37 @@ def _movements(month: _Month) -> dict[str, Decimal] | None:
     return amounts
 
 
-def _allocation(month: _Month) -> tuple[date | None, tuple[Allocation, ...] | None]:
+def _allocation(month: _Month) -> tuple[date | None, tuple[Allocation, ...] | None, tuple[PositionValue, ...] | None]:
     positions, holdings = month.closing.positions, month.holdings
     if positions is None or holdings is None or not month.marks or not month.closing_nav_sek:
-        return None, None
+        return None, None, None
     mark = month.marks[-1]
     if mark.at.date() != month.bridge[-1].date or positions.keys() != holdings.keys():
-        return None, None
+        return None, None, None
     totals = {"cash": month.closing.cash_sek + month.closing.receivable_sek - month.closing.payable_sek}
+    values = []
     for instrument, quantity in positions.items():
         price = mark.prices.get(instrument)
         if price is None or price.currency != "SEK":
-            return None, None
+            return None, None, None
         bucket = holdings[instrument]
-        totals[bucket] = totals.get(bucket, Decimal(0)) + _rounded(quantity * price.price)
+        value = _rounded(quantity * price.price)
+        totals[bucket] = totals.get(bucket, Decimal(0)) + value
+        if quantity:
+            values.append(PositionValue(instrument, bucket, quantity, price.price, value,
+                                        _rounded(value / month.closing_nav_sek * 100)))
     if sum(totals.values()) != month.closing_nav_sek:
-        return None, None
-    return mark.price_date or mark.at.date(), tuple(
-        Allocation(bucket, value, _rounded(value / month.closing_nav_sek * 100))
-        for bucket, value in sorted(totals.items())
-    )
+        return None, None, None
+    allocation = tuple(Allocation(bucket, value, _rounded(value / month.closing_nav_sek * 100))
+                       for bucket, value in sorted(totals.items()))
+    return mark.price_date or mark.at.date(), allocation, tuple(sorted(values, key=lambda row: (-row.value_sek, row.instrument)))
 
 
 def _analyze(month: _Month) -> PeriodAnalysis:
     with localcontext(prec=42):
-        price_date, allocation = _allocation(month)
+        price_date, allocation, positions = _allocation(month)
         return PeriodAnalysis(_movements(month), _rounded(month.twr * 100) if month.twr is not None else None,
-                              price_date, allocation)
+                              price_date, allocation, positions)
 
 
 def load_approved_period(path: Path, checksum: str, decision_reference: str) -> ApprovedPeriod:

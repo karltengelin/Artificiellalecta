@@ -1,11 +1,11 @@
 """Det avgränsade diagnostiska rapportfallet från Paket D."""
 
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 
 from capital.analysis import Assumptions
-from capital.gateway import ENVIRONMENT, CapitalAccess, ReadRequest, Scope, market_day
+from capital.gateway import ENVIRONMENT, CapitalAccess, CapitalGateway, ReadRequest, Scope, SourceView, market_day
 from capital.sources import Record
 
 ATLAS_SCOPE = Scope(case_id="atlas-copco-q3-2026", scenario="report-case-sek-diagnostic", portfolio="paper-fund-basket")
@@ -42,6 +42,11 @@ def atlas_access(actor_id: str, role: str) -> CapitalAccess:
     return CapitalAccess(actor_id, "human", "kapital", ENVIRONMENT, role,
                          frozenset({(ATLAS_SCOPE.case_id, ATLAS_SCOPE.scenario, ATLAS_SCOPE.portfolio)}),
                          frozenset({"human"}))
+
+
+def read_atlas_reference(actor_id: str, as_of: datetime) -> SourceView:
+    request = ATLAS_REQUEST.model_copy(update={"as_of": as_of})
+    return CapitalGateway.read_reference(request, ATLAS_FIXTURE.read_bytes(), atlas_access(actor_id, "portfolio_manager"))
 
 
 def forecast_for(period_end: date, request: ReadRequest) -> PriorForecast | None:

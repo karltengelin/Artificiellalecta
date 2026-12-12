@@ -1,0 +1,9 @@
+{% macro select_context(key, label) %}
+{% if capital_chat %}
+<button type="button" class="secondary capital-context-button" data-capital-context="{{ key }}"
+        aria-label="Ta med {{ label | lower }} i samtalet" aria-controls="sidechat"
+        aria-pressed="{{ 'true' if key in capital_chat.selected else 'false' }}">
+  {{ 'I samtalets kontext' if key in capital_chat.selected else 'Ta med i samtalet' }}
+</button>
+{% endif %}
+{% endmacro %}

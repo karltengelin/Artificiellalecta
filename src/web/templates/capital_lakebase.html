@@ -1,14 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Kapitalöversikt{% endblock %}
-{% macro select_context(key, label) %}
-{% if capital_chat %}
-<button type="button" class="secondary capital-context-button" data-capital-context="{{ key }}"
-        aria-label="Ta med {{ label | lower }} i samtalet" aria-controls="sidechat"
-        aria-pressed="{{ 'true' if key in capital_chat.selected else 'false' }}">
-  {{ 'I samtalets kontext' if key in capital_chat.selected else 'Ta med i samtalet' }}
-</button>
-{% endif %}
-{% endmacro %}
+{% from "partials/capital_context_button.html" import select_context with context %}
 {% block content %}
 <div id="capital-lakebase-workspace" class="capital-lakebase capital-workspace" hx-boost="false">
   <header class="capital-heading">
@@ -19,6 +11,7 @@
       {% endif %}
     </div>
   </header>
+  {% include "partials/capital_tabs.html" %}
   {% if notice %}<p class="alert" role="status">{{ notice }}</p>{% endif %}
   <div class="actuary-body{% if capital_chat %} actuary-body--side{% endif %}"
        {% if capital_chat %}data-sidechat-host data-sidechat-store="certa-sidochatt-dold-kapital-lakebase"{% endif %}>
