@@ -109,9 +109,9 @@ def holdings(actor_id, period, fund, *, registry=None, registry_required=False):
         for row in positions or ()
     ]
     if registry:
-        fund_names = {item.isin: item.name for item in registry.model.funds}
+        names = {item.isin: item.name for item in (*registry.model.funds, *registry.model.companies)}
         for row in rows:
-            row["label"] = fund_names.get(row["position"].instrument, row["label"])
+            row["label"] = names.get(row["position"].instrument, row["label"])
     if reference:
         for row in rows:
             instrument = reference.data.instruments.get(row["position"].instrument)
@@ -153,15 +153,20 @@ def company(actor_id, period, instrument, *, registry=None, registry_required=Fa
     if instrument is not None and selected is None:
         raise HTTPException(404, "Bolaget finns inte i det registrerade kapitalunderlaget.")
     exposures = _registered_exposures(registry, known_on=now)
+    dated = {row["company_url"] for row in exposures}
+    direct = {row.instrument for row in (period.analysis.positions or ())} if period else set()
     # Det gamla diagnostiska rapportfallet kan läsas för just B-aktien.
     atlas = _atlas_company(actor_id, period, ATLAS_SHARE) if selected and selected.isin == ATLAS_SHARE else None
-    entries = [
-        {"name": item.name, "url": COMPANIES + "/" + item.isin, "selected": item == selected,
-         "summary": item.purpose, "link_status": "Daterad fondrad" if any(
-             row["company_url"] == COMPANIES + "/" + item.isin for row in exposures
-         ) else "Portföljkoppling ej verifierad"}
-        for item in sorted(companies, key=lambda row: row.name.casefold())
-    ]
+    entries = []
+    for item in sorted(companies, key=lambda row: row.name.casefold()):
+        url = COMPANIES + "/" + item.isin
+        status = "Portföljkoppling ej verifierad"
+        if item.isin in direct:
+            status = "Verifierat direkt innehav"
+        elif url in dated:
+            status = "Daterad fondrad"
+        entries.append({"name": item.name, "url": url, "selected": item == selected,
+                        "summary": item.purpose, "link_status": status})
     info = atlas.data if atlas else {}
     view = atlas.view if atlas else ViewContext("bolag", "Bolagsregister", "Modellportfölj", now.isoformat(), MARKET, ())
     return Page("companies", COMPANIES + "/" + instrument if selected else COMPANIES, view, info | {

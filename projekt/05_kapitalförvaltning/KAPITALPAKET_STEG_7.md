@@ -240,7 +240,7 @@ portföljens samtal.
 
 [Öppningsunderlaget](../../data/examples/capital_model_portfolio.json)
 beskriver ett fristående simuleringsscenario med 1 000 000 kr i NAV,
-150 000 kr fri kassa, tre fondandelar och tio aktieserier i bolagsregistret.
+150 000 kr fri kassa, tre fondpositioner och tio aktieserier i bolagsregistret.
 Kurserna för öppningsbokningen är syntetiska 100 kr per fondandel. Modellen
 lagrar finansieringskvittot, instrumenten och öppningskvittensen i
 `portfolios`, `portfolio_holdings` och `trades`. En avstämning kontrollerar

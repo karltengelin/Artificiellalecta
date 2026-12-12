@@ -41,7 +41,7 @@
           {% if positions_available %}{{ select_context("portfoljinnehav", "portföljens innehav") }}{% endif %}
         </div>
         {% if positions_available %}
-        <p class="muted">Låsta slutkurser per {{ approved_period.analysis.price_date }}</p>
+        <p class="muted">{{ "Syntetiska öppningskurser" if approved_period.opening else "Låsta slutkurser" }} per {{ approved_period.analysis.price_date }}</p>
         <div class="oc-table"><table class="table capital-booked-trades">
           <thead><tr><th scope="col">Innehav</th><th scope="col">Marknadsvärde</th><th scope="col">Andel av NAV</th></tr></thead>
           <tbody>{% for row in holdings %}{% set item = row.position %}
@@ -66,7 +66,7 @@
         <p class="muted">{{ item.instrument }} · Kursdag {{ approved_period.analysis.price_date }}</p>
         <dl class="capital-facts capital-grid">
           <div><dt>Antal</dt><dd>{{ item.quantity | number }}</dd></div>
-          <div><dt>Slutkurs</dt><dd>{{ item.price_sek | number }} SEK</dd></div>
+          <div><dt>{{ "Syntetisk öppningskurs" if approved_period.opening else "Slutkurs" }}</dt><dd>{{ item.price_sek | number }} SEK</dd></div>
           <div><dt>Marknadsvärde</dt><dd>{{ item.value_sek | sek }}</dd></div>
           <div><dt>Andel av NAV</dt><dd>{{ item.weight_pct | number }} %</dd></div>
         </dl>

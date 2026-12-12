@@ -748,6 +748,7 @@ def test_lakebase_model_opening_renders_saved_portfolio_and_new_companies_automa
         assert page.context["approved_period"].month.portfolio == model.scenario
         fund = client.get(ROOT + "/innehav?fond=SE0000739195")
         assert "AMF Aktiefond Sverige" in fund.text and "Investor A" in fund.text
+        assert "Syntetisk öppningskurs" in fund.text
         assert "9,70 %" in fund.text and "2026-06-30" in fund.text
         listed = client.get(ROOT + "/bolag")
         assert "Nvidia" in listed.text and "Atlas Copco A" in listed.text and "Microsoft" in listed.text
@@ -766,6 +767,13 @@ def test_lakebase_model_opening_renders_saved_portfolio_and_new_companies_automa
         assert added.status_code == 200 and "Investor B" in added.text and "Portföljkoppling ej verifierad" in added.text
         assert "Daterad fondgenomlysning</h2>" not in added.text
         assert "Investor B" in client.get(ROOT + "/bolag").text
+        opening = page.context["approved_period"]
+        position = replace(opening.analysis.positions[0], instrument=new_company.isin)
+        verified_period = replace(opening, analysis=replace(opening.analysis, positions=(position,)), opening=False)
+        with monkeypatch.context() as period_override:
+            period_override.setattr(lakebase_page, "_read_period", lambda _: (verified_period, None))
+            assert "Verifierat direkt innehav" in client.get(ROOT + "/bolag").text
+            assert "Investor B" in client.get(ROOT + "/innehav?fond=SE0015811963").text
         with pytest.raises(ConflictError):
             publish(model)
         assert len(read_model("test-view", model.scenario).model.companies) == 11
