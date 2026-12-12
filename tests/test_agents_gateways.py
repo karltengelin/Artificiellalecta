@@ -288,6 +288,7 @@ class TestVerktyg:
             ("read_capital_portfolio", "portfolj", "read", False),
             ("read_capital_watch", "portfolj", "read", False),
             ("read_capital_lakebase_status", "portfolj", "read", False),
+            ("read_capital_approved_period", "portfolj", "read", False),
             ("read_regulatory_document", "regelverk", "read", False),
             ("save_equity_draft", "bolagsanalys", "write", False),
             ("save_portfolio_draft", "portfolj", "write", False),

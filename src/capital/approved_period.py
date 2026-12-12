@@ -3,8 +3,8 @@
 import json
 import re
 from dataclasses import dataclass
-from datetime import date
-from decimal import Decimal
+from datetime import date, datetime
+from decimal import Decimal, ROUND_HALF_UP, localcontext
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -14,6 +14,9 @@ from capital.month import verify_month
 from services.valuation_extract import month_end
 
 MAX_REPORT_BYTES = 8 * 1024 * 1024
+PERIOD_TOOL = "read_capital_approved_period"
+CENT = Decimal("0.01")
+FLOW_TYPES = ("premium", "pension", "tax")
 NonNegative = Annotated[Decimal, Field(ge=0)]
 
 
@@ -25,17 +28,29 @@ class _Closing(BaseModel):
     cash_sek: NonNegative
     receivable_sek: NonNegative
     payable_sek: NonNegative
+    positions: dict[str, NonNegative] | None = None
 
 
 class _Balance(BaseModel):
     date: date
     nav_after_flow_sek: NonNegative
     free_cash_sek: NonNegative
+    price_effect_sek: Decimal | None = None
+    execution_effect_sek: Decimal | None = None
+    rounding_sek: Decimal | None = None
+    direct_cost_sek: Decimal | None = None
+    external_flows_sek: dict[str, Decimal] | None = None
 
 
 class _Price(BaseModel):
     price: Decimal = Field(gt=0)
     currency: str = Field(pattern=r"^[A-Z]{3}$")
+
+
+class _Mark(BaseModel):
+    at: datetime
+    price_date: date | None
+    prices: dict[str, _Price]
 
 
 class _Trade(BaseModel):
@@ -68,6 +83,25 @@ class _Month(BaseModel):
     closing: _Closing
     bridge: list[_Balance] = Field(min_length=1)
     trades: list[_Trade]
+    opening_nav_sek: NonNegative | None = None
+    twr: Decimal | None = None
+    holdings: dict[str, str] | None = None
+    marks: list[_Mark] | None = None
+
+
+@dataclass(frozen=True)
+class Allocation:
+    bucket: str
+    value_sek: Decimal
+    weight_pct: Decimal
+
+
+@dataclass(frozen=True)
+class PeriodAnalysis:
+    movements: dict[str, Decimal] | None
+    return_pct: Decimal | None
+    price_date: date | None
+    allocation: tuple[Allocation, ...] | None
 
 
 @dataclass(frozen=True)
@@ -75,6 +109,7 @@ class ApprovedPeriod:
     month: _Month
     checksum: str
     decision_reference: str
+    analysis: PeriodAnalysis
 
     @property
     def cutoff(self) -> _Balance:
@@ -83,6 +118,58 @@ class ApprovedPeriod:
     @property
     def trades(self) -> list[_Trade]:
         return [trade for trade in self.month.trades if not trade.opening]
+
+
+def _rounded(value: Decimal) -> Decimal:
+    return value.quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def _movements(month: _Month) -> dict[str, Decimal] | None:
+    parts = ("price_effect_sek", "execution_effect_sek", "rounding_sek", "direct_cost_sek")
+    amounts = dict.fromkeys((*parts, *FLOW_TYPES), Decimal(0))
+    for day in month.bridge:
+        flows = day.external_flows_sek
+        if flows is None or flows.keys() != set(FLOW_TYPES):
+            return None
+        for key in parts:
+            value = getattr(day, key)
+            if value is None:
+                return None
+            amounts[key] += value
+        for key in FLOW_TYPES:
+            amounts[key] += flows[key]
+    if month.opening_nav_sek is None or month.opening_nav_sek + sum(amounts.values()) != month.closing_nav_sek:
+        return None
+    return amounts
+
+
+def _allocation(month: _Month) -> tuple[date | None, tuple[Allocation, ...] | None]:
+    positions, holdings = month.closing.positions, month.holdings
+    if positions is None or holdings is None or not month.marks or not month.closing_nav_sek:
+        return None, None
+    mark = month.marks[-1]
+    if mark.at.date() != month.bridge[-1].date or positions.keys() != holdings.keys():
+        return None, None
+    totals = {"cash": month.closing.cash_sek + month.closing.receivable_sek - month.closing.payable_sek}
+    for instrument, quantity in positions.items():
+        price = mark.prices.get(instrument)
+        if price is None or price.currency != "SEK":
+            return None, None
+        bucket = holdings[instrument]
+        totals[bucket] = totals.get(bucket, Decimal(0)) + _rounded(quantity * price.price)
+    if sum(totals.values()) != month.closing_nav_sek:
+        return None, None
+    return mark.price_date or mark.at.date(), tuple(
+        Allocation(bucket, value, _rounded(value / month.closing_nav_sek * 100))
+        for bucket, value in sorted(totals.items())
+    )
+
+
+def _analyze(month: _Month) -> PeriodAnalysis:
+    with localcontext(prec=42):
+        price_date, allocation = _allocation(month)
+        return PeriodAnalysis(_movements(month), _rounded(month.twr * 100) if month.twr is not None else None,
+                              price_date, allocation)
 
 
 def load_approved_period(path: Path, checksum: str, decision_reference: str) -> ApprovedPeriod:
@@ -108,6 +195,7 @@ def load_approved_period(path: Path, checksum: str, decision_reference: str) -> 
             raise ApprovedPeriodUnavailable
         if any(trade.date > close.date or trade.opening != (trade.date < month.period) for trade in month.trades):
             raise ApprovedPeriodUnavailable
-    except (OSError, ValueError, RecursionError):
+        analysis = _analyze(month)
+    except (OSError, ValueError, ArithmeticError, RecursionError):
         raise ApprovedPeriodUnavailable from None
-    return ApprovedPeriod(month, checksum, decision_reference.strip())
+    return ApprovedPeriod(month, checksum, decision_reference.strip(), analysis)

@@ -30,6 +30,49 @@
     {% endif %}
   </section>
   {% if approved_period %}
+  {% set analysis = approved_period.analysis %}
+  <section class="panel capital-panel" aria-labelledby="kapitalresultat">
+    <h2 id="kapitalresultat">Vad ändrade portföljvärdet?</h2>
+    {% set movements = analysis.movements %}
+    {% if movements is not none %}
+    <dl class="capital-facts capital-grid">
+      <div><dt>Ingående NAV</dt><dd>{{ month.opening_nav_sek | sek }}</dd></div>
+      <div><dt>Marknadens priseffekt</dt><dd>{{ movements.price_effect_sek | sek }}</dd></div>
+      <div><dt>Effekt av avslutspris</dt><dd>{{ movements.execution_effect_sek | sek }}</dd></div>
+      <div><dt>Direkta handelskostnader</dt><dd>{{ movements.direct_cost_sek | sek }}</dd></div>
+      <div><dt>Premieöverföringar</dt><dd>{{ movements.premium | sek }}</dd></div>
+      <div><dt>Pensionsutbetalningar</dt><dd>{{ movements.pension | sek }}</dd></div>
+      <div><dt>Skattebetalningar</dt><dd>{{ movements.tax | sek }}</dd></div>
+      <div><dt>Avrundning</dt><dd>{{ movements.rounding_sek | sek(4) }}</dd></div>
+    </dl>
+    {% else %}<p>En avstämd förklaring av NAV-förändringen saknas i underlaget.</p>{% endif %}
+    {% if analysis.return_pct is not none %}
+    <p>Tidsviktad avkastning <strong>{{ analysis.return_pct | number }} %</strong>. Måttet tar bort effekten av när insättningar och utbetalningar gjordes.</p>
+    {% endif %}
+    <p class="muted">Periodunderlaget har inget godkänt jämförelseindex för portföljen eller underlag för matchning mot pensionsåtaganden.</p>
+  </section>
+  <section class="panel capital-panel" aria-labelledby="kapitalexponering">
+    <h2 id="kapitalexponering">Tillgångsvikter vid periodslut</h2>
+    {% if analysis.allocation is not none %}
+    {% set bucket_labels = {'sek_fixed_income': 'Räntebärande i SEK', 'global_equity': 'Globala aktier', 'swedish_equity': 'Svenska aktier', 'cash': 'Kassa inklusive fordran och skuld'} %}
+    <p>Kursdag {{ analysis.price_date }}. Vikterna utgår från de registrerade fondinnehaven.</p>
+    <div class="oc-table"><table class="table">
+      <thead><tr><th scope="col">Tillgångsslag</th><th scope="col">Värde</th><th scope="col">Andel av NAV</th></tr></thead>
+      <tbody>{% for row in analysis.allocation %}
+      <tr><th scope="row">{{ bucket_labels.get(row.bucket, row.bucket) }}</th><td>{{ row.value_sek | sek }}</td><td>{{ row.weight_pct | number }} %</td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+    {% else %}<p>Avstämda vikter saknas i periodunderlaget.</p>{% endif %}
+  </section>
+  {% if period_answer %}
+  <section class="panel capital-panel" aria-labelledby="kapitalperiodsvar">
+    <h2 id="kapitalperiodsvar">Agentens periodanalys</h2><p>{{ period_answer }}</p>
+  </section>
+  {% endif %}
+  <form method="post" action="/team/kapital/samtal/periodanalys">
+    <input type="hidden" name="csrf_token" value="{{ area_csrf }}">
+    <button type="submit">Förklara periodens siffror</button>
+  </form>
   <section id="periodens-affarer" class="panel capital-panel" aria-labelledby="periodens-affarer-rubrik">
     <h2 id="periodens-affarer-rubrik">Periodens bokade affärer</h2>
     {% set trades = approved_period.trades %}

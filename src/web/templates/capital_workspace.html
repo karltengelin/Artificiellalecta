@@ -158,6 +158,18 @@
       <div><dt>Totalavkastning i SEK</dt><dd>{{ ratio(metrics.net_return) }}</dd><span>Efter direkta kostnader</span></div>
       <div><dt>Jämförelsens totalavkastning</dt><dd>{{ ratio(metrics.comparison_return) }}</dd><span>{{ report_view.data.instruments[inputs.comparison].label }}</span></div>
     </dl>
+    <details class="capital-details">
+      <summary>Hur känsligt är P/E för aktiekursen?</summary>
+      <p>Vinstprognoserna hålls fasta. Priserna är räkneexempel.</p>
+      <div class="oc-table"><table class="table">
+        <caption>P/E vid tre prisnivåer</caption>
+        <thead><tr><th scope="col">Kursändring</th><th scope="col">Kurs</th><th scope="col">P/E bas</th><th scope="col">P/E ned</th></tr></thead>
+        <tbody>{% for row in price_sensitivity %}
+        <tr><th scope="row">{{ '%+d' | format(row.change_pct) if row.change_pct else '0' }} %</th>
+          <td>{{ row.price_sek | sek }}</td><td>{{ valuation(row.base_pe) }}</td><td>{{ valuation(row.downside_pe) }}</td></tr>
+        {% endfor %}</tbody>
+      </table></div>
+    </details>
     {{ report_deltas(metrics) }}
     <p class="muted">P/E avser prognostiserad vinst per B-aktie de tolv månaderna efter kvartalsslutet{% if forecast %} ({{ forecast.from_day }}–{{ forecast.to_day }}){% endif %}. Samma jämförelseperiod i SEK: {{ inputs.start_day }}–{{ report_view.request.price_day }}.</p>
     {% if selected %}<p><strong>Prognosantagande</strong> {{ selected.reference.assumptions.reason }}</p>{% endif %}

@@ -15,6 +15,7 @@ from agents import capital_lakebase
 from ai import AIClient, AIConfig
 from ai.providers.fake import FakeProvider, text_result, tool_call_result
 from ai.tracing import MemoryTraceSink
+from capital.approved_period import PERIOD_TOOL
 from capital.dialogue_sources import READS, WATCH
 from capital.lakebase_status import STATUS_TOOL, CapitalStatusUnavailable, read_status
 from capital.report_case import ATLAS_FIXTURE, ATLAS_QUESTION, atlas_access
@@ -430,6 +431,13 @@ def test_lakebase_period_shows_only_approved_month_and_its_booked_trades(config,
         assert "Syntetisk provkvittens" in page.text and MONTH_CHECKSUM in page.text
         assert "TEST-GLOBAL" in page.text and "TEST-RANTA" not in page.text
         assert report.month.portfolio == "D6-SIM-2026-11"
+        analysis = report.analysis
+        assert analysis.return_pct == Decimal("0.81")
+        assert analysis.movements["premium"] == Decimal("6275.00")
+        assert report.month.opening_nav_sek + sum(analysis.movements.values()) == report.month.closing_nav_sek
+        fixed_income = next(row for row in analysis.allocation if row.bucket == "sek_fixed_income")
+        assert fixed_income.value_sek == Decimal("26158.20") and fixed_income.weight_pct == Decimal("49.55")
+        assert "Räntebärande i SEK" in page.text
         csrf = page.context["area_csrf"]
         assert client.post(ROOT + "/order", data={"csrf_token": csrf}, headers=ORIGIN).status_code == 403
 
@@ -454,6 +462,41 @@ def test_lakebase_period_refuses_changed_file_even_with_its_own_new_checksum(con
         assert page.context["approved_period"] is None
         assert "Det godkända periodunderlaget kunde inte verifieras." in page.text
         assert "Utgående NAV" not in page.text
+        assert client.post(DIALOGUE + "/periodanalys", headers=ORIGIN,
+                           data={"csrf_token": page.context["area_csrf"]}).status_code == 503
+
+
+def test_lakebase_period_agent_reads_only_verified_summary(config, monkeypatch):
+    monkeypatch.setattr(lakebase_page, "read_status", lambda _: {"portfolios": 0, "portfolio_holdings": 0, "trades": 0})
+    fake = FakeProvider()
+    fake.queue(*_capital_answer(PERIOD_TOOL, "Månaden gav 0,81 %. Räntevikten var 49,55 %."))
+    monkeypatch.setattr(capital_lakebase, "get_client", lambda: _ai(fake))
+    production = replace(config, database="lakebase", capital_read_database_url="test-url",
+                         capital_period_file=MONTH_FIXTURE, capital_period_checksum=MONTH_CHECKSUM,
+                         capital_period_decision="Operatörens provreferens")
+    path = DIALOGUE + "/periodanalys"
+    with TestClient(app(production), base_url="https://testserver") as client:
+        login(client, "handlaggare")
+        assert client.post(path, headers=ORIGIN, data={"csrf_token": "fel"}).status_code == 403
+    with TestClient(app(production), base_url="https://testserver") as client:
+        login(client, CAPITAL_USER)
+        form = {"csrf_token": client.get(ROOT).context["area_csrf"]}
+        assert client.post(path, headers=ORIGIN, data=form | {"portfolio": "annan"}).status_code == 400
+        assert not fake.requests
+        reply = client.post(path, headers=ORIGIN, data=form)
+        assert reply.status_code == 200 and "Månaden gav 0,81 %." in reply.text
+        assert [tool.name for tool in fake.requests[0].tools] == [PERIOD_TOOL]
+        evidence = repr(fake.requests[-1].messages)
+        assert "49.55" in evidence and "26158.20" in evidence
+        assert "Operatörens provreferens" not in evidence and "syntetiska-dagskurser-v1" not in evidence
+
+
+def test_rapportanalysen_visar_pe_vid_tre_prisnivaer(operator):
+    page = operator.get(ROOT)
+    rows = page.context["price_sensitivity"]
+    assert [row["price_sek"] for row in rows] == [Decimal("163.80"), Decimal("182.00"), Decimal("200.20")]
+    assert rows[1]["base_pe"] == Decimal("30.33") and rows[1]["downside_pe"] == Decimal("36.40")
+    assert "P/E vid tre prisnivåer" in page.text
 
 
 def test_capital_dialogue_is_start_page_and_persists_read_only_turns(dialogue_app):

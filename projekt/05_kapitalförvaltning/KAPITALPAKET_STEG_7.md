@@ -183,6 +183,18 @@ leder till periodens bokade affärer med instrument, antal, kurs,
 affärsdag, likviddag, kostnad och kvittensreferenser. Händelser som hör
 till öppningsportföljen ligger utanför periodens affärslista.
 
+Analysdelen visar tidsviktad avkastning och en uppdelning av NAV-förändringen
+i priseffekt, avslutspriseffekt, handelskostnader, externa flöden och
+avrundning. Tillgångsvikter utgår från periodens avstämda positioner och låsta
+slutkurser. Räntedelen visas för sig. En vikt i en räntefond beskriver fondens
+andel av NAV. Underlag för innehaven inuti fonden, portföljens jämförelseindex
+och matchning mot pensionsåtaganden behöver tas fram separat.
+
+*Förklara periodens siffror* låter kapitalagenten läsa den godkända
+periodens sammanfattning med samma versionsbundna värden som Certa visar.
+Läskörningen får avkastning, NAV, likviditet, värdeförändring och tillgångsvikter.
+Godkännandereferenser och affärskvittenser stannar i den mänskliga arbetsytan.
+
 Vid saknad konfiguration eller ändrad fil visas periodunderlaget som
 otillgängligt. Driftstatusen har sin egen skrivskyddade läsning från
 Lakebase. Periodvisningen läser den godkända filen lokalt.
