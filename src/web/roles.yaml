@@ -89,7 +89,7 @@ areas:
     pages:
       - {path: /team/kapital, label: Översikt}
       - {path: /team/kapital/bevakning, label: Morgonbevakning, environments: [demo]}
-      - {path: /team/kapital/order, label: Order och likvid, environments: [demo]}
+      - {path: /team/kapital/order, label: Order och likvid, environments: [demo, lakebase]}
   utveckling:
     label: Utveckling
     prefixes: [/central/utveckling]

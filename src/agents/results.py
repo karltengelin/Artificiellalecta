@@ -167,6 +167,7 @@ CAPITAL_READINGS = {
     "read_capital_watch": "Morgonbevakningens täckning och uppföljning",
     "read_capital_portfolio": "Simulerad portfölj och orderläge",
     "read_capital_lakebase_status": "Kapitalets driftstatus i Lakebase",
+    "read_capital_approved_period": "Godkänt periodunderlag för kapital",
 }
 
 

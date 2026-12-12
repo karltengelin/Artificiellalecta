@@ -59,6 +59,11 @@ async def explain_lakebase_status(request: Request):
     return await capital_lakebase.explain(request)
 
 
+@router.post(ROOT + "/periodanalys")
+async def explain_lakebase_period(request: Request):
+    return await capital_lakebase.explain_approved_period(request)
+
+
 def _view(console, ident, actor):
     try:
         return console.view(ident, actor)
