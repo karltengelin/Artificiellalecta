@@ -1,0 +1,13 @@
+{% macro question_suggestions(suggestions) %}
+{% if suggestions.questions %}
+<div class="question-suggestions" data-question-suggestions="{{ suggestions.scope }}" aria-label="Förslag på frågor">
+  <span class="question-suggestions__label">Förslag på frågor</span>
+  <ul>
+    {% for question in suggestions.questions %}
+    <li{% if loop.index > 3 %} hidden{% endif %}><button type="button" data-suggest="{{ question.text }}"
+        data-topic="{{ question.topic }}" data-terms="{{ question.terms }}">{{ question.text }}</button></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endmacro %}

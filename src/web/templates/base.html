@@ -132,6 +132,7 @@
   </main>
   <footer class="footer">
     {% if path.startswith("/team/aktuarie") %}Källbundna analyser, versionerade grunder och mänskligt granskade leveranser.
+    {% elif path.startswith("/team/kapital") and settings.is_production %}Kapitalöversikten visar godkänt periodunderlag och driftstatus i Lakebase.
     {% elif path.startswith("/team/kapital") %}Versionssatta källor och mänskligt granskade portföljställningstaganden i Demo.
     {% elif path.startswith("/central/fragor") %}Bolagsfrågor med källbundet underlag och mänskligt granskade leveranser.
     {% elif path.startswith("/forsakring/samtal") %}Agenten läser det du valt och ändrar bara genom ärenden; registreringar som kräver granskning väntar på ditt beslut.

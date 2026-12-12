@@ -15,6 +15,7 @@ from services.valuation_extract import month_end
 
 MAX_REPORT_BYTES = 8 * 1024 * 1024
 PERIOD_TOOL = "read_capital_approved_period"
+TRADE_READING_LIMIT = 20
 CENT = Decimal("0.01")
 FLOW_TYPES = ("premium", "pension", "tax")
 NonNegative = Annotated[Decimal, Field(ge=0)]
@@ -117,7 +118,8 @@ class ApprovedPeriod:
 
     @property
     def trades(self) -> list[_Trade]:
-        return [trade for trade in self.month.trades if not trade.opening]
+        return sorted((trade for trade in self.month.trades if not trade.opening),
+                      key=lambda trade: trade.date, reverse=True)
 
 
 def _rounded(value: Decimal) -> Decimal:

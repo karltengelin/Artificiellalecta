@@ -157,13 +157,28 @@ I Lakebase-läget visar `/team/kapital` och kapitalförvaltarens startsida
 `/team/kapital/samtal` driftstatus för operatör och kapitalförvaltare.
 Ange den befintliga driftläsarrollens anslutning i
 `KAPITAL_DRIFTLASARE_DATABASE_URL`. Vyn läses i en skrivskyddad transaktion.
-Radantalen visas även när alla tre är noll. Om läsvägen är otillgänglig
-visar Certa ett felmeddelande.
+Radantalen visas även när alla tre är noll. Om statusläsningen är
+otillgänglig visar Certa en notis och fortsätter visa ett verifierat
+periodunderlag när det finns.
 
-Knappen *Förklara driftstatusen* ger agenten samma radantal som visas på
-sidan. Agenten använder driftstatusens läsverktyg och svaret visas i den
-aktuella sidan. Rapportanalys, bevakning, orderberedning och orderbeslut
-har sina ordinarie vägar i Demo.
+Kapitalöversikten har en sidochatt som använder driftstatusens och
+periodunderlagets befintliga läsverktyg. Välj grafen eller affärstabellen för
+att ta med det avsnittet enligt B-062 G12. Vyn markerar valet och visar det
+som en avtagbar etikett vid skrivfältet. Servern bygger kontexten från det
+verifierade underlag som översikten visar.
+
+Sidochatten behåller de senaste replikerna i den inloggade Certa-sessionen
+för samma periodversion. Kapitalförvaltaren bereder och operatören
+beslutar. Rapportanalys, bevakning, orderberedning och orderbeslut har
+sina ordinarie vägar i den lokala utvecklingsmiljön.
+
+Under skrivfältet visas upp till tre frågeförslag utifrån de underlag som
+finns i vyn. Att välja ett förslag fyller skrivfältet. Frågan kan redigeras
+före sändning. Ordningsföljden anpassas efter frågetyper som användaren
+nyligen har skickat, även från egen text. Webbläsaren sparar en kort lista
+med frågetyper per användare, miljö och vy. Frågetexterna sparas inte för
+rangordningen. Samma beteende finns i den lokala kapitaldialogen och dess
+sidochattar, där rapportanalys, bevakning och order har egna förslag.
 
 ### Godkänt periodunderlag i Certa
 
@@ -183,16 +198,17 @@ leder till periodens bokade affärer med instrument, antal, kurs,
 affärsdag, likviddag, kostnad och kvittensreferenser. Händelser som hör
 till öppningsportföljen ligger utanför periodens affärslista.
 
-Analysdelen visar tidsviktad avkastning och en uppdelning av NAV-förändringen
-i priseffekt, avslutspriseffekt, handelskostnader, externa flöden och
-avrundning. Tillgångsvikter utgår från periodens avstämda positioner och låsta
+Överst visas NAV, fri kassa och tidsviktad avkastning. Grafen delar upp
+NAV-förändringen i priseffekt, avslutspriseffekt, handelskostnader,
+externa flöden och avrundning. Tillgångsvikter utgår från periodens avstämda positioner och låsta
 slutkurser. Räntedelen visas för sig. En vikt i en räntefond beskriver fondens
 andel av NAV. Underlag för innehaven inuti fonden, portföljens jämförelseindex
 och matchning mot pensionsåtaganden behöver tas fram separat.
 
-*Förklara periodens siffror* låter kapitalagenten läsa den godkända
-periodens sammanfattning med samma versionsbundna värden som Certa visar.
-Läskörningen får avkastning, NAV, likviditet, värdeförändring och tillgångsvikter.
+Vid frågor om perioden läser kapitalagenten samma versionsbundna värden
+som Certa visar. Läsningen omfattar avkastning, NAV, likviditet, värdeförändring,
+tillgångsvikter, totalt antal bokade affärer och upp till tjugo av de senaste
+bokade affärerna.
 Godkännandereferenser och affärskvittenser stannar i den mänskliga arbetsytan.
 
 Vid saknad konfiguration eller ändrad fil visas periodunderlaget som

@@ -7,7 +7,7 @@ from fastapi.responses import RedirectResponse
 from starlette.concurrency import run_in_threadpool
 
 from services.errors import InvalidInputError, NotFoundError, ServiceError
-from web import capital_view_context, side_chat
+from web import capital_question_suggestions, capital_view_context, side_chat
 from web.handler import render, settings
 from web.operator_auth import area_action, area_actor
 from web.operator_forms import HEADERS
@@ -19,11 +19,6 @@ router = APIRouter()
 TEAM = capital_view_context.TEAM
 ROOT = side_chat.TEAMS[TEAM].root
 CONTEXT_FIELD = "ctx-" + capital_view_context.CONTEXT_ID
-SUGGESTIONS = (
-    ("Källtäckning", "Vilka källor kan du använda för rapportanalysen?"),
-    ("Morgonbevakning", "Hur ser källtäckningen ut och hur många händelser väntar på uppföljning?"),
-    ("Portföljen", "Vad är portföljvärdet och hur mycket fri kassa finns i den simulerade portföljen?"),
-)
 
 
 def _console(request, *, required=True):
@@ -42,7 +37,8 @@ def _page(request, template, **context):
 
 def _dialogue_page(request, console, actor, dialogue=None):
     return _page(request, "capital_dialogue.html", root=ROOT, dialogue=dialogue, available=console is not None,
-                 greeting=greeting(), suggestions=SUGGESTIONS, conversations=console.listing(actor) if console else (),
+                 greeting=greeting(), suggestions=capital_question_suggestions.demo(request, actor.id, "samtal"),
+                 conversations=console.listing(actor) if console else (),
                  conversation_id=dialogue["id"] if dialogue else uuid4().hex, submission_key=uuid4().hex)
 
 
@@ -62,6 +58,11 @@ async def explain_lakebase_status(request: Request):
 @router.post(ROOT + "/periodanalys")
 async def explain_lakebase_period(request: Request):
     return await capital_lakebase.explain_approved_period(request)
+
+
+@router.post(ROOT + "/fraga")
+async def ask_lakebase(request: Request):
+    return await capital_lakebase.ask(request)
 
 
 def _view(console, ident, actor):
@@ -87,9 +88,9 @@ def _view_source(console, actor, key):
         raise HTTPException(400, "Kapitalvyn kunde inte läsas.") from exc
 
 
-def _side(request, ident, view, dialogue):
+def _side(request, actor, ident, view, dialogue):
     return _page(request, "partials/side_chat.html",
-                 side=side_chat.panel(request, view, ident=ident, dialogue=dialogue, team=TEAM))
+                 side=capital_view_context.chat(request, actor.id, view, ident=ident, dialogue=dialogue))
 
 
 @router.get(ROOT + "/{ident}/vy")
@@ -97,7 +98,7 @@ def side_view(request: Request, ident: str, vy: str = ""):
     actor, console = area_actor(request), _console(request)
     dialogue = _view(console, ident, actor)
     view, _ = _view_source(console, actor, vy)
-    return _side(request, ident, view, dialogue)
+    return _side(request, actor, ident, view, dialogue)
 
 
 async def _submit(request, ident, background, *, side=False):
@@ -121,7 +122,7 @@ async def _submit(request, ident, background, *, side=False):
     background.add_task(console.process, turn_id)
     if side and request.headers.get("HX-Request") == "true":
         dialogue = await run_in_threadpool(_view, console, ident, actor)
-        return _side(request, ident, view, dialogue)
+        return _side(request, actor, ident, view, dialogue)
     return RedirectResponse(f"{ROOT}/{ident}", status_code=303, headers=HEADERS)
 
 
