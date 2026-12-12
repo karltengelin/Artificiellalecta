@@ -30,6 +30,7 @@ from web.handler import render, service, settings
 from web.operator_auth import area_action, area_actor, check_origin, current_session, operator_action, operator_actor
 from web.operator_forms import HEADERS
 from web.routes.auth import auth_form
+from web.routes.capital_lakebase import overview as lakebase_overview
 
 router = APIRouter()
 ROOT = "/team/kapital"
@@ -202,6 +203,8 @@ def _page(request: Request, actor_id: str, *, work_id=None, version=None, compar
 @router.get(ROOT)
 def board(request: Request):
     actor = area_actor(request)
+    if settings(request).database == "lakebase":
+        return lakebase_overview(request)
     try:
         return _page(request, actor.id)
     except ServiceError as exc:

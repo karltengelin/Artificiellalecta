@@ -11,6 +11,7 @@ from web import capital_view_context, side_chat
 from web.handler import render, settings
 from web.operator_auth import area_action, area_actor
 from web.operator_forms import HEADERS
+from web.routes import capital_lakebase
 from web.routes.auth import auth_form
 from web.routes.company_dialogue import greeting
 
@@ -48,7 +49,14 @@ def _dialogue_page(request, console, actor, dialogue=None):
 @router.get(ROOT)
 def listing(request: Request):
     actor = area_actor(request)
+    if settings(request).database == "lakebase":
+        return capital_lakebase.overview(request)
     return _dialogue_page(request, _console(request, required=False), actor)
+
+
+@router.post(ROOT)
+async def explain_lakebase_status(request: Request):
+    return await capital_lakebase.explain(request)
 
 
 def _view(console, ident, actor):

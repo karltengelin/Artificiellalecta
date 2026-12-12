@@ -32,7 +32,7 @@
   <ul class="record-list">
     <li><a href="/team/aktuarie">Aktuarie</a><span>{{ 'Dialogen är ansluten' if actuary_ready else 'Dialogen är inte aktiverad' }}</span></li>
     {% if settings.database == 'demo' %}
-    <li><a href="/team/kapital">Kapitalförvaltning</a><span>{% if capital_status and capital_status.pending %}{{ capital_status.pending }} väntar på granskning{% elif capital_status and capital_status.coverage %}Kurstäckning för vald kursdag{% elif capital_status %}Kontrollera kapitalets källor{% else %}Manuell rapportanalys i Demo{% endif %}</span></li>
+    <li><a href="/team/kapital">Kapitalförvaltning</a><span>{% if settings.database == 'lakebase' %}Skrivskyddad driftstatus i Lakebase{% elif capital_status and capital_status.pending %}{{ capital_status.pending }} väntar på granskning{% elif capital_status and capital_status.coverage %}Kurstäckning för vald kursdag{% elif capital_status %}Kontrollera kapitalets källor{% else %}Manuell rapportanalys i Demo{% endif %}</span></li>
     {% if capital_status and (capital_status.watch or capital_status.paused) %}
     <li><a href="/team/kapital/bevakning">Morgonbevakning</a><span>
       {% if capital_status.paused %}Pausad{% elif capital_status.watch.state == 'complete' %}Full täckning{% else %}Ofullständig täckning{% endif %}

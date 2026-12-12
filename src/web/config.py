@@ -94,6 +94,7 @@ class WebSettings:
     business_day: date | None = None
     #: Demodatabasens schema lämnas som det är (inga tabeller läggs till) – för prov utan steg 4–7 (Z13)
     keep_schema: bool = False
+    capital_read_database_url: str | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         if not _HANDLER_ID.match(self.handler_id):
@@ -167,6 +168,7 @@ class WebSettings:
             company_orchestrator=_enabled("WEB_COMPANY_ORCHESTRATOR"),
             development_github_repository=os.environ.get("DEVELOPMENT_GITHUB_REPOSITORY", DEFAULT_REPOSITORY).strip(),
             development_github_token=(os.environ.get("DEVELOPMENT_GITHUB_TOKEN") or "").strip() or None,
+            capital_read_database_url=(os.environ.get("KAPITAL_DRIFTLASARE_DATABASE_URL") or "").strip() or None,
         )
 
 
