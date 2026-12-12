@@ -28,7 +28,7 @@ och vilka förslag varje roll når.
 | Operatör | `operator_central` (Bolagsorkestratör) | 13 | 0 | alla |
 | Handläggare | `forsakring` (Handläggaragent) | 13 | 1 | `enroll_insured_person`, `receive_premium_payment`, `register_salary_report`, `set_policy_paid_up` |
 | Aktuarie | `aktuarie` (Aktuarieagent) | 19 | 0 | inga – kräver operatören |
-| Kapitalförvaltare | `kapital` (Portföljförvaltningsagent) | 6 | 0 | inga – kräver operatören |
+| Kapitalförvaltare | `kapital` (Portföljförvaltningsagent) | 7 | 0 | inga – kräver operatören |
 | Compliance¹ | `compliance` (Compliance-agent) | 9 | 0 | inga – kräver operatören |
 | Utvecklare | – | – | – | inga – kräver operatören |
 
@@ -249,6 +249,7 @@ Tak: 9 modellsteg, 10 verktygsanrop, 0,50 USD och 120 s per körning.
 | Agenten gör själv | Typ | Villkor |
 |---|---|---|
 | `delegate_to_specialist` | `read` | delegering inom rotbudgeten |
+| `read_capital_approved_period` | `read` | gatewayverktyg utan nivå i tjänstelagret |
 | `read_capital_lakebase_status` | `read` | gatewayverktyg utan nivå i tjänstelagret |
 | `read_capital_market` | `read` | gatewayverktyg utan nivå i tjänstelagret |
 | `read_capital_portfolio` | `read` | gatewayverktyg utan nivå i tjänstelagret |
@@ -283,6 +284,7 @@ Tak: 9 modellsteg, 10 verktygsanrop, 0,30 USD och 120 s per körning.
 |---|---|
 | `delegate_to_specialist` | podden 'delegering' finns inte i agentens poddar; uppdraget anger ingen registrerad specialist |
 | `delegate_to_team` | podden 'delegering' finns inte i agentens poddar; uppdraget anger inga delegeringsmål med aktiv profil (delegation_targets) |
+| `read_capital_approved_period` | podden 'portfolj' finns inte i agentens poddar |
 | `read_capital_lakebase_status` | podden 'portfolj' finns inte i agentens poddar |
 | `read_capital_portfolio` | podden 'portfolj' finns inte i agentens poddar |
 | `read_capital_watch` | podden 'portfolj' finns inte i agentens poddar |
