@@ -160,11 +160,32 @@ Ange den befintliga driftläsarrollens anslutning i
 Radantalen visas även när alla tre är noll. Om läsvägen är otillgänglig
 visar Certa ett felmeddelande.
 
-Knappen *Förklara driftstatusen* ger agenten samma ögonblicksbild som
-visas på sidan. Agenten använder enbart läsverktyget för driftstatus och
-svaret visas i den aktuella sidan. Rapportanalys, bevakning och orderflöde
-har sina ordinarie vägar i Demo. NAV, likviditet och perioddata kräver ett
-godkänt periodunderlag.
+Knappen *Förklara driftstatusen* ger agenten samma radantal som visas på
+sidan. Agenten använder driftstatusens läsverktyg och svaret visas i den
+aktuella sidan. Rapportanalys, bevakning, orderberedning och orderbeslut
+har sina ordinarie vägar i Demo.
+
+### Godkänt periodunderlag i Certa
+
+När operatören har godkänt månadsrapporten konfigureras dess sökväg i
+`KAPITAL_PERIODUNDERLAG_FIL`, den i beslutet godkända kontrollsumman i
+`KAPITAL_PERIODUNDERLAG_SHA256` och beslutsreferensen i
+`KAPITAL_PERIODUNDERLAG_BESLUT`. Återanvänd Paket D:s låsta månadsformat
+med `body` och `checksum`, direkt eller i fältet `month`. Kontrollsumman
+gäller rapportens kanoniska `body`. Certa jämför både filens innehåll och
+dess angivna kontrollsumma med den separat konfigurerade kontrollsumman.
+Använd en plats där ansvariga sakägare hanterar källfilerna enligt
+beslutet om periodunderlaget.
+
+Kapitalöversikten visar portfölj, period, version, utgående NAV, fri och
+avvecklad kassa samt utestående fordran och skuld. *Order och likvid*
+leder till periodens bokade affärer med instrument, antal, kurs,
+affärsdag, likviddag, kostnad och kvittensreferenser. Händelser som hör
+till öppningsportföljen ligger utanför periodens affärslista.
+
+Vid saknad konfiguration eller ändrad fil visas periodunderlaget som
+otillgängligt. Driftstatusen har sin egen skrivskyddade läsning från
+Lakebase. Periodvisningen läser den godkända filen lokalt.
 
 ## Läsprov och driftrapport
 

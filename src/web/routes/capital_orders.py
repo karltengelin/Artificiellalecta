@@ -4,7 +4,7 @@ from datetime import date, time, timedelta
 from uuid import uuid4
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, Response
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
@@ -73,6 +73,11 @@ def _page(request: Request, actor_id: str, *, group_id=None, day=None, linked=No
 @router.get(ROOT)
 def board(request: Request, dag: date | None = None, uppdrag: str | None = None, ersatter: str | None = None):
     actor = area_actor(request)
+    if settings(request).database == "lakebase":
+        target = "/team/kapital#periodens-affarer"
+        if request.headers.get("HX-Request") == "true":
+            return Response(status_code=204, headers=HEADERS | {"HX-Redirect": target})
+        return RedirectResponse(target, status_code=303, headers=HEADERS)
     try:
         return _page(request, actor.id, day=dag, linked=uppdrag, replacement=ersatter)
     except ServiceError as exc:

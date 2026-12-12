@@ -95,6 +95,9 @@ class WebSettings:
     #: Demodatabasens schema lämnas som det är (inga tabeller läggs till) – för prov utan steg 4–7 (Z13)
     keep_schema: bool = False
     capital_read_database_url: str | None = field(default=None, repr=False)
+    capital_period_file: Path | None = None
+    capital_period_checksum: str | None = None
+    capital_period_decision: str | None = None
 
     def __post_init__(self) -> None:
         if not _HANDLER_ID.match(self.handler_id):
@@ -153,6 +156,7 @@ class WebSettings:
     def from_env(cls) -> WebSettings:
         if load_dotenv is not None:
             load_dotenv()
+        capital_period_file = (os.environ.get("KAPITAL_PERIODUNDERLAG_FIL") or "").strip()
         return cls(
             handler_id=os.environ.get("HANDLAGGARE_ID", "karl").strip() or "karl",
             database=os.environ.get("HANDLAGGARE_DB", "demo").strip() or "demo",
@@ -169,6 +173,9 @@ class WebSettings:
             development_github_repository=os.environ.get("DEVELOPMENT_GITHUB_REPOSITORY", DEFAULT_REPOSITORY).strip(),
             development_github_token=(os.environ.get("DEVELOPMENT_GITHUB_TOKEN") or "").strip() or None,
             capital_read_database_url=(os.environ.get("KAPITAL_DRIFTLASARE_DATABASE_URL") or "").strip() or None,
+            capital_period_file=Path(capital_period_file) if capital_period_file else None,
+            capital_period_checksum=(os.environ.get("KAPITAL_PERIODUNDERLAG_SHA256") or "").strip() or None,
+            capital_period_decision=(os.environ.get("KAPITAL_PERIODUNDERLAG_BESLUT") or "").strip() or None,
         )
 
 

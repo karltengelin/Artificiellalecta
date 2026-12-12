@@ -23,6 +23,7 @@ from capital.workspace import CapitalWorkspace
 from models import TeamConversation, TeamTurn
 from services import AccessDeniedError, Actor, ServiceLayer
 from services.db import session_factory_for
+from utils.checksums import canonical_hash
 from web.app import create_app
 from web.config import WebSettings
 from web.routes import capital_lakebase as lakebase_page
@@ -33,6 +34,8 @@ DIALOGUE = ROOT + "/samtal"
 ORIGIN = {"Origin": "https://testserver"}
 PASSWORD = "lokalt-syntetiskt-testlosenord"
 CAPITAL_USER = "provkapital"
+MONTH_FIXTURE = ATLAS_FIXTURE.with_name("capital_month_2026_11.json")
+MONTH_CHECKSUM = "889ae31f78978a513668d17e5ddfbcb3d02a658c79b393c814b3f79e22da056f"
 THESIS = {
     "observation": "Organiska order steg i årstakt samtidigt som utsikterna var oförändrade.",
     "thesis": "Stark vakuumefterfrågan stöder basprognosen.",
@@ -287,9 +290,8 @@ def test_capital_manager_saves_own_analysis_and_reads_own_watch(config, operator
     with TestClient(app(replace(config, database="lakebase")), base_url="https://testserver") as production:
         login(production, CAPITAL_USER)
         assert production.get(ROOT).status_code == 503
-        for path in (ROOT + "/bevakning", ROOT + "/order"):
-            notice = production.get(path)
-            assert notice.status_code == 403 and notice.template.name == "notice.html"
+        notice = production.get(ROOT + "/bevakning")
+        assert notice.status_code == 403 and notice.template.name == "notice.html"
 
 
 def test_capital_manager_prepares_shared_order_for_operator_decision(config, operator):
@@ -399,6 +401,59 @@ def test_lakebase_status_refuses_a_different_driver_or_role(url, monkeypatch):
     monkeypatch.setattr("capital.lakebase_status.create_engine", lambda *a, **k: pytest.fail("Öppnade fel anslutning"))
     with pytest.raises(CapitalStatusUnavailable):
         read_status(url)
+
+
+def test_lakebase_period_shows_only_approved_month_and_its_booked_trades(config, monkeypatch):
+    counts = {"portfolios": 0, "portfolio_holdings": 0, "trades": 0}
+    monkeypatch.setattr(lakebase_page, "read_status", lambda url: counts)
+    production = replace(config, database="lakebase", capital_read_database_url="test-url",
+                         capital_period_file=MONTH_FIXTURE, capital_period_checksum=MONTH_CHECKSUM,
+                         capital_period_decision="Syntetisk provkvittens")
+    with TestClient(app(production), base_url="https://testserver") as client:
+        assert client.get(ROOT + "/order", follow_redirects=False).status_code == 303
+        login(client, "handlaggare")
+        assert client.get(ROOT + "/order").status_code == 403
+    with TestClient(app(production), base_url="https://testserver") as client:
+        login(client, CAPITAL_USER)
+        route = client.get(ROOT + "/order?dag=2026-10-28", follow_redirects=False)
+        assert route.status_code == 303 and route.headers["location"] == ROOT + "#periodens-affarer"
+        boosted = client.get(ROOT + "/order", headers={"HX-Request": "true"})
+        assert boosted.status_code == 204 and boosted.headers["HX-Redirect"] == route.headers["location"]
+        page = client.get(route.headers["location"])
+        assert page.status_code == 200 and page.context["counts"] == counts
+        report = page.context["approved_period"]
+        assert report.month.closing_nav_sek == Decimal("52787.19")
+        assert report.cutoff.free_cash_sek == Decimal("10083.87")
+        trade, = report.trades
+        assert trade.signed_quantity == -1 and trade.cost == Decimal("0.10")
+        assert "2026-11-03" in page.text and "2026-11-05" in page.text
+        assert "Syntetisk provkvittens" in page.text and MONTH_CHECKSUM in page.text
+        assert "TEST-GLOBAL" in page.text and "TEST-RANTA" not in page.text
+        assert report.month.portfolio == "D6-SIM-2026-11"
+        csrf = page.context["area_csrf"]
+        assert client.post(ROOT + "/order", data={"csrf_token": csrf}, headers=ORIGIN).status_code == 403
+
+
+@pytest.mark.parametrize("resign_file", (False, True))
+def test_lakebase_period_refuses_changed_file_even_with_its_own_new_checksum(config, monkeypatch, tmp_path, resign_file):
+    counts = {"portfolios": 0, "portfolio_holdings": 0, "trades": 0}
+    monkeypatch.setattr(lakebase_page, "read_status", lambda url: counts)
+    changed = json.loads(MONTH_FIXTURE.read_bytes())["month"]
+    changed["body"]["closing_nav_sek"] = "424242.42"
+    if resign_file:
+        changed["checksum"] = canonical_hash(changed["body"])
+    source = tmp_path / "changed.json"
+    source.write_text(json.dumps(changed), encoding="utf-8")
+    production = replace(config, database="lakebase", capital_read_database_url="test-url",
+                         capital_period_file=source, capital_period_checksum=MONTH_CHECKSUM,
+                         capital_period_decision="Syntetisk provkvittens")
+    with TestClient(app(production), base_url="https://testserver") as client:
+        login(client, CAPITAL_USER)
+        page = client.get(ROOT)
+        assert page.status_code == 200 and page.context["counts"] == counts
+        assert page.context["approved_period"] is None
+        assert "Det godkända periodunderlaget kunde inte verifieras." in page.text
+        assert "Utgående NAV" not in page.text
 
 
 def test_capital_dialogue_is_start_page_and_persists_read_only_turns(dialogue_app):
@@ -539,7 +594,7 @@ def test_operator_can_prepare_approve_book_and_correct_diagnostic_order(operator
     assert "Utförandekvittens" in corrected.text and "Rättelse i det isolerade provet" in corrected.text
 
 
-def test_order_direct_links_require_capital_area_and_demo(operator, config):
+def test_order_direct_links_require_capital_area_and_demo_for_order_details(operator, config):
     root = ROOT + "/order"
     assert operator.get(root + "/" + "0"*64).status_code == 404
     with TestClient(app(config), base_url="https://testserver") as visitor:
@@ -548,7 +603,9 @@ def test_order_direct_links_require_capital_area_and_demo(operator, config):
         assert visitor.get(root).status_code == 403
     with TestClient(app(replace(config, database="lakebase")), base_url="https://testserver") as production:
         login(production)
-        assert production.get(root).status_code == 403
+        order = production.get(root, follow_redirects=False)
+        assert order.status_code == 303 and order.headers["location"] == ROOT + "#periodens-affarer"
+        assert production.get(root + "/" + "0" * 64).status_code == 403
 
 def test_morgonbevakning_visar_tackning_och_varaktig_uppfoljning(operator, config):
     from uuid import uuid4

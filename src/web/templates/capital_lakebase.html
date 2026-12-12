@@ -1,14 +1,66 @@
 {% extends "base.html" %}
-{% block title %}Kapitalets driftstatus{% endblock %}
+{% block title %}Kapitalöversikt{% endblock %}
 {% block content %}
 <div class="capital-workspace" hx-boost="false">
   <header class="capital-heading">
-    <div><h1>Kapitalets driftstatus</h1><p>Skrivskyddad översikt över registrerade rader i Lakebase.</p></div>
+    <div><h1>Kapitalöversikt</h1><p>Skrivskyddad periodvisning och driftstatus i Lakebase.</p></div>
   </header>
   {% if notice %}<p class="alert" role="status">{{ notice }}</p>{% endif %}
+  <section{% if not approved_period %} id="periodens-affarer"{% endif %} class="panel capital-panel" aria-labelledby="kapitalperiod">
+    <h2 id="kapitalperiod">Godkänt periodunderlag</h2>
+    {% if approved_period %}
+    {% set month = approved_period.month %}
+    <p>Portfölj <strong>{{ month.portfolio }}</strong> · Period {{ month.period.isoformat()[:7] }} · Stoppdag {{ approved_period.cutoff.date }} · Version {{ month.version }}</p>
+    <dl>
+      <dt>Utgående NAV</dt><dd>{{ month.closing_nav_sek | sek }}</dd>
+      <dt>Fri kassa</dt><dd>{{ approved_period.cutoff.free_cash_sek | sek }}</dd>
+      <dt>Avvecklad kassa</dt><dd>{{ month.closing.cash_sek | sek }}</dd>
+      <dt>Försäljningsfordran</dt><dd>{{ month.closing.receivable_sek | sek }}</dd>
+      <dt>Köpskuld</dt><dd>{{ month.closing.payable_sek | sek }}</dd>
+    </dl>
+    <details class="capital-details">
+      <summary>Beslut och kontrollsumma</summary>
+      <dl>
+        <dt>Beslutsreferens</dt><dd>{{ approved_period.decision_reference }}</dd>
+        <dt>Kontrollsumma</dt><dd><code>{{ approved_period.checksum }}</code></dd>
+      </dl>
+    </details>
+    {% else %}
+    <p role="status">{{ period_notice }}</p>
+    {% endif %}
+  </section>
+  {% if approved_period %}
+  <section id="periodens-affarer" class="panel capital-panel" aria-labelledby="periodens-affarer-rubrik">
+    <h2 id="periodens-affarer-rubrik">Periodens bokade affärer</h2>
+    {% set trades = approved_period.trades %}
+    {% if trades %}
+    <div class="oc-table"><table class="table">
+      <caption>Affärskvittenser i det låsta periodunderlaget</caption>
+      <thead><tr>
+        <th scope="col">Instrument</th><th scope="col">Sida</th><th scope="col">Andelar</th>
+        <th scope="col">Affärsdag</th><th scope="col">Likviddag</th><th scope="col">Kurs</th>
+        <th scope="col">Bruttobelopp</th><th scope="col">Kostnad</th><th scope="col">Referenser</th>
+      </tr></thead>
+      <tbody>{% for trade in trades %}
+      <tr>
+        <th scope="row">{{ trade.instrument }}</th>
+        <td>{{ 'Sälj' if trade.signed_quantity < 0 else 'Köp' }}</td><td>{{ trade.quantity | number }}</td>
+        <td>{{ trade.date }}</td><td>{{ trade.settlement }}</td>
+        <td>{{ trade.execution_price.price | number }} {{ trade.execution_price.currency }}</td>
+        <td>{{ trade.gross_sek | sek }}</td><td>{{ trade.cost | sek }}</td>
+        <td><details><summary>Kvittens</summary>
+          <dl><dt>Beslut</dt><dd><code>{{ trade.decision }}</code></dd>
+          {% if trade.group %}<dt>Ordergrupp</dt><dd><code>{{ trade.group }}</code></dd>{% endif %}</dl>
+        </details></td>
+      </tr>
+      {% endfor %}</tbody>
+    </table></div>
+    {% else %}<p>Det godkända underlaget innehåller inga bokade affärer för perioden.</p>{% endif %}
+  </section>
+  {% endif %}
   {% if counts is not none %}
   <section class="panel capital-panel">
-    <h2>Registrerade rader</h2>
+    <h2>Driftstatus i Lakebase</h2>
     <dl>{% for resource, count in counts.items() %}
       <dt>{{ labels[resource] }}</dt><dd>{{ count | number }}</dd>
     {% endfor %}</dl>
