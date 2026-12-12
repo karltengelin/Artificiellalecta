@@ -47,6 +47,12 @@ Se [MASTER_CONTEXT §1](MASTER_CONTEXT.md#1-vision-och-syfte) och
 
 ## 🔴 Hög prioritet – grunden
 
+### Driftstart januari 2027 – beslutsförslag väntar på Karls val
+
+*2026-12-12, på Karls begäran:* [beslutsförslaget](02_system/driftstart_beslutsforslag.md) föreslår att bolaget går från uppbyggnad till drift i januari 2027. Driftstarten bedöms med kriterierna K1–K17 vid en genomgång av verksamheten vecka 4 (2027-01-25–29) i de ordinarie arbetsytorna mot Lakebase. Förslaget innehåller nio arbetspaket (AP1–AP9: orkestratorn i drift, guardrails, standardflödet, finops, compliance-yta och register, DORA-grund, spårbarhet, styrdokument, förhandsmiljö och utvecklaragent), en miljömodell och valen D1–D12. Inget är loggat eller startat.
+
+- [ ] **Karls val D1–D12** och beslutsposten (utkast B-065, §8).
+
 ### Standardflödet på schema (B-064) – etapp 1 byggd, inte i Lakebase
 
 Beslutat 2026-12-11 (”Godkänn alla”, ”Logga och bygg”), se [beslutsförslaget](projekt/01_ärendehantering/STANDARDFLODEN_BESLUTSFORSLAG.md) och [tjänstelager §9.23](02_system/tjänstelager.md). Paket A:s kedja och en förberedd månadsstängning körs av betrodd kod före ärendearbetaren, och bara undantag blir ärenden. **Ingenting körs mot Lakebase före 2026-12-16 eller utan Karls OK per punkt.**
