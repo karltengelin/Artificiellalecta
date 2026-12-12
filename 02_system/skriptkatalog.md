@@ -131,7 +131,7 @@ Period 2026-11 (novemberlönerna, Karls val P1–P5 2026-11-29) följer paket B:
 |---|---|---|
 | [common.py](../scripts/simulation/period_2026_11/common.py) | Period, spärrdatum, arbetsgivare, scenarier, betalningsmönster och läget efter oktober | Ingen |
 | [intake_and_invoicing.py](../scripts/simulation/period_2026_11/intake_and_invoicing.py) | Punkt 1: två filer utan avvikelser (de 35 med fribrev kommer inte med), intag, fall 6–7, godkännande och fakturering | Bara läsning utan `--apply`. Kördes i Lakebase 2026-12-08, med 28 av 28 godkända efterkontroller |
-| [check_overdue.py](../scripts/simulation/period_2026_11/check_overdue.py) | Punkt 2–3: förfallobevakningen (fall 17) för oktobers rester på INV-000001 och INV-000003 | Som ovan; tidigast 2026-12-09 respektive 2026-12-15. Inte körd |
+| [check_overdue.py](../scripts/simulation/period_2026_11/check_overdue.py) | Punkt 2–3: förfallobevakningen (fall 17) för oktobers rester på INV-000001 och INV-000003 | Som ovan; tidigast 2026-12-09 respektive 2026-12-15. Punkt 2 kördes i Lakebase 2026-12-10 (CASE-000030, 30 av 30 godkända efterkontroller) |
 | [bank_payments.py](../scripts/simulation/period_2026_11/bank_payments.py) | Punkt 4: novembers betalningar och oktobers sena rester i en bankfil, fall 15 och stängning av påminnelserna | Som ovan; tidigast 2026-12-16. Inte körd |
 | [verify.py](../scripts/simulation/period_2026_11/verify.py) | Kontrollerna efter varje punkt (`--phase intake`, `overdue` eller `bank`), med vad decembers stängning väntas boka | Bara läsning |
 
@@ -186,6 +186,13 @@ Period 2026-11 (novemberlönerna, Karls val P1–P5 2026-11-29) följer paket B:
 | [verify.py](../scripts/simulation/paket_b_steg9/verify.py) | Q10:s kontroller efter varje punkt: beståndet, startläget, novembers stängning, planerna, insättningen och decembers månadsrätter med skattefacit | Bara läsning |
 | [review_cases.py](../scripts/simulation/paket_b_steg9/review_cases.py) | Genomgång av ärendena `payout_review` från novembers stängning: försäkring, 66-årsmånad, kapital C, plan i december, begäranden och skrivningar med ärendenumret | Bara läsning. Körd i Lakebase 2026-12-06 |
 | [close_pensioner_cases.py](../scripts/simulation/paket_b_steg9/close_pensioner_cases.py) | Stänger pensionärernas ärenden `payout_review` med `no_action` när uttagsdelen har en plan i december; kohortens ärenden utan plan står kvar | Granskning som standard; `--apply` med backup, granskningssumma och Karls OK. Körd i Lakebase 2026-12-06 (4 ärenden) |
+
+Generalrepetitionen av januari (2026-12-11) kör det som väntar i Lakebase fram till den första utbetalningen på en
+kopia i `svc_test`, med simulerade datum. Utfallet står i [rapporten](../scripts/simulation/januari_repetition/RAPPORT.md).
+
+| Skript i `scripts/simulation/januari_repetition/` | Syfte | Sidoeffekt/beroende |
+|---|---|---|
+| [rehearse.py](../scripts/simulation/januari_repetition/rehearse.py) | Läser in en Lakebase-backup i ett tillfälligt schema i `svc_test` och kör bevakningen 2026-12-15, bankdelen 2026-12-16, decembers AVK och stängning, den första bankfilen med godkännande och kvitton, och standardflödets varv som torrkörning, med periodskripten i processen | Bara `svc_test` och backupen som läses. `DATABASE_URL` sätts till en ogiltig adress under körningen, så Lakebase kan inte nås. Loggarna skrivs till `logs/simulation/januari-repetition/`, och schemat tas bort efteråt om inte `--keep` anges |
 
 ## Aktuariedialogens körverktyg, tillbyggnad 2026-11-02
 

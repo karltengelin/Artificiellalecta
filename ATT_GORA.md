@@ -152,6 +152,9 @@ Körordning och väntade värden: [rapporten](scripts/simulation/paket_b_steg3/R
   ([rapporten](scripts/simulation/paket_b_steg9/RAPPORT.md#utfört-i-lakebase-2026-12-06)).
 - [ ] **Lakebase punkt 8:** decembers AVK och stängning tidigast 2027-01-01, därefter bankfilen på pensionssidan.
   En påminnelse är schemalagd till 2027-01-01 kl. 09.00 ("Decembers stängning i Lakebase"); den kör bara granskningarna.
+  *2026-12-11, generalrepetition:* hela vägen från bevakningen 2026-12-15 till bankens kvitton är körd på en kopia av
+  Lakebase i `svc_test` ([rapporten](scripts/simulation/januari_repetition/RAPPORT.md)). Alla kontroller gick igenom, och
+  utbetalningen stämde med facit: brutto 21 664,63 kr, skatt 6 418 kr, i tid 2027-01-04. Lakebase är inte rört.
 - [ ] **Skattetabeller:** Skatteverkets textfil för 2026 (`allmanna-tabeller-manad.txt`) och engångstabellen;
   2027 års tabeller med den nya kolumnen för födda 1960 när de publiceras.
   *2026-11-30:* 2026 års filer finns hos Karl: textfilen (7 966 rader à 49 tecken enligt Skatteverkets
