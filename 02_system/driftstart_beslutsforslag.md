@@ -38,7 +38,7 @@ redovisas som en känd lucka, inte som en tillfällig lösning.
 
 ## 2. Läget 2026-12-12 per förmåga
 
-Bedömningen bygger på ATT_GORA, MASTER_CONTEXT och berörda drift- och projektdokument per main `52164d0`.
+Bedömningen bygger på ATT_GORA, MASTER_CONTEXT och berörda drift- och projektdokument per main `52164d0`, med kapitalets läsväg från `d5a1520`.
 
 | # | Förmåga | Finns i drift (Lakebase) | Finns bara lokalt eller i demo | Saknas |
 |---|---|---|---|---|
@@ -54,7 +54,7 @@ Bedömningen bygger på ATT_GORA, MASTER_CONTEXT och berörda drift- och projekt
 | 10 | Bara människa beslutar | `HUMAN_ONLY`, `APPROVAL` och golven. Förteckningen [tjänstelager_operationer.md](tjänstelager_operationer.md) | – | En läsbar beslutsrättsförteckning per roll som visas där Karl arbetar |
 | 11 | Styrning och ändring | Produktparametrar med versioner, policyer för ärenden och flöden, `ecosystem.yaml` | – | OC-5 och 3b-9 är inte byggda. Inga styrdokument är antagna |
 | 12 | Ändringar i en annan miljö | – | U1–U6 i lokal demo med testdubblar. `svc_test`-kopian av Lakebase från januarirepetitionen | `ClaudeCli`-adaptern (B-060), en förhandsmiljö med egen adress och databas, och skarp GitHub-läsning |
-| – | Kapitalförvaltning | Portföljtabellerna infördes tomma 2026-12-07 | Paket D steg 1–6 i demo | Koppling till kapitaljournalen i Lakebase. **Codex driver projekt 5**, och Claude tar inte delen |
+| – | Kapitalförvaltning | Portföljtabellerna infördes tomma 2026-12-07. En skrivskyddad läsväg för driftstatus i Certa är mergad (main `d5a1520`) | Paket D steg 1–6 i demo | Koppling till kapitaljournalen i Lakebase. **Codex driver projekt 5**, och Claude tar inte delen |
 | – | Ekonomi och rapportering | Månadsstängning, E_min och bolagskonto | Rapport- och presentationsmallar | En första intern månadsrapport ur Lakebase (V-12) och ekonomimodellen (V-10) |
 | – | Kundsidan | – | – | Kundportal, kundchattbot och kommunikationsagent har inte påbörjats |
 
