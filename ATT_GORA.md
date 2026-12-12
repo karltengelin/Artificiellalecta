@@ -47,6 +47,14 @@ Se [MASTER_CONTEXT §1](MASTER_CONTEXT.md#1-vision-och-syfte) och
 
 ## 🔴 Hög prioritet – grunden
 
+### Driftstart vecka 8 2027 (B-065) – genomgång 2027-02-22–26
+
+*2026-12-12, på Karls begäran, reviderat samma dag efter Karls besked:* [beslutsförslaget](02_system/driftstart_beslutsforslag.md) föreslår att bolaget går från uppbyggnad till drift med en genomgång av verksamheten vecka 8 (2027-02-22–26) i de ordinarie arbetsytorna mot Lakebase. Omfånget är hela visionen, även kundportal, kundchattbot, utskick, standardflödets etapp 2 och ALM med solvens. Driftstarten bedöms med kriterierna K1–K22. Datumet är ett mål: vid kontrollpunkten 2027-02-08 beslutar Karl om det håller, och hellre flyttas datumet än omfånget. Kodfrys 2027-02-15. Fjorton arbetspaket (AP1–AP14). Miljöerna blir drift (Lakebase), förhandsmiljö (`svc_test`) och lokal testmiljö (SQLite), och en förmåga är klar först mot Postgres. Beslutat som B-065 2026-12-12. Arbetet följer ordningen i förslagets §5.
+
+- [x] **Beslutet loggat** som B-065 (2026-12-12).
+- [ ] **Kontrollpunkt 2027-02-08:** Karl beslutar om datumet håller.
+- [ ] **Karl ställer in Windows-uppgiften** att köra oavsett inloggning (D8, K4).
+
 ### Standardflödet på schema (B-064) – etapp 1 byggd, inte i Lakebase
 
 Beslutat 2026-12-11 (”Godkänn alla”, ”Logga och bygg”), se [beslutsförslaget](projekt/01_ärendehantering/STANDARDFLODEN_BESLUTSFORSLAG.md) och [tjänstelager §9.23](02_system/tjänstelager.md). Paket A:s kedja och en förberedd månadsstängning körs av betrodd kod före ärendearbetaren, och bara undantag blir ärenden. **Ingenting körs mot Lakebase före 2026-12-16 eller utan Karls OK per punkt.**
