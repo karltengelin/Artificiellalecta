@@ -1,6 +1,7 @@
 """Paket D steg 2: manuellt rapportarbete via verifierad Certa-session."""
 
 import json
+from contextlib import contextmanager
 from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -17,11 +18,12 @@ from agents import capital_lakebase
 from ai import AIClient, AIConfig
 from ai.providers.fake import FakeProvider, text_result, tool_call_result
 from ai.tracing import MemoryTraceSink
+from capital import active_orders
 from capital.agent_tools import MARKET
 from capital.approved_period import PERIOD_TOOL
 from capital.dialogue_sources import READS, WATCH
 from capital.lakebase_status import STATUS_TOOL, CapitalStatusUnavailable, read_status
-from capital.model_portfolio import Company, DEFAULT_INPUT, ModelInput, TABLES, load_model, publish_opening, read_opening
+from capital.model_portfolio import ACTIVE_INPUT, Company, DEFAULT_INPUT, ModelInput, TABLES, load_model, publish_opening, read_opening
 from capital.report_case import ATLAS_FIXTURE, ATLAS_QUESTION, atlas_access
 from capital.watch import CapitalWatch, WatchInput
 from capital.workspace import CapitalWorkspace
@@ -778,6 +780,85 @@ def test_lakebase_model_opening_renders_saved_portfolio_and_new_companies_automa
             publish(model)
         assert len(read_model("test-view", model.scenario).model.companies) == 11
         assert not config.demo_path.exists()
+    engine.dispose()
+
+
+def test_active_capital_pilot_separates_preparation_decisions_and_bookings(config, monkeypatch, tmp_path):
+    engine = create_engine("sqlite:///" + (tmp_path / "certa-active.sqlite3").as_posix())
+    model = load_model(ACTIVE_INPUT)
+    Base.metadata.create_all(engine, tables=TABLES)
+    with Session(engine) as session, session.begin():
+        opening = publish_opening(session, model, decision="Godkänt aktivt test", actor="karl")
+        assert len(opening.entries) == 7
+
+    @contextmanager
+    def connect(target, *, write=False):
+        assert target == "only-test"
+        with Session(engine) as session, session.begin():
+            yield session
+
+    monkeypatch.setattr(active_orders, "pilot_session", connect)
+    monkeypatch.setattr(lakebase_page, "pilot_session", connect)
+    settings = replace(config, database="svc_test", capital_order_test_url="only-test")
+    application = app(settings)
+    orders_path = ROOT + "/orderprov"
+    with TestClient(application, base_url="https://testserver") as capital, TestClient(
+        application, base_url="https://testserver"
+    ) as operator:
+        login(capital, CAPITAL_USER)
+        login(operator, settings.operator_id)
+        opening_page = capital.get(ROOT + "/innehav")
+        assert opening_page.status_code == 200 and opening_page.context["approved_period"].opening
+        for label in ("Atlas Copco B", "Volvo B", "SEB A", "Swedish Orphan Biovitrum"):
+            assert label in opening_page.text
+        assert "Verifierat direkt innehav" in capital.get(ROOT + "/bolag").text
+
+        def submit_order(side, quantity, day):
+            page = capital.get(orders_path)
+            assert page.status_code == 200
+            return capital.post(orders_path, headers=ORIGIN, follow_redirects=False, data={
+                "csrf_token": page.context["area_csrf"], "request_id": str(page.context["request_id"]),
+                "instrument": "SE0017486897", "side": side, "quantity": str(quantity),
+                "day": day, "reason": "Beredning inom den syntetiska riskramen.",
+            })
+
+        assert submit_order("buy", 100, "2026-12-11").status_code == 409
+        for side, label, day in (("buy", "Godkänn köp", "2026-12-11"), ("sell", "Godkänn sälj", "2026-12-14")):
+            assert submit_order(side, 10, day).status_code == 303
+            page = operator.get(orders_path)
+            assert page.status_code == 200 and label in page.text
+            trade = next(row for row in page.context["orders"] if row.status == "proposed")
+            decision_path = f"{orders_path}/{trade.id}/beslut"
+            data = {"csrf_token": page.context["operator_csrf"], "version": trade.proposal_hash,
+                    "action": "approved", "note": "Jag godkänner förslaget i test."}
+            capital_page = capital.get(orders_path)
+            assert capital.post(decision_path, headers=ORIGIN,
+                                data=data | {"csrf_token": capital_page.context["area_csrf"]}).status_code == 403
+            assert operator.post(decision_path, headers=ORIGIN,
+                                 data=data | {"version": "0"*64}).status_code == 409
+            assert operator.post(decision_path, headers=ORIGIN, follow_redirects=False, data=data).status_code == 303
+            approved = operator.get(orders_path)
+            assert "Boka simulerat avslut" in approved.text
+            assert operator.post(decision_path, headers=ORIGIN, follow_redirects=False,
+                                 data=data | {"action": "executed"}).status_code == 303
+            assert operator.post(decision_path, headers=ORIGIN,
+                                 data=data | {"action": "executed"}).status_code == 409
+        assert submit_order("sell", 10, "2026-12-15").status_code == 303
+        page = operator.get(orders_path)
+        trade = next(row for row in page.context["orders"] if row.status == "proposed")
+        assert operator.post(f"{orders_path}/{trade.id}/beslut", headers=ORIGIN, follow_redirects=False,
+                             data={"csrf_token": page.context["operator_csrf"], "version": trade.proposal_hash,
+                                   "action": "rejected", "note": "Avstår från den här försäljningen."}).status_code == 303
+        with Session(engine) as session:
+            live = active_orders.status(session)
+            assert live["positions"].quantities["SE0017486897"] == 250
+            assert [row.status for row in live["orders"]].count("executed") == 2
+            assert sum(row.status == "rejected" and row.executed_at is None for row in live["orders"]) == 1
+            assert len(read_opening(session, model.scenario).entries) == 7
+    production = app(replace(settings, database="lakebase"))
+    with TestClient(production, base_url="https://testserver") as operator:
+        login(operator, settings.operator_id)
+        assert operator.get(orders_path).status_code == 404
     engine.dispose()
 
 

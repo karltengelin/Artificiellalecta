@@ -99,6 +99,7 @@ class WebSettings:
     capital_period_checksum: str | None = None
     capital_period_decision: str | None = None
     capital_model_scenario: str | None = None
+    capital_order_test_url: str | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         if not _HANDLER_ID.match(self.handler_id):
@@ -141,6 +142,10 @@ class WebSettings:
             raise WebConfigError(str(exc)) from None
 
     @property
+    def capital_order_test(self) -> bool:
+        return self.database == "svc_test" and bool(self.capital_order_test_url)
+
+    @property
     def dataset_ref(self) -> str:
         return self.operator_dataset_id or f"{self.database}:current"
 
@@ -178,6 +183,7 @@ class WebSettings:
             capital_period_checksum=(os.environ.get("KAPITAL_PERIODUNDERLAG_SHA256") or "").strip() or None,
             capital_period_decision=(os.environ.get("KAPITAL_PERIODUNDERLAG_BESLUT") or "").strip() or None,
             capital_model_scenario=(os.environ.get("KAPITAL_MODELLPORTFOLJ_SCENARIO") or "").strip() or None,
+            capital_order_test_url=os.environ.get("SERVICES_TEST_POSTGRES_URL") if _enabled("KAPITAL_ORDERPROV") else None,
         )
 
 

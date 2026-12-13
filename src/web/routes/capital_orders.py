@@ -18,9 +18,11 @@ from web.handler import render, settings
 from web.operator_auth import area_action, area_actor, operator_action
 from web.operator_forms import HEADERS
 from web.routes.auth import auth_form
+from web.routes import capital_active_orders
 from web.routes.capital import _error, workspace_path
 
 router = APIRouter()
+router.include_router(capital_active_orders.router)
 ROOT = "/team/kapital/order"
 NAMES = {"TEST-RANTA": "Syntetisk räntefond", "TEST-GLOBAL": "Syntetisk global aktiefond",
          "TEST-SVERIGE": "Syntetisk svensk aktiefond"}
@@ -73,6 +75,8 @@ def _page(request: Request, actor_id: str, *, group_id=None, day=None, linked=No
 @router.get(ROOT)
 def board(request: Request, dag: date | None = None, uppdrag: str | None = None, ersatter: str | None = None):
     actor = area_actor(request)
+    if settings(request).capital_order_test:
+        return RedirectResponse(capital_active_orders.ROOT, status_code=303, headers=HEADERS)
     if settings(request).database == "lakebase":
         target = "/team/kapital#periodens-affarer"
         if request.headers.get("HX-Request") == "true":

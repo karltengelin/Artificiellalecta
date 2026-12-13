@@ -23,6 +23,8 @@ from utils.checksums import canonical_hash
 
 SCHEME = "certa-modellportfolj-v1"
 SCENARIO = "CERTA-SIM-BOLAGSBEVAKNING-01"
+ACTIVE_SCENARIO = "CERTA-SIM-AKTIV-01"
+ACTIVE_INPUT = Path(__file__).resolve().parents[2] / "data/examples/capital_active_portfolio.json"
 SOURCE = "syntetisk-oppningskurs-v1"
 DEFAULT_INPUT = Path(__file__).resolve().parents[2] / "data/examples/capital_model_portfolio.json"
 ISIN = Annotated[str, Field(pattern=r"^[A-Z]{2}[A-Z0-9]{9}[0-9]$", max_length=12)]
@@ -36,6 +38,29 @@ class Fund(Record):
     name: Text
     bucket: Literal["sek_fixed_income", "global_equity", "swedish_equity"]
     price_sek: SEK
+
+
+class Stock(Record):
+    isin: ISIN
+    name: Text
+    bucket: Literal["swedish_equity"] = "swedish_equity"
+    price_sek: SEK
+
+
+class ModelSnapshot(PortfolioSnapshot):
+    stock_values_sek: dict[ISIN, SEK] = Field(default_factory=dict)
+
+    @property
+    def position_values_sek(self):
+        return self.fund_values_sek | self.stock_values_sek
+
+    @model_validator(mode="after")
+    def reconcile(self):
+        if self.fund_values_sek.keys() & self.stock_values_sek.keys() or (
+            sum(self.position_values_sek.values(), self.cash_sek) != self.nav_sek
+        ):
+            raise ValueError("Positioner och kassa stämmer inte av mot NAV.")
+        return self
 
 
 class Company(Record):
@@ -64,28 +89,39 @@ class Exposure(Record):
 class ModelInput(Record):
     scenario: Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")]
     name: Annotated[str, Field(min_length=1, max_length=200)]
-    snapshot: PortfolioSnapshot
+    snapshot: ModelSnapshot
     funds: Annotated[tuple[Fund, ...], Field(min_length=1, max_length=64)]
+    stocks: tuple[Stock, ...] = ()
     companies: tuple[Company, ...]
     exposures: tuple[Exposure, ...]
+
+    @property
+    def instruments(self):
+        return (*self.funds, *self.stocks)
 
     @model_validator(mode="after")
     def check_references(self):
         funds = {fund.isin: fund for fund in self.funds}
         companies = {company.isin for company in self.companies}
+        stocks = {stock.isin for stock in self.stocks}
         if len(funds) != len(self.funds) or funds.keys() != self.snapshot.fund_values_sek.keys():
             raise ValueError("Fondregistret stämmer inte med öppningsbilden.")
+        if len(stocks) != len(self.stocks) or stocks != self.snapshot.stock_values_sek.keys() or stocks - companies:
+            raise ValueError("Aktiepositionerna kräver registrerade aktieserier och verifierade öppningsbelopp.")
+        if len(self.instruments) > 64:
+            raise ValueError("Modellportföljen överskrider läsgränsen.")
         if len(companies) != len(self.companies) or companies & funds.keys():
             raise ValueError("Bolag och fonder måste ha entydiga instrument-ID.")
         keys = {(row.fund_isin, row.instrument_isin, row.as_of) for row in self.exposures}
         if len(keys) != len(self.exposures) or any(row.fund_isin not in funds or row.instrument_isin not in companies
                                                     for row in self.exposures):
             raise ValueError("Fondraderna kräver unika datum och registrerade instrument.")
-        for fund in self.funds:
-            value = self.snapshot.fund_values_sek[fund.isin]
-            quantity = value / fund.price_sek
-            if value <= 0 or quantity != quantity.quantize(Decimal("0.0001")):
-                raise ValueError("Fondens värde måste kunna bokas i högst fyra andelsdecimaler.")
+        for item in self.instruments:
+            value = self.snapshot.position_values_sek[item.isin]
+            quantity = value / item.price_sek
+            precision = Decimal(1) if isinstance(item, Stock) else Decimal("0.0001")
+            if value <= 0 or quantity != quantity.quantize(precision):
+                raise ValueError("Öppningen kräver hela aktier och högst fyra fondandelsdecimaler.")
         return self
 
 
@@ -106,7 +142,11 @@ def load_model(path: Path) -> ModelInput:
 
 
 def _opening_basis(model):
-    return model.model_dump(mode="json", exclude={"companies", "exposures"})
+    basis = model.model_dump(mode="json", exclude={"companies", "exposures"})
+    if not model.stocks:
+        basis.pop("stocks")
+        basis["snapshot"].pop("stock_values_sek")
+    return basis
 
 
 def _catalog(model):
@@ -156,29 +196,37 @@ def publish_opening(session: Session, model: ModelInput, *, decision: str, actor
         funding = {"source": "synthetic_fixture", "scenario": model.scenario, "currency": "SEK",
                    "amount_sek": format(snapshot.nav_sek, "f"), "simulated_date": snapshot.observed_at.date().isoformat(),
                    "decision_reference": decision}
-        guideline = {"reference": "SD-KAP-001", "version": "0.1", "purpose": "syntetiskt diagnostiskt prov"}
+        active = model.scenario == ACTIVE_SCENARIO
+        guideline = {"reference": "SD-KAP-SIM-001" if active else "SD-KAP-001",
+                     "version": "0.1", "purpose": "syntetiskt diagnostiskt prov"}
+        scenario_basis = {"kind": SCHEME, "opening": opening, "catalog": catalog}
+        if active:
+            from capital.active_orders import POLICY_HASH
+
+            scenario_basis["settlement_days"] = 2
         portfolio = Portfolio(
             scenario_code=model.scenario, name=model.name, scenario_description="Fristående modellportfölj i Certa",
             starts_at=start, opening_cash_sek=snapshot.nav_sek, funding_basis=funding | {"checksum": canonical_hash(funding)},
             guideline_reference=guideline["reference"], guideline_version=guideline["version"],
-            guideline_hash=canonical_hash(guideline), settlement_model="instant_simulated",
-            scenario_basis={"kind": SCHEME, "opening": opening, "catalog": catalog},
+            guideline_hash=POLICY_HASH if active else canonical_hash(guideline),
+            settlement_model="bank_days_simulated" if active else "instant_simulated",
+            scenario_basis=scenario_basis,
         )
         quotes = {}
-        for fund in model.funds:
-            basis = {"isin": fund.isin, "synthetic": True}
+        for item in model.instruments:
+            basis = {"isin": item.isin, "synthetic": True}
             holding = PortfolioHolding(
-                instrument_key=fund.isin, name=fund.name, allocation_bucket=fund.bucket, price_currency="SEK",
+                instrument_key=item.isin, name=item.name, allocation_bucket=item.bucket, price_currency="SEK",
                 instrument_basis_reference=SOURCE, instrument_basis_hash=canonical_hash(basis), instrument_basis=basis,
             )
-            quote = ClosingPrice(fund.isin, observed, fund.price_sek, SOURCE)
-            quotes[fund.isin] = quote
-            holding.trades.append(_opening_trade(holding, snapshot.fund_values_sek[fund.isin] / fund.price_sek,
+            quote = ClosingPrice(item.isin, observed, item.price_sek, SOURCE)
+            quotes[item.isin] = quote
+            holding.trades.append(_opening_trade(holding, snapshot.position_values_sek[item.isin] / item.price_sek,
                                                  quote, start, decision, actor))
             portfolio.holdings.append(holding)
         value = value_portfolio(portfolio, quotes, observed)
         if (value.market_values_sek, value.nav_sek, value.free_cash_sek) != (
-            snapshot.fund_values_sek, snapshot.nav_sek, snapshot.cash_sek
+            snapshot.position_values_sek, snapshot.nav_sek, snapshot.cash_sek
         ):
             raise InvalidInputError("Den bokade öppningen stämmer inte med modellunderlaget.")
         session.add(portfolio)
@@ -211,13 +259,13 @@ def validate_opening(basis, funding, funded_sek, entries):
             or not isinstance(decision, str) or not decision.strip()):
         raise InvalidInputError("Finansieringskvittot stämmer inte.")
     by_isin = {row["instrument"]: row for row in entries}
-    if len(by_isin) != len(entries) or by_isin.keys() != model.snapshot.fund_values_sek.keys():
+    if len(by_isin) != len(entries) or by_isin.keys() != model.snapshot.position_values_sek.keys():
         raise InvalidInputError("Öppningsjournalen saknar entydiga positioner.")
-    for fund in model.funds:
-        row = by_isin[fund.isin]
-        if (row["bucket"] != fund.bucket or row["name"] != fund.name or row["cost"] != 0
-                or row["price"] != fund.price_sek or row["quantity"] * row["price"] != row["gross"]
-                or row["gross"] != model.snapshot.fund_values_sek[fund.isin]):
+    for item in model.instruments:
+        row = by_isin[item.isin]
+        if (row["bucket"] != item.bucket or row["name"] != item.name or row["cost"] != 0
+                or row["price"] != item.price_sek or row["quantity"] * row["price"] != row["gross"]
+                or row["gross"] != model.snapshot.position_values_sek[item.isin]):
             raise InvalidInputError("Depåposten stämmer inte med öppningsunderlaget.")
     if (funded_sek != model.snapshot.nav_sek
             or funded_sek - sum(row["gross"] for row in entries) != model.snapshot.cash_sek):

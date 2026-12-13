@@ -45,7 +45,7 @@ def _dialogue_page(request, console, actor, dialogue=None):
 @router.get(ROOT)
 def listing(request: Request):
     actor = area_actor(request)
-    if settings(request).database == "lakebase":
+    if capital_lakebase.active(request):
         return capital_lakebase.overview(request)
     return _dialogue_page(request, _console(request, required=False), actor)
 

@@ -9,9 +9,12 @@ from agents.capital_lakebase import answer_question, explain_period, explain_sta
 from agents.delegation import PERSONAL_NUMBER
 from agents.errors import HarnessError
 from ai import AIError
+from capital.active_orders import pilot_session
+from capital.model_portfolio import ACTIVE_SCENARIO, read_opening
 from capital.approved_period import TRADE_READING_LIMIT, ApprovedPeriodUnavailable, from_opening, load_approved_period
 from capital.lakebase_model_portfolio import read_model
 from capital.lakebase_status import SOURCE, CapitalStatusUnavailable, read_status
+from services.errors import ServiceError
 from web import capital_question_suggestions, capital_research, capital_view_context, side_chat
 from web.capital_lakebase_chat import Turn
 from web.handler import render, settings
@@ -27,11 +30,26 @@ CONTEXT_FIELDS = {f"ctx-{key}": key for key in (
 )}
 
 
+def active(request):
+    config = settings(request)
+    return config.database == "lakebase" or config.capital_order_test
+
+
+def _scenario(config):
+    return ACTIVE_SCENARIO if config.capital_order_test else config.capital_model_scenario
+
+
 def _model(request):
     if not hasattr(request.state, "capital_opening"):
         config = settings(request)
         request.state.capital_opening = None
-        if config.capital_model_scenario and config.capital_read_database_url:
+        if config.capital_order_test:
+            try:
+                with pilot_session(config.capital_order_test_url) as session:
+                    request.state.capital_opening = read_opening(session, ACTIVE_SCENARIO)
+            except (ServiceError, TypeError, ValueError, KeyError, ArithmeticError):
+                pass
+        elif config.capital_model_scenario and config.capital_read_database_url:
             try:
                 request.state.capital_opening = read_model(config.capital_read_database_url, config.capital_model_scenario)
             except CapitalStatusUnavailable:
@@ -42,19 +60,20 @@ def _model(request):
 def _read_period(request):
     config = settings(request)
     opening = _model(request)
+    scenario = _scenario(config)
     path, checksum, decision = config.capital_period_file, config.capital_period_checksum, config.capital_period_decision
     if path and checksum and decision:
         try:
             period = load_approved_period(path, checksum, decision)
-            if (not config.capital_model_scenario or
-                    (period.month.portfolio == config.capital_model_scenario
+            if (not scenario or
+                    (period.month.portfolio == scenario
                      and (not opening or period.cutoff.date >= opening.model.snapshot.observed_at.date()))):
                 return period, None
         except ApprovedPeriodUnavailable:
             pass
     if opening:
         return from_opening(opening), None
-    if config.capital_model_scenario:
+    if scenario:
         return None, "Modellportföljens öppningsbild kunde inte verifieras."
     if path or checksum or decision:
         return None, "Det godkända periodunderlaget kunde inte verifieras."
@@ -111,7 +130,10 @@ def _render(request, *, counts=None, answer=None, period_answer=None, question=N
 
 
 def _read(request):
-    url = settings(request).capital_read_database_url
+    config = settings(request)
+    if config.capital_order_test:
+        raise CapitalStatusUnavailable
+    url = config.capital_read_database_url
     if not url:
         raise CapitalStatusUnavailable
     return read_status(url)
@@ -136,11 +158,11 @@ def _detail(request, kind, ident, period):
     config = settings(request)
     opening = _model(request)
     return presentation(actor.id, period, ident, registry=opening,
-                        registry_required=bool(config.capital_model_scenario))
+                        registry_required=bool(_scenario(config)))
 
 
 async def detail(request: Request, kind: str, ident: str | None):
-    if settings(request).database != "lakebase":
+    if not active(request):
         raise HTTPException(404, "Vyn är en del av kapitalytan i Lakebase.")
     if request.method == "POST":
         return await ask(request, kind, ident)
@@ -203,7 +225,7 @@ def _ask(request, form, question, kind, ident):
 
 
 async def ask(request: Request, kind: str | None = None, ident: str | None = None):
-    if settings(request).database != "lakebase":
+    if not active(request):
         raise HTTPException(405, "Den här frågevägen gäller kapitalöversikten i Lakebase.")
     form = await auth_form(request, {"csrf_token", "message", "submission_key", "period_checksum", *CONTEXT_FIELDS},
                            max_bytes=65536)
@@ -224,7 +246,7 @@ async def ask(request: Request, kind: str | None = None, ident: str | None = Non
 
 
 async def explain(request: Request):
-    if settings(request).database != "lakebase":
+    if not active(request):
         raise HTTPException(405, "Den här läsvägen gäller kapitalets driftstatus i Lakebase.")
     form = await auth_form(request, {"csrf_token"}, max_bytes=4096)
     area_action(request, form)
@@ -242,7 +264,7 @@ async def explain(request: Request):
 
 
 async def explain_approved_period(request: Request):
-    if settings(request).database != "lakebase":
+    if not active(request):
         raise HTTPException(405, "Den här läsvägen gäller kapitalets godkända periodunderlag i Lakebase-läget.")
     form = await auth_form(request, {"csrf_token"}, max_bytes=4096)
     area_action(request, form)

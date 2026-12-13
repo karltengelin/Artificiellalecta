@@ -199,7 +199,7 @@ def from_opening(opening) -> ApprovedPeriod:
         closing_nav_sek=snapshot.nav_sek, opening_nav_sek=snapshot.nav_sek,
         closing=_Closing(cash_sek=snapshot.cash_sek, receivable_sek=0, payable_sek=0, positions=positions),
         bridge=[_Balance(date=day, nav_after_flow_sek=snapshot.nav_sek, free_cash_sek=snapshot.cash_sek)],
-        trades=[], holdings={fund.isin: fund.bucket for fund in opening.model.funds},
+        trades=[], holdings={item.isin: item.bucket for item in opening.model.instruments},
         marks=[_Mark(at=snapshot.observed_at, price_date=day,
                      prices={row["instrument"]: _Price(price=row["price"], currency="SEK") for row in opening.entries})],
     )
