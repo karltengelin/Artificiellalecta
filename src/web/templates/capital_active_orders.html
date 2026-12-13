@@ -1,12 +1,15 @@
 {% extends "base.html" %}
 {% block title %}Köp och sälj i kapitalets testportfölj{% endblock %}
 {% block content %}
-<div class="capital-lakebase capital-workspace" hx-boost="false">
+<div id="capital-order-workspace" class="capital-lakebase capital-workspace" hx-boost="false"
+     {% if side %}data-sidechat-host data-sidechat-store="certa-sidochatt-order"{% endif %}>
   <header class="capital-heading"><div>
     <h1>Köp och sälj</h1>
     <p>{{ opening.model.name }} · Test · {{ policy }}</p>
   </div></header>
   {% include "partials/capital_tabs.html" %}
+  <div class="actuary-body{% if side %} actuary-body--side{% endif %}">
+  <div class="actuary-main">
   {% if error %}<p role="alert" class="alert">{{ error }}</p>{% endif %}
   <section class="panel capital-panel" aria-labelledby="order-position">
     <h2 id="order-position">Portfölj vid {{ day }}</h2>
@@ -27,7 +30,9 @@
   </section>
   {% if can_propose %}
   <section class="panel capital-panel" aria-labelledby="prepare-order">
-    <h2 id="prepare-order">Bered order för operatören</h2>
+    <h2 id="prepare-order">Bered order för beslut</h2>
+    {% if preparing_chat %}<button type="button" class="sidechat__open" data-sidechat-toggle hidden>Visa samtalet</button>
+    {% else %}<p><a href="{{ root }}?bereda=1#prepare-order">Diskutera en affär med portföljförvaltningsagenten</a></p>{% endif %}
     <form method="post" action="{{ root }}" class="capital-form">
       <input type="hidden" name="csrf_token" value="{{ area_csrf }}">
       <input type="hidden" name="request_id" value="{{ request_id }}">
@@ -49,6 +54,8 @@
     <article id="order-{{ order.id }}" class="capital-expanded capital-panel">
       <h3>{{ 'Köp' if order.side == 'buy' else 'Sälj' }} {{ order.quantity | int }} {{ instruments[order.proposal_basis.instrument] }} · {{ statuses[order.status] }}</h3>
       <p>{{ order.reason }} · Beredd av {{ order.proposed_by }}</p>
+      {% if selected_order == order.id %}<button type="button" class="sidechat__open" data-sidechat-toggle hidden>Visa samtalet</button>
+      {% else %}<p><a href="{{ root }}?order={{ order.id }}#order-{{ order.id }}">Fråga portföljförvaltningsagenten om ordern</a></p>{% endif %}
       <dl class="capital-facts capital-grid">
         <div><dt>Belopp</dt><dd>{{ terms.gross | sek }}</dd></div>
         <div><dt>Courtage</dt><dd>{{ terms.cost | sek }}</dd></div>
@@ -57,12 +64,12 @@
         <div><dt>Stressförlust efter</dt><dd>{{ percent(terms.stress_loss) | number }} %</dd></div>
         <div><dt>Affärs- och likviddag</dt><dd>{{ terms.execution_day }} · {{ terms.settlement_day }}</dd></div>
       </dl>
-      {% if order.approved_by %}<p>Godkänd av {{ order.approved_by }} · {{ order.approval_basis.note }}</p>{% endif %}
+      {% if order.approved_by %}<p>Godkänd av {{ order.approved_by }} ({{ "Kapitalförvaltare" if order.approval_role == "kapitalforvaltare" else "Operatör" }}) · {{ order.approval_basis.note }}</p>{% endif %}
       {% if order.rejected_by %}<p>{{ 'Återkallad' if order.approved_by else 'Avslagen' }} av {{ order.rejected_by }} · {{ order.rejection_reason }}</p>{% endif %}
       {% if order.executed_at %}<p>Bokad av {{ order.execution_basis.booked_by }} · {{ order.execution_basis.note }}</p>{% endif %}
       {% if can_decide and order.status in ('proposed', 'approved') %}
       <form method="post" action="{{ root }}/{{ order.id }}/beslut" class="capital-form">
-        <input type="hidden" name="csrf_token" value="{{ operator_csrf }}">
+        <input type="hidden" name="csrf_token" value="{{ area_csrf }}">
         <input type="hidden" name="version" value="{{ order.proposal_hash }}">
         <label>Beslutsmotivering <textarea name="note" maxlength="1500" rows="2" required></textarea></label>
         <div class="capital-actions">
@@ -70,7 +77,7 @@
           <button type="submit" name="action" value="approved">Godkänn {{ 'köp' if order.side == 'buy' else 'sälj' }}</button>
           <button type="submit" class="secondary" name="action" value="rejected">Avslå</button>
           {% else %}
-          <button type="submit" name="action" value="executed">Boka simulerat avslut</button>
+          {% if can_book %}<button type="submit" name="action" value="executed">Boka simulerat avslut</button>{% endif %}
           <button type="submit" class="secondary" name="action" value="rejected">Återkalla</button>
           {% endif %}
         </div>
@@ -79,5 +86,8 @@
     </article>
     {% else %}<p>Inga orderförslag ännu.</p>{% endfor %}
   </section>
+  </div>
+  {% if side %}{% include "partials/side_chat.html" %}{% endif %}
+  </div>
 </div>
 {% endblock %}

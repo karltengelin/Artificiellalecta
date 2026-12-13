@@ -18,7 +18,7 @@ from agents import capital_lakebase
 from ai import AIClient, AIConfig
 from ai.providers.fake import FakeProvider, text_result, tool_call_result
 from ai.tracing import MemoryTraceSink
-from capital import active_orders
+from capital import active_orders, monitoring
 from capital.agent_tools import MARKET
 from capital.approved_period import PERIOD_TOOL
 from capital.dialogue_sources import READS, WATCH
@@ -822,7 +822,21 @@ def test_active_capital_pilot_separates_preparation_decisions_and_bookings(confi
                 "day": day, "reason": "Beredning inom den syntetiska riskramen.",
             })
 
+        fake = FakeProvider()
+        monkeypatch.setattr(capital_lakebase, "get_client", lambda: _ai(fake))
         assert submit_order("buy", 100, "2026-12-11").status_code == 409
+        draft = capital.get(orders_path, params={"bereda": "true"})
+        draft_form = {
+            "csrf_token": draft.context["area_csrf"], "message": "Vad händer om vi köper tio Atlas Copco B?",
+            "ctx-ordervillkor": "1", "period_checksum": draft.context["side"]["period_checksum"],
+            "submission_key": draft.context["side"]["submission_key"],
+        }
+        fake.queue(tool_call_result(monitoring.PREVIEW_TOOL, {"data": {"instrument": "SE0017486897",
+                   "side": "buy", "quantity": 10}, "reason": "Beräkna effekten."}),
+                   text_result(json.dumps({"status": "answered", "summary": "Den fria kassan blir 148999 kronor."})))
+        reply = capital.post(orders_path + "/fraga", headers=ORIGIN, data=draft_form)
+        assert reply.status_code == 200 and "Den fria kassan blir 148999 kronor." in reply.text
+        assert not reply.context["orders"]
         for side, label, day in (("buy", "Godkänn köp", "2026-12-11"), ("sell", "Godkänn sälj", "2026-12-14")):
             assert submit_order(side, 10, day).status_code == 303
             page = operator.get(orders_path)
@@ -831,12 +845,23 @@ def test_active_capital_pilot_separates_preparation_decisions_and_bookings(confi
             decision_path = f"{orders_path}/{trade.id}/beslut"
             data = {"csrf_token": page.context["operator_csrf"], "version": trade.proposal_hash,
                     "action": "approved", "note": "Jag godkänner förslaget i test."}
-            capital_page = capital.get(orders_path)
-            assert capital.post(decision_path, headers=ORIGIN,
-                                data=data | {"csrf_token": capital_page.context["area_csrf"]}).status_code == 403
+            capital_page = capital.get(orders_path, params={"order": str(trade.id)})
+            assert capital_page.status_code == 200 and label in capital_page.text
+            capital_data = data | {"csrf_token": capital_page.context["area_csrf"]}
+            if side == "buy":
+                chat_path = f"{orders_path}/{trade.id}/fraga"
+                chat_form = {"csrf_token": capital_page.context["area_csrf"], "message": "Hur påverkas kassan?",
+                             "ctx-ordervillkor": "1", "period_checksum": capital_page.context["side"]["period_checksum"],
+                             "submission_key": capital_page.context["side"]["submission_key"]}
+                fake.queue(*_capital_answer(monitoring.ORDER_TOOL, "Köpet påverkar den fria kassan."))
+                reply = capital.post(chat_path, headers=ORIGIN, data=chat_form)
+                assert reply.status_code == 200 and "Köpet påverkar den fria kassan." in reply.text
+                assert "Hur påverkas kassan?" in capital.get(orders_path, params={"order": str(trade.id)}).text
+                assert capital.post(decision_path, headers=ORIGIN, data=capital_data | {"action": "executed"}).status_code == 403
             assert operator.post(decision_path, headers=ORIGIN,
                                  data=data | {"version": "0"*64}).status_code == 409
-            assert operator.post(decision_path, headers=ORIGIN, follow_redirects=False, data=data).status_code == 303
+            approver, decision = (capital, capital_data) if side == "buy" else (operator, data)
+            assert approver.post(decision_path, headers=ORIGIN, follow_redirects=False, data=decision).status_code == 303
             approved = operator.get(orders_path)
             assert "Boka simulerat avslut" in approved.text
             assert operator.post(decision_path, headers=ORIGIN, follow_redirects=False,
@@ -853,12 +878,71 @@ def test_active_capital_pilot_separates_preparation_decisions_and_bookings(confi
             live = active_orders.status(session)
             assert live["positions"].quantities["SE0017486897"] == 250
             assert [row.status for row in live["orders"]].count("executed") == 2
+            assert {row.approval_role for row in live["orders"] if row.status == "executed"} == {"operator", "kapitalforvaltare"}
             assert sum(row.status == "rejected" and row.executed_at is None for row in live["orders"]) == 1
             assert len(read_opening(session, model.scenario).entries) == 7
     production = app(replace(settings, database="lakebase"))
     with TestClient(production, base_url="https://testserver") as operator:
         login(operator, settings.operator_id)
         assert operator.get(orders_path).status_code == 404
+    engine.dispose()
+
+
+def test_active_capital_monitoring_and_specialist_assignment(config, monkeypatch, tmp_path):
+    engine = create_engine("sqlite:///" + (tmp_path / "certa-monitoring.sqlite3").as_posix())
+    model = load_model(ACTIVE_INPUT)
+    Base.metadata.create_all(engine, tables=TABLES)
+    now = datetime(2026, 12, 14, 8, tzinfo=UTC)
+
+    def fetch(url):
+        feed = next(feed for feed in monitoring.FEEDS if feed.url == url)
+        if feed.kind != "company":
+            raise OSError("Tillfälligt utanför provkällan")
+        return b"""<rss><channel>
+          <item><title>Atlas Copco informerar om kvartalet</title><link>https://view.news.eu.nasdaq.com/atlas</link>
+                <pubDate>Mon, 14 Dec 2026 07:00:00 GMT</pubDate></item>
+          <item><title>Nasdaq Stockholm welcomes Vertiseit AB to the Main Market</title>
+                <link>https://view.news.eu.nasdaq.com/new-listing</link><pubDate>Mon, 14 Dec 2026 06:00:00 GMT</pubDate></item>
+        </channel></rss>"""
+
+    with Session(engine) as session, session.begin():
+        publish_opening(session, model, decision="Marknadsbevakning i test", actor="karl")
+        monitoring.install(session)
+        report = monitoring.daily_scan(session, active_orders.status(session), now, fetch=fetch)
+        assert monitoring.daily_scan(session, active_orders.status(session), now, fetch=fetch) == report
+        assert report["portfolio"][0]["related"] == ["Atlas Copco B", "Atlas Copco A"]
+        assert report["candidates"][0]["issuer"] == "Vertiseit AB"
+        assert any(row["status"] == "unavailable" for row in report["coverage"])
+        assert [row["title"] for row in monitoring.lookup(report["market"], "Vertiseit")]
+
+    @contextmanager
+    def connect(target, *, write=False):
+        assert target == "only-test"
+        with Session(engine) as session, session.begin():
+            yield session
+
+    fake = FakeProvider()
+    fake.queue(tool_call_result(monitoring.NEWS_TOOL, {"data": {"query": "Vertiseit"}, "reason": "Sök källan."}),
+               text_result(json.dumps({"status": "answered", "summary": "Värderingsunderlag behöver kompletteras."})))
+    monkeypatch.setattr(active_orders, "pilot_session", connect)
+    monkeypatch.setattr(capital_lakebase, "get_client", lambda: _ai(fake))
+    monkeypatch.setattr(capital_lakebase, "collect", lambda _: (report["market"], report["coverage"]))
+    application = app(replace(config, database="svc_test", capital_order_test_url="only-test"))
+    path = ROOT + "/omvarldsbevakning"
+    with TestClient(application, base_url="https://testserver") as client:
+        login(client, CAPITAL_USER)
+        page = client.get(path)
+        assert page.status_code == 200 and "Vertiseit" in page.text and "AMF Aktiefond Global" in page.text
+        form = {"csrf_token": page.context["area_csrf"], "evidence_id": report["candidates"][0]["id"]}
+        assert client.post(path + "/analys", headers=ORIGIN, data=form, follow_redirects=False).status_code == 303
+        assert client.post(path + "/analys", headers=ORIGIN, data=form, follow_redirects=False).status_code == 303
+        assert "Värderingsunderlag behöver kompletteras." in client.get(path).text
+    with TestClient(application, base_url="https://testserver") as handler:
+        login(handler, "handlaggare")
+        assert handler.get(path).status_code == 403
+    with Session(engine) as session:
+        assert len(monitoring.analyses(session)) == 1
+        assert monitoring.analyses(session)[0]["actor"] == CAPITAL_USER
     engine.dispose()
 
 

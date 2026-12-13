@@ -165,6 +165,9 @@ class CapitalDialogueAnswer(_Strict):
 CAPITAL_READINGS = {
     "read_capital_market": "Källtäckning för rapportanalysen",
     "read_capital_watch": "Morgonbevakningens täckning och uppföljning",
+    "read_capital_order": "Kontrollerat orderunderlag",
+    "preview_capital_order": "Riskprövad orderberäkning",
+    "search_capital_news": "Publika börs- och centralbanksflöden",
     "read_capital_portfolio": "Simulerad portfölj och orderläge",
     "read_capital_lakebase_status": "Kapitalets driftstatus i Lakebase",
     "read_capital_approved_period": "Godkänt periodunderlag för kapital",

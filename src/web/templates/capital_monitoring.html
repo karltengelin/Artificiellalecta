@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Portfölj- och omvärldsbevakning{% endblock %}
+{% macro news(items) %}
+  {% for item in items %}
+  <li><a href="{{ item.url }}" rel="noreferrer">{{ item.title }}</a>
+      <small>{{ item.source }} · {{ item.published[:10] }}{% if item.related %} · {{ item.related | join(", ") }}{% endif %}{% if item.potential %} · Bevaka möjlig räntepåverkan på {{ item.potential | join(", ") }}{% endif %}</small></li>
+  {% else %}<li>Inga träffar i de kontrollerade källorna.</li>{% endfor %}
+{% endmacro %}
+{% macro assignment(ident, label, retry=false) %}
+<form method="post" action="{{ root }}/analys">
+  <input type="hidden" name="csrf_token" value="{{ area_csrf }}">
+  <input type="hidden" name="evidence_id" value="{{ ident }}">
+  {% if retry %}<input type="hidden" name="retry" value="1">{% endif %}
+  <button type="submit">{{ label }}</button>
+</form>
+{% endmacro %}
+{% block content %}
+<div class="capital-lakebase capital-workspace" hx-boost="false">
+  <header class="capital-heading"><div><h1>Portfölj- och omvärldsbevakning</h1>
+    {% if report %}<p>Bevakningsdag {{ report.date }}</p>{% endif %}</div></header>
+  {% include "partials/capital_tabs.html" %}
+  {% if error %}<p role="alert" class="alert">{{ error }}</p>{% endif %}
+  {% if report %}
+  <section class="panel capital-panel" aria-labelledby="portfolio-news">
+    <h2 id="portfolio-news">Portfölj och bevakade bolag</h2>
+    <ul class="capital-history">{{ news(report.portfolio) }}</ul>
+    <details class="capital-details"><summary>Instrument och källtäckning</summary>
+      <ul>{% for item in report.universe %}<li>{{ item.name }}{% if item.held %} · Innehav{% endif %}
+        {% if item.kind == "fund" %} · {% if item.report_date %}Fondrapport {{ item.report_date }}{% if item.report_stale %} (äldre än 90 dagar){% endif %}
+        {% else %}Daterad genomlysning saknas{% endif %}{% endif %}</li>{% endfor %}</ul>
+      <ul>{% for item in report.coverage %}
+        <li>{{ item.source }} · {{ item.items ~ " publiceringar i tidsfönstret" if item.status == "checked" else "Källan kunde inte läsas" }}</li>
+      {% endfor %}</ul>
+    </details>
+  </section>
+  <section class="panel capital-panel" aria-labelledby="market-news">
+    <h2 id="market-news">Omvärld och marknad</h2>
+    <ul class="capital-history">{{ news(report.market[:20]) }}</ul>
+  </section>
+  <section class="panel capital-panel" aria-labelledby="research-candidates">
+    <h2 id="research-candidates">Bolag att djupdyka i</h2>
+    {% for item in report.candidates %}
+    <article class="capital-expanded">
+      <h3>{{ item.issuer }}</h3>
+      <p>{{ item.question }}</p>
+      <p><a href="{{ item.url }}" rel="noreferrer">{{ item.title }}</a> · {{ item.source }} · {{ item.published[:10] }}</p>
+      {% if item.id in assigned %}<a href="#analys-{{ item.id }}">Visa analysuppdrag</a>
+      {% elif can_assign %}{{ assignment(item.id, "Beställ djupanalys") }}{% endif %}
+    </article>
+    {% else %}<p>Inga nya bolagsförslag i dagens källor.</p>{% endfor %}
+  </section>
+  {% elif not error %}<p role="status">Första bevakningsrapporten väntar på körning.</p>{% endif %}
+  <section class="panel capital-panel" aria-labelledby="research-jobs">
+    <h2 id="research-jobs">Aktieanalytikerns uppdrag</h2>
+    {% for job in jobs %}
+    <article id="analys-{{ job.id }}" class="capital-expanded capital-panel">
+      <h3>{{ job.subject }}</h3>
+      <p>{{ job.question }}</p>
+      <p><a href="{{ job.basis.url }}" rel="noreferrer">{{ job.basis.source }} · {{ job.basis.published[:10] }}</a></p>
+      {% if job.status == "completed" %}<div class="dialogue-text">{{ job.result }}</div>
+      {% else %}
+        <p>{{ job.last_error if job.status == "requested" and job.last_error else "Aktieanalytikerns svar inväntas." }}</p>
+        {% if can_assign %}{{ assignment(job.id, "Försök igen", true) }}{% endif %}
+      {% endif %}
+    </article>
+    {% else %}<p>Inga beställda uppdrag ännu.</p>{% endfor %}
+  </section>
+</div>
+{% endblock %}

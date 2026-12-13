@@ -3,4 +3,5 @@
   <a href="/team/kapital/innehav"{% if capital_page == 'holdings' %} aria-current="page"{% endif %}>Innehav</a>
   <a href="/team/kapital/bolag"{% if capital_page == 'companies' %} aria-current="page"{% endif %}>Bolagsanalys</a>
   {% if settings.capital_order_test %}<a href="/team/kapital/orderprov"{% if capital_page == 'orders' %} aria-current="page"{% endif %}>Köp och sälj</a>{% endif %}
+  {% if settings.capital_order_test %}<a href="/team/kapital/omvarldsbevakning"{% if capital_page == 'monitoring' %} aria-current="page"{% endif %}>Omvärldsbevakning</a>{% endif %}
 </nav>
