@@ -7,7 +7,8 @@
     <div>
       <h1>Kapitalöversikt</h1>
       {% if approved_period %}
-      <p>{{ approved_period.month.period.isoformat()[:7] }} · {{ approved_period.month.portfolio }} · Godkänt periodunderlag</p>
+      <p>{{ approved_period.month.period.isoformat()[:7] }} · {{ approved_period.month.portfolio }} ·
+        {{ 'Avstämd öppningsbild' if approved_period.opening else 'Godkänt periodunderlag' }}</p>
       {% endif %}
     </div>
   </header>
@@ -22,9 +23,9 @@
       {% set analysis = approved_period.analysis %}
       <dl class="capital-overview-metrics">
         <div>
-          <dt>Utgående NAV</dt>
+          <dt>{{ "NAV vid öppning" if approved_period.opening else "Utgående NAV" }}</dt>
           <dd>{{ month.closing_nav_sek | sek }}</dd>
-          {% if month.opening_nav_sek is not none %}
+          {% if not approved_period.opening and month.opening_nav_sek is not none %}
           {% set change = month.closing_nav_sek - month.opening_nav_sek %}
           <dd class="capital-metric-note">{{ '+' if change > 0 else '' }}{{ change | sek }} under perioden</dd>
           {% endif %}
@@ -61,13 +62,14 @@
           <span>Utgående NAV <b>{{ month.closing_nav_sek | sek }}</b></span>
         </div>
         {% else %}
-        <p>En avstämd förklaring av NAV-förändringen saknas i underlaget.</p>
+        <p>{{ "Värdeförändringen visas efter en avstämd periodstängning." if approved_period.opening else
+               "En avstämd förklaring av NAV-förändringen saknas i underlaget." }}</p>
         {% endif %}
       </section>
       <section id="periodens-affarer" class="panel capital-panel capital-context-panel" aria-labelledby="periodens-affarer-rubrik">
         <div class="capital-section-head">
           <h2 id="periodens-affarer-rubrik">Periodens bokade affärer</h2>
-          {{ select_context("periodens-affarer", "affärstabellen") }}
+          {% if not approved_period.opening %}{{ select_context("periodens-affarer", "affärstabellen") }}{% endif %}
         </div>
         {% if trades %}
         <div class="oc-table"><table class="table capital-booked-trades">
@@ -95,7 +97,8 @@
         {% if trades | length > trade_reading_limit %}
         <p class="muted">Agenten kan läsa de {{ trade_reading_limit }} senaste affärerna i tabellen.</p>
         {% endif %}
-        {% else %}<p>Det godkända underlaget innehåller inga bokade affärer för perioden.</p>{% endif %}
+        {% else %}<p>{{ "Öppningspositionerna visas i innehavsvyn. Periodens affärer visas efter en avstämd stängning."
+                      if approved_period.opening else "Det godkända underlaget innehåller inga bokade affärer för perioden." }}</p>{% endif %}
       </section>
       {% if analysis.allocation is not none %}
       {% set bucket_labels = {'sek_fixed_income': 'Räntebärande i SEK', 'global_equity': 'Globala aktier', 'swedish_equity': 'Svenska aktier', 'cash': 'Kassa inklusive fordran och skuld'} %}
@@ -111,7 +114,7 @@
       </details>
       {% endif %}
       <details class="panel capital-panel">
-        <summary>Periodunderlag och avvecklad kassa</summary>
+        <summary>{{ "Öppningsunderlag" if approved_period.opening else "Periodunderlag" }} och avvecklad kassa</summary>
         <dl class="capital-facts capital-grid">
           <div><dt>Stoppdag</dt><dd>{{ approved_period.cutoff.date }}</dd></div>
           <div><dt>Version</dt><dd>{{ month.version }}</dd></div>
@@ -138,7 +141,7 @@
         {% endfor %}</dl>
         <p class="muted">Källa <code>{{ source }}</code></p>
       </details>
-      {% else %}
+      {% elif not settings.capital_order_test %}
       <p class="muted">Lakebases driftstatus är tillfälligt otillgänglig.</p>
       {% endif %}
       {% if answer %}

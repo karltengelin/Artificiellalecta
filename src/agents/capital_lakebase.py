@@ -73,7 +73,8 @@ def answer_question(question: str, counts: dict[str, int] | None, period: Approv
     return _explain(
         readings, question,
         ("Använd de bifogade läsverktygen för att belägga svaret och ange underlag och period.",
-         "Lakebases radantal är driftstatus. Portföljvärden och bokade affärer kommer från periodunderlaget.",
+         "Lakebases radantal är driftstatus. Portföljvärden kommer från det verifierade underlaget. "
+         "En öppningsbild avser öppningen och innehåller varken periodavkastning eller periodens bokade affärer.",
          f"Listan latest_trades visar högst {TRADE_READING_LIMIT} affärer. Antalet booked_trades gäller hela perioden.",
          "Använd vald vykontext och tidigare repliker för att förstå hänvisningar i följdfrågan. "
          "Belägg uppgifter med läsverktygen. Tidigare repliker ger sammanhang.",
@@ -90,7 +91,8 @@ def answer_question(question: str, counts: dict[str, int] | None, period: Approv
 def _period_reading(period: ApprovedPeriod, booked_trades: int) -> dict:
     month, analysis = period.month, period.analysis
     return {
-        "source": "Godkänt låst periodunderlag", "period": month.period.isoformat(),
+        "source": "Avstämd öppningsbild ur kapitaljournalen" if period.opening else "Godkänt låst periodunderlag",
+        "underlagstyp": "oppning" if period.opening else "periodstangning", "period": month.period.isoformat(),
         "cutoff": period.cutoff.date.isoformat(), "version": month.version,
         "opening_nav_sek": _amount(month.opening_nav_sek), "closing_nav_sek": _amount(month.closing_nav_sek),
         "free_cash_sek": _amount(period.cutoff.free_cash_sek),

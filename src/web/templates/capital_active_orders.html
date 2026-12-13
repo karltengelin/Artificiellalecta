@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Köp och sälj i kapitalets testportfölj{% endblock %}
+{% block content %}
+<div class="capital-lakebase capital-workspace" hx-boost="false">
+  <header class="capital-heading"><div>
+    <h1>Köp och sälj</h1>
+    <p>{{ opening.model.name }} · Test · {{ policy }}</p>
+  </div></header>
+  {% include "partials/capital_tabs.html" %}
+  {% if error %}<p role="alert" class="alert">{{ error }}</p>{% endif %}
+  <section class="panel capital-panel" aria-labelledby="order-position">
+    <h2 id="order-position">Portfölj vid {{ day }}</h2>
+    <p class="muted">Simulerade kurser, innehavsprofiler och bankdagar i en låst provperiod.</p>
+    <dl class="capital-facts capital-grid">
+      <div><dt>NAV</dt><dd>{{ positions.nav_sek | sek }}</dd></div>
+      <div><dt>Fri kassa</dt><dd>{{ positions.free_cash_sek | sek }}</dd></div>
+      <div><dt>Reserverat för köp</dt><dd>{{ positions.reserved_cash_sek | sek }}</dd></div>
+      <div><dt>Oavvecklade försäljningar</dt><dd>{{ positions.receivable_sek | sek }}</dd></div>
+    </dl>
+    <div class="oc-table"><table class="table">
+      <thead><tr><th scope="col">Direktägd aktieserie</th><th scope="col">Antal</th><th scope="col">Värde</th></tr></thead>
+      <tbody>{% for isin, name in instruments.items() %}
+      <tr><th scope="row"><a href="/team/kapital/bolag/{{ isin }}">{{ name }}</a></th>
+          <td>{{ positions.quantities[isin] | int }}</td><td>{{ positions.market_values_sek[isin] | sek }}</td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+  </section>
+  {% if can_propose %}
+  <section class="panel capital-panel" aria-labelledby="prepare-order">
+    <h2 id="prepare-order">Bered order för operatören</h2>
+    <form method="post" action="{{ root }}" class="capital-form">
+      <input type="hidden" name="csrf_token" value="{{ area_csrf }}">
+      <input type="hidden" name="request_id" value="{{ request_id }}">
+      <label>Aktieserie <select name="instrument" required>
+        {% for isin, name in instruments.items() %}<option value="{{ isin }}">{{ name }}</option>{% endfor %}
+      </select></label>
+      <label>Åtgärd <select name="side" required><option value="buy">Köp</option><option value="sell">Sälj</option></select></label>
+      <label>Antal aktier <input type="number" name="quantity" min="1" max="1000000" step="1" required></label>
+      <label>Simulerad beslutsdag <input type="date" name="day" min="{{ day }}" max="{{ end_day }}" value="{{ day }}" required></label>
+      <label>Motivering <textarea name="reason" maxlength="1500" rows="3" required></textarea></label>
+      <button type="submit">Skicka för beslut</button>
+    </form>
+  </section>
+  {% endif %}
+  <section class="panel capital-panel" aria-labelledby="order-journal">
+    <h2 id="order-journal">Orderjournal</h2>
+    {% for order in orders %}
+    {% set terms = order.proposal_basis.projection %}
+    <article id="order-{{ order.id }}" class="capital-expanded capital-panel">
+      <h3>{{ 'Köp' if order.side == 'buy' else 'Sälj' }} {{ order.quantity | int }} {{ instruments[order.proposal_basis.instrument] }} · {{ statuses[order.status] }}</h3>
+      <p>{{ order.reason }} · Beredd av {{ order.proposed_by }}</p>
+      <dl class="capital-facts capital-grid">
+        <div><dt>Belopp</dt><dd>{{ terms.gross | sek }}</dd></div>
+        <div><dt>Courtage</dt><dd>{{ terms.cost | sek }}</dd></div>
+        <div><dt>Fri kassa före och efter</dt><dd>{{ terms.cash_before | sek }} → {{ terms.cash_after | sek }}</dd></div>
+        <div><dt>Största emittentvikt efter</dt><dd>{{ percent(terms.issuer_max) | number }} %</dd></div>
+        <div><dt>Stressförlust efter</dt><dd>{{ percent(terms.stress_loss) | number }} %</dd></div>
+        <div><dt>Affärs- och likviddag</dt><dd>{{ terms.execution_day }} · {{ terms.settlement_day }}</dd></div>
+      </dl>
+      {% if order.approved_by %}<p>Godkänd av {{ order.approved_by }} · {{ order.approval_basis.note }}</p>{% endif %}
+      {% if order.rejected_by %}<p>{{ 'Återkallad' if order.approved_by else 'Avslagen' }} av {{ order.rejected_by }} · {{ order.rejection_reason }}</p>{% endif %}
+      {% if order.executed_at %}<p>Bokad av {{ order.execution_basis.booked_by }} · {{ order.execution_basis.note }}</p>{% endif %}
+      {% if can_decide and order.status in ('proposed', 'approved') %}
+      <form method="post" action="{{ root }}/{{ order.id }}/beslut" class="capital-form">
+        <input type="hidden" name="csrf_token" value="{{ operator_csrf }}">
+        <input type="hidden" name="version" value="{{ order.proposal_hash }}">
+        <label>Beslutsmotivering <textarea name="note" maxlength="1500" rows="2" required></textarea></label>
+        <div class="capital-actions">
+          {% if order.status == 'proposed' %}
+          <button type="submit" name="action" value="approved">Godkänn {{ 'köp' if order.side == 'buy' else 'sälj' }}</button>
+          <button type="submit" class="secondary" name="action" value="rejected">Avslå</button>
+          {% else %}
+          <button type="submit" name="action" value="executed">Boka simulerat avslut</button>
+          <button type="submit" class="secondary" name="action" value="rejected">Återkalla</button>
+          {% endif %}
+        </div>
+      </form>
+      {% endif %}
+    </article>
+    {% else %}<p>Inga orderförslag ännu.</p>{% endfor %}
+  </section>
+</div>
+{% endblock %}

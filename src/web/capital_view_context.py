@@ -70,8 +70,9 @@ def lakebase(period):
         side = "Sälj" if trade.signed_quantity < 0 else "Köp"
         lines.append(f"{trade.instrument} · {side} {number(trade.quantity)} andelar · affärsdag {trade.date} · "
                      f"likviddag {trade.settlement} · bruttobelopp {sek(trade.gross_sek)}.")
-    items.append(ContextItem("periodens-affarer", LAKEBASE_LABELS["periodens-affarer"], "\n".join(lines)))
-    return ViewContext(key, title, f"{month.portfolio}, version {month.version}", month.period.isoformat()[:7],
+    if not period.opening:
+        items.append(ContextItem("periodens-affarer", LAKEBASE_LABELS["periodens-affarer"], "\n".join(lines)))
+    return ViewContext(key, title, f"{month.portfolio}, version {month.version}", period.cutoff.date.isoformat() if period.opening else month.period.isoformat()[:7],
                        PERIOD_TOOL, tuple(items))
 
 

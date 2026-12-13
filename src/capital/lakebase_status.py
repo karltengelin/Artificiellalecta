@@ -1,5 +1,7 @@
 """Kapitalets aggregerade driftstatus via en separat Lakebase-läsare."""
 
+from contextlib import contextmanager
+
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import SQLAlchemyError
@@ -15,8 +17,9 @@ class CapitalStatusUnavailable(RuntimeError):
     pass
 
 
-def read_status(database_url: str) -> dict[str, int]:
-    """Läs enbart den fasta statusvyn, med en verifierad roll och skrivskyddad transaktion."""
+@contextmanager
+def reader(database_url: str):
+    """Öppna en verifierad läsarroll i en skrivskyddad transaktion."""
     try:
         url = make_url(database_url)
         if url.get_backend_name() != "postgresql" or url.username != ROLE:
@@ -28,12 +31,16 @@ def read_status(database_url: str) -> dict[str, int]:
                 conn.execute(text("SET LOCAL statement_timeout = '5s'"))
                 if conn.execute(text("SELECT session_user, current_user")).one() != (ROLE, ROLE):
                     raise CapitalStatusUnavailable
-                rows = conn.execute(text("SELECT resurs, radantal FROM public.kapital_driftstatus LIMIT 4")).all()
+                yield conn
         finally:
             engine.dispose()
     except (SQLAlchemyError, ImportError, ValueError):
         raise CapitalStatusUnavailable from None
 
+def read_status(database_url: str) -> dict[str, int]:
+    """Läs enbart den fasta statusvyn."""
+    with reader(database_url) as conn:
+        rows = conn.execute(text("SELECT resurs, radantal FROM public.kapital_driftstatus LIMIT 4")).all()
     counts = dict(rows)
     if len(rows) != len(RESOURCES) or counts.keys() != set(RESOURCES):
         raise CapitalStatusUnavailable

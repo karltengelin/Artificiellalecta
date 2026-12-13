@@ -121,7 +121,7 @@ class OrderMarket:
         return item
 
 
-def risk_report(value: PortfolioValue, market: OrderMarket) -> dict:
+def risk_report(value: PortfolioValue, market: OrderMarket, *, funds=None, fixed_income="TEST-RANTA") -> dict:
     violations = allocation_violations(value.weights)
     issuers: dict[str, Decimal] = {}
     groups: dict[str, Decimal] = {}
@@ -136,10 +136,11 @@ def risk_report(value: PortfolioValue, market: OrderMarket) -> dict:
         if profile is None or sum(row.fraction for row in profile.exposure) != 1:
             raise BlockedError(f"Obligatorisk risksammansättning saknas för {fund}.")
         weight = amount / value.nav_sek
-        max_fund = max(max_fund, weight)
+        if funds is None or fund in funds:
+            max_fund = max(max_fund, weight)
         if profile.liquid:
             liquid_value += weight
-        if fund == "TEST-RANTA":
+        if fund == fixed_income:
             duration = profile.duration
             if not 2 <= duration <= 8:
                 violations["duration"] = D(1)
@@ -147,10 +148,10 @@ def risk_report(value: PortfolioValue, market: OrderMarket) -> dict:
             share = row.fraction * weight
             currency += share if row.foreign_currency else ZERO
             if row.credit == "sovereign":
-                if fund == "TEST-RANTA":
+                if fund == fixed_income:
                     sovereign += row.fraction
                 continue
-            if fund == "TEST-RANTA":
+            if fund == fixed_income:
                 if row.credit not in {"AAA", "AA+", "AA", "AA-"}:
                     raise BlockedError("Tillåtet kreditbetyg saknas i det syntetiska ränteunderlaget.")
                 credit_share += share

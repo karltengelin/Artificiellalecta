@@ -227,11 +227,15 @@ def test_the_login_page_shows_the_preview_notice_before_sign_in(web):
 def test_starting_the_web_in_the_preview_seals_the_process(monkeypatch):
     from web import __main__ as entry
 
-    env = drift_environment(HANDLAGGARE_DB="svc_test")
+    env = drift_environment(HANDLAGGARE_DB="svc_test", KAPITAL_ORDERPROV="true")
     monkeypatch.setattr(os, "environ", env)
     monkeypatch.setattr("utils.preview_environment.notice_for", lambda url, root: pe.PreviewNotice(COPY, CODE))
     parser = entry.argparse.ArgumentParser()
-    settings = entry.preview_settings(WebSettings.from_env(), parser)
+    unsealed = WebSettings.from_env()
+    assert not unsealed.capital_order_test
+    settings = entry.preview_settings(unsealed, parser)
+    assert settings.capital_order_test and settings.capital_order_test_url == SVC_TEST
+    assert not replace(settings, database="lakebase", preview=None).capital_order_test
     assert pe.is_sealed(env) and env["ANTHROPIC_API_KEY"] == ""
     assert settings.database == "svc_test" and settings.preview.copy == COPY
     assert settings.development_github_token is None and settings.capital_read_database_url is None

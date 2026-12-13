@@ -12,7 +12,7 @@
   </th>
     <td>{{ row.as_of }}</td><td>{{ row.weight_pct | number }} %</td>
     <td>{% if row.link %}<a href="{{ row.link }}" rel="noreferrer">{{ row.source }}</a>{% else %}{{ row.source }}{% endif %}
-        <br><small>Verifierad i rapportfallet {{ row.available_on }}</small></td>
+        {% if row.locator %}<br><small>{{ row.locator }}</small>{% endif %}<br><small>Verifierad {{ row.available_on }}</small></td>
   </tr>
   {% endfor %}</tbody>
 </table></div>
@@ -25,7 +25,7 @@
     <h1>Portföljens innehav</h1>
     {% if approved_period %}<p>{{ approved_period.month.portfolio }} · Innehav per {{ approved_period.cutoff.date }}</p>{% endif %}
     {% else %}
-    <h1>Bolagsanalys</h1><p>Diagnostiskt rapportfall</p>
+    <h1>Bolagsanalys</h1>
     {% endif %}
   </div></header>
   {% include "partials/capital_tabs.html" %}
@@ -41,7 +41,7 @@
           {% if positions_available %}{{ select_context("portfoljinnehav", "portföljens innehav") }}{% endif %}
         </div>
         {% if positions_available %}
-        <p class="muted">Låsta slutkurser per {{ approved_period.analysis.price_date }}</p>
+        <p class="muted">{{ "Syntetiska öppningskurser" if approved_period.opening else "Låsta slutkurser" }} per {{ approved_period.analysis.price_date }}</p>
         <div class="oc-table"><table class="table capital-booked-trades">
           <thead><tr><th scope="col">Innehav</th><th scope="col">Marknadsvärde</th><th scope="col">Andel av NAV</th></tr></thead>
           <tbody>{% for row in holdings %}{% set item = row.position %}
@@ -66,7 +66,7 @@
         <p class="muted">{{ item.instrument }} · Kursdag {{ approved_period.analysis.price_date }}</p>
         <dl class="capital-facts capital-grid">
           <div><dt>Antal</dt><dd>{{ item.quantity | number }}</dd></div>
-          <div><dt>Slutkurs</dt><dd>{{ item.price_sek | number }} SEK</dd></div>
+          <div><dt>{{ "Syntetisk öppningskurs" if approved_period.opening else "Slutkurs" }}</dt><dd>{{ item.price_sek | number }} SEK</dd></div>
           <div><dt>Marknadsvärde</dt><dd>{{ item.value_sek | sek }}</dd></div>
           <div><dt>Andel av NAV</dt><dd>{{ item.weight_pct | number }} %</dd></div>
         </dl>
@@ -82,25 +82,26 @@
       {% else %}
       <section class="panel capital-panel" aria-labelledby="company-list-title">
         <h2 id="company-list-title">Bevakade bolag</h2>
-        {% if asset %}
+        {% if company_rows %}
         <div class="oc-table"><table class="table">
           <thead><tr><th scope="col">Bolag</th><th scope="col">Underlag</th><th scope="col">Portföljkoppling</th></tr></thead>
-          <tbody><tr><th scope="row"><a href="{{ atlas_url }}#bolagsakt"{% if company_open %} aria-current="location"{% endif %}>Atlas Copco B</a></th>
-            <td>{{ report_source.title if report_source else "Rapportunderlag saknas" }}</td>
-            <td>{{ "Verifierat direkt innehav" if direct else "Aktuell exponering ej verifierad" }}</td>
-          </tr></tbody>
+          <tbody>{% for row in company_rows %}
+          <tr><th scope="row"><a href="{{ row.url }}#bolagsakt"{% if row.selected %} aria-current="location"{% endif %}>{{ row.name }}</a></th>
+            <td>{{ row.summary }}</td><td>{{ row.link_status }}</td>
+          </tr>{% endfor %}</tbody>
         </table></div>
         {% else %}
-        <p role="status">Rapportfallet är tillfälligt otillgängligt.</p>
+        <p role="status">Bolagsunderlaget är tillfälligt otillgängligt.</p>
         {% endif %}
       </section>
-      {% if company_open and asset %}
+      {% if company_open and company_name %}
       <section id="bolagsakt" class="panel capital-panel capital-context-panel" aria-labelledby="company-title">
         <div class="capital-section-head">
-          <h2 id="company-title">{{ asset.label }}</h2>
+          <h2 id="company-title">{{ company_name }}</h2>
           {% if capital_chat %}{{ select_context("bolagsvardering", "värderingsscenarierna") }}{% endif %}
         </div>
-        <p class="muted">{{ asset.issuer }} · {{ asset.currency }}</p>
+        <p class="muted">{{ company_meta }}</p>
+        {% if company_purpose %}<p>{{ company_purpose }}</p>{% endif %}
         {% if report %}
         <h3>Rapportperiod till {{ report.period_end }}</h3>
         <p>{{ report.outlook }}</p><p>{{ report.tone_evidence }}</p>
@@ -120,12 +121,13 @@
             <tr><th scope="row">Ned</th><td>{{ valuation.downside_eps_sek | sek }}</td><td>{{ valuation.downside_pe | number }}</td></tr></tbody>
         </table></div>
         {% endif %}
-        <p class="muted">Rapport- och fondkällorna är tillgängliga för mänsklig läsning. Agenten kan läsa den syntetiska värderingen.</p>
+        {% if valuation %}<p class="muted">Rapport- och fondkällorna är tillgängliga för mänsklig läsning. Agenten kan läsa den syntetiska värderingen.</p>
+        {% elif not report %}<p class="muted">Rapportanalys saknas för den här aktieserien.</p>{% endif %}
       </section>
       {% if exposures %}
       <section class="panel capital-panel" aria-labelledby="company-exposure-title">
         <h2 id="company-exposure-title">Daterad fondgenomlysning</h2>
-        <p>Historiska innehavsrader för Atlas Copco B i de angivna fonderna.</p>
+        <p>Historiska innehavsrader för den valda aktieserien.</p>
         {{ exposure_table(exposures, true) }}
         <p class="muted">Vikterna gäller respektive fond på innehavsdagen. Den aktuella indirekta portföljexponeringen är ej verifierad.</p>
       </section>

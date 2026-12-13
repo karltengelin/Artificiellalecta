@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
-from utils.preview_environment import PreviewNotice
+from utils.preview_environment import TEST_URL, PreviewNotice, is_sealed
 from web.development_github import DEFAULT_REPOSITORY, REPOSITORY_PATTERN
 
 try:
@@ -100,6 +100,8 @@ class WebSettings:
     capital_period_file: Path | None = None
     capital_period_checksum: str | None = None
     capital_period_decision: str | None = None
+    capital_model_scenario: str | None = None
+    capital_order_test_url: str | None = field(default=None, repr=False)
     #: Förhandsmiljöns notis (B-065, AP9): kopians ursprung och koden som körs. Sätts av `python -m web` i svc_test.
     preview: PreviewNotice | None = field(default=None, compare=False)
 
@@ -146,6 +148,10 @@ class WebSettings:
             raise WebConfigError(str(exc)) from None
 
     @property
+    def capital_order_test(self) -> bool:
+        return self.database == "svc_test" and bool(self.capital_order_test_url)
+
+    @property
     def dataset_ref(self) -> str:
         return self.operator_dataset_id or f"{self.database}:current"
 
@@ -182,6 +188,9 @@ class WebSettings:
             capital_period_file=Path(capital_period_file) if capital_period_file else None,
             capital_period_checksum=(os.environ.get("KAPITAL_PERIODUNDERLAG_SHA256") or "").strip() or None,
             capital_period_decision=(os.environ.get("KAPITAL_PERIODUNDERLAG_BESLUT") or "").strip() or None,
+            capital_model_scenario=(os.environ.get("KAPITAL_MODELLPORTFOLJ_SCENARIO") or "").strip() or None,
+            capital_order_test_url=(os.environ.get(TEST_URL) if _enabled("KAPITAL_ORDERPROV")
+                                    and is_sealed(os.environ) else None),
         )
 
 

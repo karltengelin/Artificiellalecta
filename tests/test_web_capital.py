@@ -1,6 +1,7 @@
 """Paket D steg 2: manuellt rapportarbete via verifierad Certa-session."""
 
 import json
+from contextlib import contextmanager
 from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -10,21 +11,24 @@ from uuid import uuid4
 import pytest
 from argon2 import PasswordHasher
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, func, select
+from sqlalchemy.orm import Session
 
 from agents import capital_lakebase
 from ai import AIClient, AIConfig
 from ai.providers.fake import FakeProvider, text_result, tool_call_result
 from ai.tracing import MemoryTraceSink
+from capital import active_orders
 from capital.agent_tools import MARKET
 from capital.approved_period import PERIOD_TOOL
 from capital.dialogue_sources import READS, WATCH
 from capital.lakebase_status import STATUS_TOOL, CapitalStatusUnavailable, read_status
+from capital.model_portfolio import ACTIVE_INPUT, Company, DEFAULT_INPUT, ModelInput, TABLES, load_model, publish_opening, read_opening
 from capital.report_case import ATLAS_FIXTURE, ATLAS_QUESTION, atlas_access
 from capital.watch import CapitalWatch, WatchInput
 from capital.workspace import CapitalWorkspace
-from models import TeamConversation, TeamTurn
-from services import AccessDeniedError, Actor, ServiceLayer
+from models import Base, Portfolio, PortfolioHolding, TeamConversation, TeamTurn, Trade
+from services import AccessDeniedError, Actor, ConflictError, ServiceLayer
 from services.db import session_factory_for
 from utils.checksums import canonical_hash
 from web import capital_research
@@ -709,6 +713,153 @@ def test_lakebase_atlas_company_keeps_human_sources_outside_the_agent(lakebase_r
         for restricted in ("AMF", "8.81", "8,81", "9950", "Kundaktiviteten", "2026-06-30"):
             assert restricted not in evidence
         assert not lakebase_research.demo_path.exists()
+
+
+def test_lakebase_model_opening_renders_saved_portfolio_and_new_companies_automatically(lakebase_research, monkeypatch, tmp_path):
+    engine = create_engine("sqlite:///" + (tmp_path / "certa-model.sqlite3").as_posix())
+    model = load_model(DEFAULT_INPUT)
+    decision = "Testgodkänd modellöppning"
+    Base.metadata.create_all(engine, tables=TABLES)
+
+    def publish(source):
+        with Session(engine) as session, session.begin():
+            return publish_opening(session, source, decision=decision, actor="provkapital")
+
+    original = publish(model)
+    assert publish(model).version == original.version
+    with Session(engine) as session:
+        assert [session.scalar(select(func.count()).select_from(table))
+                for table in (Portfolio, PortfolioHolding, Trade)] == [1, 3, 3]
+        assert session.scalar(select(Portfolio)).funding_basis["decision_reference"] == decision
+        assert original.model.snapshot.cash_sek == Decimal("150000.00")
+
+    def read_model(url, scenario):
+        assert url == "test-view"
+        with Session(engine) as session:
+            return read_opening(session, scenario)
+
+    monkeypatch.setattr(lakebase_page, "read_model", read_model)
+    monkeypatch.setattr(lakebase_page, "read_status", lambda _: {"portfolios": 1, "portfolio_holdings": 3, "trades": 3})
+    config = replace(lakebase_research, capital_read_database_url="test-view", capital_model_scenario=model.scenario)
+    with TestClient(app(config), base_url="https://testserver") as client:
+        login(client, CAPITAL_USER)
+        page = client.get(ROOT)
+        assert page.status_code == 200 and page.context["approved_period"].opening
+        assert "Avstämd öppningsbild" in page.text and "1\u00a0000\u00a0000,00" in page.text
+        assert "150\u00a0000,00" in page.text and "Ta med affärstabellen" not in page.text
+        assert page.context["approved_period"].month.portfolio == model.scenario
+        fund = client.get(ROOT + "/innehav?fond=SE0000739195")
+        assert "AMF Aktiefond Sverige" in fund.text and "Investor A" in fund.text
+        assert "Syntetisk öppningskurs" in fund.text
+        assert "9,70 %" in fund.text and "2026-06-30" in fund.text
+        listed = client.get(ROOT + "/bolag")
+        assert "Nvidia" in listed.text and "Atlas Copco A" in listed.text and "Microsoft" in listed.text
+        assert "9,7" not in repr(fund.context["capital_chat"]["machine"])
+        nvidia = client.get(ROOT + "/bolag/US67066G1040")
+        assert nvidia.status_code == 200 and "6,77 %" in nvidia.text and "2026-06-30" in nvidia.text
+        atlas_a = client.get(ROOT + "/bolag/SE0017486889")
+        assert atlas_a.status_code == 200 and "Daterad fondgenomlysning</h2>" not in atlas_a.text
+        atlas_b = client.get(ROOT + "/bolag/SE0017486897")
+        assert atlas_b.status_code == 200 and "Värdering vid" in atlas_b.text and "8,81 %" in atlas_b.text
+        new_company = Company(isin="SE0015811963", name="Investor B", purpose="Bevakningsprov för ny aktieserie")
+        assert client.get(ROOT + "/bolag/SE0015811963").status_code == 404
+        expanded = ModelInput.model_validate(model.model_dump() | {"companies": (*model.companies, new_company)})
+        assert publish(expanded).version != original.version
+        added = client.get(ROOT + "/bolag/SE0015811963")
+        assert added.status_code == 200 and "Investor B" in added.text and "Portföljkoppling ej verifierad" in added.text
+        assert "Daterad fondgenomlysning</h2>" not in added.text
+        assert "Investor B" in client.get(ROOT + "/bolag").text
+        opening = page.context["approved_period"]
+        position = replace(opening.analysis.positions[0], instrument=new_company.isin)
+        verified_period = replace(opening, analysis=replace(opening.analysis, positions=(position,)), opening=False)
+        with monkeypatch.context() as period_override:
+            period_override.setattr(lakebase_page, "_read_period", lambda _: (verified_period, None))
+            assert "Verifierat direkt innehav" in client.get(ROOT + "/bolag").text
+            assert "Investor B" in client.get(ROOT + "/innehav?fond=SE0015811963").text
+        with pytest.raises(ConflictError):
+            publish(model)
+        assert len(read_model("test-view", model.scenario).model.companies) == 11
+        assert not config.demo_path.exists()
+    engine.dispose()
+
+
+def test_active_capital_pilot_separates_preparation_decisions_and_bookings(config, monkeypatch, tmp_path):
+    engine = create_engine("sqlite:///" + (tmp_path / "certa-active.sqlite3").as_posix())
+    model = load_model(ACTIVE_INPUT)
+    Base.metadata.create_all(engine, tables=TABLES)
+    with Session(engine) as session, session.begin():
+        opening = publish_opening(session, model, decision="Godkänt aktivt test", actor="karl")
+        assert len(opening.entries) == 7
+
+    @contextmanager
+    def connect(target, *, write=False):
+        assert target == "only-test"
+        with Session(engine) as session, session.begin():
+            yield session
+
+    monkeypatch.setattr(active_orders, "pilot_session", connect)
+    monkeypatch.setattr(lakebase_page, "pilot_session", connect)
+    settings = replace(config, database="svc_test", capital_order_test_url="only-test")
+    application = app(settings)
+    orders_path = ROOT + "/orderprov"
+    with TestClient(application, base_url="https://testserver") as capital, TestClient(
+        application, base_url="https://testserver"
+    ) as operator:
+        login(capital, CAPITAL_USER)
+        login(operator, settings.operator_id)
+        opening_page = capital.get(ROOT + "/innehav")
+        assert opening_page.status_code == 200 and opening_page.context["approved_period"].opening
+        for label in ("Atlas Copco B", "Volvo B", "SEB A", "Swedish Orphan Biovitrum"):
+            assert label in opening_page.text
+        assert "Verifierat direkt innehav" in capital.get(ROOT + "/bolag").text
+
+        def submit_order(side, quantity, day):
+            page = capital.get(orders_path)
+            assert page.status_code == 200
+            return capital.post(orders_path, headers=ORIGIN, follow_redirects=False, data={
+                "csrf_token": page.context["area_csrf"], "request_id": str(page.context["request_id"]),
+                "instrument": "SE0017486897", "side": side, "quantity": str(quantity),
+                "day": day, "reason": "Beredning inom den syntetiska riskramen.",
+            })
+
+        assert submit_order("buy", 100, "2026-12-11").status_code == 409
+        for side, label, day in (("buy", "Godkänn köp", "2026-12-11"), ("sell", "Godkänn sälj", "2026-12-14")):
+            assert submit_order(side, 10, day).status_code == 303
+            page = operator.get(orders_path)
+            assert page.status_code == 200 and label in page.text
+            trade = next(row for row in page.context["orders"] if row.status == "proposed")
+            decision_path = f"{orders_path}/{trade.id}/beslut"
+            data = {"csrf_token": page.context["operator_csrf"], "version": trade.proposal_hash,
+                    "action": "approved", "note": "Jag godkänner förslaget i test."}
+            capital_page = capital.get(orders_path)
+            assert capital.post(decision_path, headers=ORIGIN,
+                                data=data | {"csrf_token": capital_page.context["area_csrf"]}).status_code == 403
+            assert operator.post(decision_path, headers=ORIGIN,
+                                 data=data | {"version": "0"*64}).status_code == 409
+            assert operator.post(decision_path, headers=ORIGIN, follow_redirects=False, data=data).status_code == 303
+            approved = operator.get(orders_path)
+            assert "Boka simulerat avslut" in approved.text
+            assert operator.post(decision_path, headers=ORIGIN, follow_redirects=False,
+                                 data=data | {"action": "executed"}).status_code == 303
+            assert operator.post(decision_path, headers=ORIGIN,
+                                 data=data | {"action": "executed"}).status_code == 409
+        assert submit_order("sell", 10, "2026-12-15").status_code == 303
+        page = operator.get(orders_path)
+        trade = next(row for row in page.context["orders"] if row.status == "proposed")
+        assert operator.post(f"{orders_path}/{trade.id}/beslut", headers=ORIGIN, follow_redirects=False,
+                             data={"csrf_token": page.context["operator_csrf"], "version": trade.proposal_hash,
+                                   "action": "rejected", "note": "Avstår från den här försäljningen."}).status_code == 303
+        with Session(engine) as session:
+            live = active_orders.status(session)
+            assert live["positions"].quantities["SE0017486897"] == 250
+            assert [row.status for row in live["orders"]].count("executed") == 2
+            assert sum(row.status == "rejected" and row.executed_at is None for row in live["orders"]) == 1
+            assert len(read_opening(session, model.scenario).entries) == 7
+    production = app(replace(settings, database="lakebase"))
+    with TestClient(production, base_url="https://testserver") as operator:
+        login(operator, settings.operator_id)
+        assert operator.get(orders_path).status_code == 404
+    engine.dispose()
 
 
 def test_capital_dialogue_is_start_page_and_persists_read_only_turns(dialogue_app):

@@ -69,7 +69,9 @@ def lakebase_detail(request, actor_id, page):
 def lakebase(request, actor_id, counts, period):
     questions = [STATUS] if counts is not None else []
     if period is not None:
-        questions.extend((NAV, CASH, TRADES))
+        questions.extend((NAV, CASH))
+        if not period.opening:
+            questions.append(TRADES)
         if period.analysis.return_pct is not None:
             questions.insert(0, RETURN)
         if period.analysis.allocation is not None:

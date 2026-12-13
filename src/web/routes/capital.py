@@ -206,7 +206,7 @@ def _page(request: Request, actor_id: str, *, work_id=None, version=None, compar
 @router.get(ROOT)
 def board(request: Request):
     actor = area_actor(request)
-    if settings(request).database == "lakebase":
+    if capital_lakebase.active(request):
         return capital_lakebase.overview(request)
     try:
         return _page(request, actor.id)
