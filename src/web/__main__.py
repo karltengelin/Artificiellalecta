@@ -7,6 +7,10 @@ schema som det är och `--affarsdag ÅÅÅÅ-MM-DD` kör varje förfrågan på e
 Servern binds alltid till 127.0.0.1. Certa är entré till de lokala arbetsytorna.
 Databasen väljs med HANDLAGGARE_DB (standard: demo).
 Accessloggen är avstängd: adresserna innehåller personnummer.
+
+Förhandsmiljön (`--db svc_test`, B-065 AP9) förseglar processens miljö innan något annat byggs: driftens adresser
+spärras och nycklarna byts mot förhandsmiljöns egna (`utils.preview_environment`). Miljönotisen visar kopians
+ursprung och koden som körs. Starta den med `scripts/preview/start_preview.py` från en worktree.
 """
 
 from __future__ import annotations
@@ -50,6 +54,8 @@ def main() -> None:
     settings = WebSettings.from_env()
     if args.db:
         settings = replace(settings, database=args.db)
+    if settings.database == "svc_test":
+        settings = preview_settings(settings, parser)
     if (args.affarsdag or args.demo_fil or args.behall_schema) and settings.database != "demo":
         parser.error("--affarsdag, --demo-fil och --behall-schema gäller bara den lokala demodatabasen")
     if args.demo_fil is not None:
@@ -101,6 +107,20 @@ def main() -> None:
     print(f"Bolagets webb: http://{HOST}:{port}  ·  {settings.database_label}{day}",
           flush=True)
     uvicorn.run(app, host=HOST, port=port, access_log=False, proxy_headers=False)
+
+
+def preview_settings(settings: WebSettings, parser: argparse.ArgumentParser) -> WebSettings:
+    """Förhandsmiljön: förseglad miljö, inställningar lästa på nytt efter förseglingen och miljönotisen."""
+    from utils.preview_environment import PreviewError, notice_for, seal_environment
+    from web.config import REPO_ROOT
+
+    try:
+        seal_environment(os.environ)
+        # Kapitalets driftläsning hör till Lakebase och stängs helt, inte bara med en spärrad adress
+        sealed = replace(WebSettings.from_env(), database="svc_test", capital_read_database_url=None)
+        return replace(sealed, preview=notice_for(os.environ["SERVICES_TEST_POSTGRES_URL"], REPO_ROOT))
+    except PreviewError as exc:
+        parser.error(str(exc))
 
 
 if __name__ == "__main__":

@@ -3,8 +3,9 @@
 | Variabel          | Standard | Innehåll                                                       |
 |-------------------|----------|----------------------------------------------------------------|
 | `HANDLAGGARE_ID`  | `karl`   | Handläggarens id – aktören `Actor.human(id)` i händelseloggen  |
-| `HANDLAGGARE_DB`  | `demo`   | `demo` (lokal SQLite), `svc_test` (isolerad Postgres) eller    |
-|                   |          | `lakebase` (beståndet via `DATABASE_URL` – bara uttryckligen)  |
+| `HANDLAGGARE_DB`  | `demo`   | `demo` (lokal SQLite), `svc_test` (förhandsmiljön: kopia av    |
+|                   |          | Lakebase i isolerad Postgres, B-065) eller `lakebase`          |
+|                   |          | (beståndet via `DATABASE_URL` – bara uttryckligen)             |
 
 Lakebase-beståndet väljs aldrig av sig självt: `DATABASE_URL` finns i `.env`
 men används bara med `HANDLAGGARE_DB=lakebase`.
@@ -18,6 +19,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
+from utils.preview_environment import PreviewNotice
 from web.development_github import DEFAULT_REPOSITORY, REPOSITORY_PATTERN
 
 try:
@@ -30,7 +32,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 #: Databaser UI:t kan köras mot, med etikett för sidhuvudet.
 DATABASES = {
     "demo": "DEMO – lokal övningsdata",
-    "svc_test": "TEST – separat testbestånd",
+    "svc_test": "FÖRHANDSMILJÖ – kopia av Lakebase",
     "lakebase": "Lakebase – gemensamt bestånd",
 }
 
@@ -98,6 +100,8 @@ class WebSettings:
     capital_period_file: Path | None = None
     capital_period_checksum: str | None = None
     capital_period_decision: str | None = None
+    #: Förhandsmiljöns notis (B-065, AP9): kopians ursprung och koden som körs. Sätts av `python -m web` i svc_test.
+    preview: PreviewNotice | None = field(default=None, compare=False)
 
     def __post_init__(self) -> None:
         if not _HANDLER_ID.match(self.handler_id):
@@ -108,6 +112,8 @@ class WebSettings:
             raise WebConfigError(
                 f"Okänd databas '{self.database}' – välj {', '.join(DATABASES)} (HANDLAGGARE_DB)"
             )
+        if self.preview is not None and self.database != "svc_test":
+            raise WebConfigError("Förhandsmiljöns notis gäller bara svc_test")
         if (self.business_day is not None or self.keep_schema) and self.database != "demo":
             raise WebConfigError("Simulerad affärsdag och oförändrat schema gäller bara den lokala demodatabasen")
         if self.operator_dataset_id is not None and not re.fullmatch(r"[a-zA-Z0-9_.:-]{1,100}", self.operator_dataset_id):

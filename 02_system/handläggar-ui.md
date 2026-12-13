@@ -92,11 +92,17 @@ första gången. Öppna sedan skrivbordsgenvägen för vald miljö.
 python scripts/web/start_ui.py --db lakebase      # gemensamt bestånd, http://127.0.0.1:8765
 python scripts/web/start_ui.py                    # demodatabas, http://127.0.0.1:8767
 python scripts/web/start_ui.py --reset-demo       # skapa demodatabasen på nytt
-python scripts/web/start_ui.py --db svc_test --port 8766
+python scripts/preview/start_preview.py           # förhandsmiljön ur en worktree, http://127.0.0.1:8766
 ```
 
+**Förhandsmiljön (B-065 AP9).** `svc_test` är förhandsmiljön: en återställbar kopia av Lakebase där
+Karl provar ändringar innan de förs in. Den startas med `scripts/preview/start_preview.py` från en
+worktree (kandidatens kod), aldrig från huvudkatalogen, och återställs med
+`scripts/preview/reset_preview.py`. Varje sida visar en gul miljönotis med kopians backup, när den
+återställdes och vilken branch och commit som körs. Se [AGENTS.md §4.5](../AGENTS.md#45-databaskoordinering-lakebase).
+
 I Claude-appen finns `handlaggare-ui` (Lakebase), `handlaggare-ui-demo` och
-`handlaggare-ui-svc-test` i `.claude/launch.json`.
+`forhandsmiljo` (förhandsmiljön ur sessionens worktree) i `.claude/launch.json`.
 
 **Skrivbordsgenväg (Windows).** Kör `python scripts/web/install_desktop_shortcut.py` en gång från
 huvudcheckouten. Det uppdaterar den vanliga genvägen *Artificiellalecta – handläggare* till
@@ -110,7 +116,7 @@ och öppnar Certa i Chrome i app-läge och helskärm (`--app` och `--start-fulls
 egen lokal profilmapp per databasläge och fallback till standardwebbläsaren om Chrome saknas;
 `F11` lämnar helskärmen och `Ctrl+W`/`Alt+F4` stänger fönstret). Den [lokala startkonfigurationen](operator_inloggning.md#moduler-vid-start)
 avgör om aktuariedialogen och Demo-piloten ansluts.
-Standard är Lakebase på **8765**, separat testbestånd på **8766** och demo på **8767**.
+Standard är Lakebase på **8765**, förhandsmiljön på **8766** och demo på **8767**.
 En egen port kan anges med `-Port` (eller `--port` i Pythonkommandona).
 Startskriptet kontrollerar `/_instance` innan webbläsaren öppnas. En körande app med fel databas,
 en okänd app eller en äldre version utan Certa-inloggning blockeras med ett tydligt fel.
@@ -125,13 +131,14 @@ För att kunna stoppa en server i terminalen kan den i stället startas med `sta
 | Databas | Var | Tabeller |
 |---|---|---|
 | `demo` | `data/handlaggare_demo.db` (SQLite, gitignorerad) | Skapas med demobeståndet (`src/utils/demo_data.py`) om filen saknas |
-| `svc_test` | Schemat `handlaggare_ui` i `SERVICES_TEST_POSTGRES_URL` | Skapas med demobeståndet om schemat är tomt. Vägrar om adressen är `DATABASE_URL` |
+| `svc_test` | Förhandsmiljön: schemat `forhandsmiljo` i `SERVICES_TEST_POSTGRES_URL`, en kopia av Lakebase | Skapas aldrig här; kopian läses in med `scripts/preview/reset_preview.py`. Starten vägrar om kopian saknas eller om adressen är samma databas som någon av driftens adresser. Processens miljö förseglas (`src/utils/preview_environment.py`) |
 | `lakebase` | Beståndet via `DATABASE_URL` | Skapas aldrig. Schemaändringar görs bara med migrationsskript (T3-mönstret) |
 
 Pythonkommandot utan databasval behåller demoläget; den vanliga genvägen väljer Lakebase
 uttryckligen med `--db lakebase`. `DATABASE_URL` i `.env` räcker alltså inte för att ändra
 utvecklingskommandots databasval. Sidhuvudet visar **Lakebase – gemensamt bestånd**,
-**DEMO – lokal övningsdata** eller **TEST – separat testbestånd**. Mot Lakebase finns även en röd varning.
+**DEMO – lokal övningsdata** eller **FÖRHANDSMILJÖ – kopia av Lakebase**. Mot Lakebase finns även en röd varning,
+och i förhandsmiljön en gul miljönotis med kopians ursprung och koden som körs.
 Ett läsfel i menyn visas som ett anslutningsfel på sidan; appen byter aldrig automatiskt till demo.
 `/_instance` visar appens identitet, databasläge och stöd för Certa och miljöbyte,
 och är ingen kontroll av databasanslutningen.
@@ -143,7 +150,7 @@ jämföras och föras över kontrollerat om de ska bevaras.
 
 ### Byta datakälla i gränssnittet
 
-Öppna kontot längst ned i sidomenyn, där den aktuella miljön, **Demo**, **Test** eller **Lakebase**, visas.
+Öppna kontot längst ned i sidomenyn, där den aktuella miljön, **Demo**, **Förhandsmiljö** eller **Lakebase**, visas.
 Välj **Lakebase – gemensamt bestånd (Postgres)** eller **Demo – lokal övningsdata (SQLite)**
 under **Datakälla** och klicka **Byt miljö**. Bytet går till målmiljöns startsida
 och gäller bara den aktuella fliken. Andra flikar, öppna ärenden och deras servrar behåller
@@ -155,7 +162,7 @@ Om porten är ledig startas en separat lokal server från samma checkout och Pyt
 på Windows körs den dolt. Om porten används av fel eller en äldre app visas ett fel.
 En påbörjad start återanvänds vid nytt försök; inga befintliga processer stoppas automatiskt.
 Lakebase och demo använder standardportarna **8765** respektive **8767** som mål även om
-den nuvarande servern har startats med en egen port. Testmiljön `svc_test` startas inte från väljaren.
+den nuvarande servern har startats med en egen port. Förhandsmiljön `svc_test` startas inte från väljaren, eftersom den kör en kandidats worktree och inte samma checkout.
 
 Med JavaScript varnas du före byte om ett skrivformulär har osparade ändringar. Avbryter du,
 eller misslyckas miljökontrollen, är formuläret kvar med sina värden. Byte blockeras medan
