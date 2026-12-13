@@ -141,7 +141,7 @@
         {% endfor %}</dl>
         <p class="muted">Källa <code>{{ source }}</code></p>
       </details>
-      {% else %}
+      {% elif not settings.capital_order_test %}
       <p class="muted">Lakebases driftstatus är tillfälligt otillgänglig.</p>
       {% endif %}
       {% if answer %}
