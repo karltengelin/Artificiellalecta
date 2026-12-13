@@ -56,6 +56,21 @@ class Coder(Protocol):
     def propose(self, task: CodingTask, workspace: Path, timeout: float) -> EditProposal: ...
 
 
+class CoderUsage(BaseModel):
+    """Läge, leverantör, modell och användning för en körning (B-060). Aldrig nyckeln."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    provider: Literal["claude", "codex"]
+    auth: Literal["subscription", "api_key"]
+    model: str | None = None
+    calls: int = 0
+    cost_usd: float = 0.0
+    budget_usd: float
+    # I licensläget är kostnaden CLI:ts beräkning, inte en faktisk debitering.
+    estimated: bool
+
+
 class CodingAttempt(BaseModel):
     plan: str
     diff: str
@@ -72,6 +87,7 @@ class CodingResult(BaseModel):
     baseline: TestEvidence | None = None
     attempts: tuple[CodingAttempt, ...] = ()
     outcome: Literal["tests_passed", "needs_human", "limit_reached", "blocked", "superseded"]
+    coder: CoderUsage | None = None
 
     def review(self) -> ReviewReferences:
         if self.outcome != "tests_passed":
@@ -130,6 +146,24 @@ def _apply_proposal(workspace: Path, files: Mapping[str, str], proposal: EditPro
                                     fromfile=f"a/{proposal.path}", tofile=f"b/{proposal.path}"))
     # difflib behöver en separat markör för ändrade rader utan avslutande radbrytning.
     return "".join(line if line.endswith("\n") else line + "\n\\ No newline at end of file\n" for line in diff)
+
+
+def _usage(coder: Coder) -> CoderUsage | None:
+    usage = getattr(coder, "usage", None)
+    return usage if isinstance(usage, CoderUsage) else None
+
+
+def _journal_usage(journal: FileJournal, coder: Coder, attempt: int) -> None:
+    if (usage := _usage(coder)) is not None:
+        journal.append("development_coder_usage", attempt=attempt, **usage.model_dump())
+
+
+def read_result(directory: Path, run_id: UUID) -> CodingResult | None:
+    """Körningens resultatfil, om den finns och följer kontraktet."""
+    try:
+        return CodingResult.model_validate_json((directory / str(run_id) / "result.json").read_bytes())
+    except (OSError, ValidationError):
+        return None
 
 
 def run_development_case(
@@ -195,7 +229,10 @@ def _run(store: ChangeRequests, scope: ChangeQueueRun, case_id: UUID, coder: Cod
                 task = CodingTask(case_id=case_id, goal=case.draft.need, acceptance=case.draft.acceptance,
                                   base_commit=base_commit, files=files, feedback=feedback)
                 journal.append("development_edit_requested", attempt=attempt_number, task_hash=digest(task.model_dump()))
-                proposal = coder.propose(task, workspace, _remaining(deadline))
+                try:
+                    proposal = coder.propose(task, workspace, _remaining(deadline))
+                finally:
+                    _journal_usage(journal, coder, attempt_number)
                 _remaining(deadline)
                 store.check_claim(scope, case_id)
                 diff = _apply_proposal(workspace, files, proposal)
@@ -230,8 +267,8 @@ def _run(store: ChangeRequests, scope: ChangeQueueRun, case_id: UUID, coder: Cod
         outcome = "blocked"
 
     result = CodingResult(run_id=scope.run_id, case_id=case_id, branch=branch, base_commit=base_commit,
-                          head_commit=head_commit,
-                          baseline=baseline, attempts=tuple(attempts), outcome=outcome)
+                          head_commit=head_commit, baseline=baseline, attempts=tuple(attempts), outcome=outcome,
+                          coder=_usage(coder))
     artifact_dir = journal.path.with_suffix("")
     artifact_dir.mkdir()
     with (artifact_dir / "result.json").open("x", encoding="utf-8") as artifact:

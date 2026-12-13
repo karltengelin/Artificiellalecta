@@ -7,6 +7,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import ValidationError
 from starlette.concurrency import run_in_threadpool
 
+from agents.development import CoderUsage, read_result
 from services.change_releases import STEPS
 from services.change_requests import STATUS_MOVES, ChangeRequestDraft, ChangeRequests, ReviewReferences
 from services.development_demo import OutcomeUnknown
@@ -96,6 +97,19 @@ async def create_request(request: Request):
     return RedirectResponse(f"{BASE}/{item.id}", status_code=303, headers=HEADERS)
 
 
+def coder_usage(request: Request, item) -> CoderUsage | None:
+    """Kodarens läge och användning ur körningens resultatfil (B-060), aldrig nyckeln."""
+    run_id = item.agent_run_id
+    if run_id is None and item.review is not None:
+        run_id = item.review.code_ref.split("/", 1)[0]
+    try:
+        run = UUID(str(run_id))
+    except ValueError:
+        return None
+    result = read_result(request.app.state.development_runs, run)
+    return result.coder if result is not None and result.case_id == item.id else None
+
+
 @router.get("/{request_id}")
 def request_detail(request: Request, request_id: str):
     actor = area_actor(request)
@@ -106,6 +120,7 @@ def request_detail(request: Request, request_id: str):
     github = request.app.state.development_github
     return respond(request, "change_request.html", {
         "item": item,
+        "coder_usage": coder_usage(request, item),
         "moves": STATUS_MOVES[item.status],
         "release": request.app.state.change_releases.read(actor, item.id, preview=True),
         "github_repository": github.repository,

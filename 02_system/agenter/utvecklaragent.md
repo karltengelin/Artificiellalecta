@@ -41,8 +41,11 @@ tester sparar körningen referenser till diff och testbevis och lämnar
 och den gemensamma historiken. Operatören kan ta över och spärra den tidigare
 körningens överlämning.
 
-Den lokala körningen använder fiktivt underlag och en skriptad kodare.
-Codex CLI-adaptern är verifierad med en processdubbel. Automatisk bevakning
+Den lokala körningen använder fiktivt underlag och den kodare operatören väljer
+(B-060): `ClaudeCli` eller `CodexCli`, med licens eller API-nyckel och kostnadstak per
+ärende (D7). Båda adaptrarna är provade med processdubblar. `ClaudeCli` verifieras med
+en kort riktig körning efter operatörens OK. Den skriptade kodaren finns bara som
+testdubbel och i U6:s policyprov. Automatisk bevakning
 och villkoren för när kön ska starta en körning behandlas separat.
 
 ### Kod och införande

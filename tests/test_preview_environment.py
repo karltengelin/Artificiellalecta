@@ -229,6 +229,8 @@ def test_starting_the_web_in_the_preview_seals_the_process(monkeypatch):
 
     env = drift_environment(HANDLAGGARE_DB="svc_test", KAPITAL_ORDERPROV="true")
     monkeypatch.setattr(os, "environ", env)
+    # Provet gäller bara den syntetiska miljön, aldrig den riktiga .env.
+    monkeypatch.setattr("web.config.load_dotenv", None)
     monkeypatch.setattr("utils.preview_environment.notice_for", lambda url, root: pe.PreviewNotice(COPY, CODE))
     parser = entry.argparse.ArgumentParser()
     unsealed = WebSettings.from_env()

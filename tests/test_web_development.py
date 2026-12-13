@@ -28,9 +28,9 @@ from scripts.demo.run_development_case import (
     DRAFT,
     FILE,
     SOURCE,
-    ScriptedCoder,
     verify_quote,
 )
+from scripts.demo.run_sandbox_policy import ScriptedCoder
 from scripts.demo.run_sandbox_policy import main as sandbox_main
 from scripts.demo.run_sandbox_policy import prepare as prepare_sandbox
 from services import Actor

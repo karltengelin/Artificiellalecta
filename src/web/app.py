@@ -21,6 +21,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from agents.capital_dialogue import CapitalDialogue
 from agents.case_workspace import CaseWorkspace
+from agents.development import DEFAULT_RUN_DIR
 from agents.handler_dialogue import HandlerDialogue
 from agents.mission_archive import MissionArchive
 from ai import AIClient
@@ -104,6 +105,7 @@ def create_app(
         app.state.company_missions = build_company_missions(
             settings, service, change_requests, app.state.change_releases, ai=company_ai,
         )
+    app.state.development_runs = DEFAULT_RUN_DIR
     app.state.development_github = GitHubReader(
         settings.development_github_repository, settings.development_github_token,
     ) if app.state.change_requests is not None else None

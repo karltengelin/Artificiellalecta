@@ -1,6 +1,7 @@
 # ClaudeCli-adapter och val av inloggning – beslutsförslag
 
-> **Status:** Förslag 2026-12-06. §2–§4 är beslutade som B-060 (2026-12-06). Inget är byggt.
+> **Status:** Förslag 2026-12-06. §2–§4 är beslutade som B-060 (2026-12-06). Byggordningens steg 2–4
+> är byggda 2026-12-13 inom B-065 AP9, se §8. Steg 1, den korta verifierande körningen, återstår.
 > Nivåtrappan i §5 är inte beslutad och ligger i [idélistan](../../02_system/idelista.md).
 > **Hör till:** [Projekt 11](PROJEKTPLAN.md), U3 (kodkontraktet) och U6 (sandlådan).
 > **Bygger på:** B-023, B-025, B-006, `02_system/harness.md` §10 och
@@ -158,3 +159,32 @@ det tekniskt möjligt att byta kodare.
   status ej kontrollerad.
 - [OpenAI Codex: CI/CD-autentisering](https://developers.openai.com/codex/auth/ci-cd-auth)
 - [OpenAI Codex: icke-interaktivt läge](https://developers.openai.com/codex/noninteractive)
+
+## 8. Byggt 2026-12-13 (B-065 AP9, D7)
+
+- **`ClaudeCli`** (`src/agents/development_claude.py`) anropar
+  `claude -p --output-format json --json-schema <EditProposal> --tools "" --no-session-persistence
+  --strict-mcp-config --mcp-config {"mcpServers":{}} --setting-sources project --max-budget-usd <rest>`.
+  I `api_key` läggs `--bare` till, som bara läser `ANTHROPIC_API_KEY` och aldrig inloggning eller
+  nyckelring. Modell kan väljas med `DEVELOPMENT_CLAUDE_MODEL`. Flaggorna är kontrollerade mot
+  `claude --help` för version 2.1.81. Kuvertets fält (`structured_output`, `result`, `is_error`,
+  `total_cost_usd`, `modelUsage`) är inte verifierade förrän den korta körningen är gjord.
+- **Kostnadstak per ärende (D7):** `DEVELOPMENT_CASE_BUDGET_USD` eller `--budget-usd`, standard 1 USD,
+  högst 10 USD. Varje anrop får det som återstår som `--max-budget-usd`. När taket är nått startas
+  inget nytt anrop och körningen blir `blocked`. Saknar kuvertet kostnad räknas anropet som att det tog
+  resten av taket.
+- **Fabriken** (`src/agents/development_coder.py`) kräver `DEVELOPMENT_CODER` och
+  `DEVELOPMENT_CODER_AUTH`. Barnprocessen ärver bara systemvariabler, aldrig `.env`. I `subscription`
+  får den ingen leverantörsnyckel och använder en egen profilmapp,
+  `DEVELOPMENT_CLAUDE_CONFIG_DIR` (standard `~/.artificiellalecta/claude-utveckling`), via
+  `CLAUDE_CONFIG_DIR`. Operatören loggar in där en gång:
+  `$env:CLAUDE_CONFIG_DIR="<mappen>"; claude auth login`. I `api_key` används bara
+  `ANTHROPIC_API_KEY_UTVECKLING` respektive `OPENAI_API_KEY_UTVECKLING`. Licensläget kräver att
+  operatören startar körningen. Codex-adaptern har inget kostnadstak.
+- **Journal och ärende:** varje anrop ger händelsen `development_coder_usage` med läge, leverantör,
+  modell, anrop, kostnad och tak. `result.json` får fältet `coder`, och ärendesidan visar raden
+  *Kodare*. I licensläget står kostnaden som beräknad.
+- **Demoskriptet** `scripts/demo/run_development_case.py` kör vald kodare (`--coder`, `--auth`,
+  `--budget-usd`). Den skriptade kodaren ligger kvar som testdubbel i U6:s policyprov
+  (`scripts/demo/run_sandbox_policy.py`), som prövar sandlådan och inte kodaren.
+- **Webben** startar ingen kodkörning i dag. Den läser bara körningens resultat.

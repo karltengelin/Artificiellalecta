@@ -57,8 +57,10 @@ för flyttar och länkbyten. Tidigare ärenden ligger kvar i `change_requests`.
 
 ## Prova U3 i demo
 
-Kör `python scripts/demo/run_development_case.py --operator-id karl` från
-arbetskopian. Använd ditt lokala operatörs-ID om det är ett annat än `karl`.
+Kör `python scripts/demo/run_development_case.py --operator-id karl --coder claude --auth subscription`
+från arbetskopian. Kodare och betalväg har inget standardvärde (B-060) och kan i stället anges
+med `DEVELOPMENT_CODER` och `DEVELOPMENT_CODER_AUTH` i `.env`. Körningen går mot en riktig
+modell med kostnadstak per ärende (`--budget-usd`, standard 1 USD). Använd ditt lokala operatörs-ID om det är ett annat än `karl`.
 Skriptet registrerar ett fiktivt offertfel i den lokala demofilen och ger
 utvecklaragentens körning mandat till just det ärendet. Skriptet provar två
 fiktiva kontrollfall. Den första patchen ger ett testfel och teståterkopplingen
@@ -97,7 +99,7 @@ testbeviset. Äldre U2-ärenden kan visas med tidigare status utan U3-underlag.
   övertagande och granskningsreferenser. Boarden och detaljen läser samma
   projektion.
 
-Demokommandot använder en skriptad kodare. Provet för `CodexCli` ersätter
+Demokommandot kör den valda kodaren. Proven för `CodexCli` och `ClaudeCli` ersätter
 CLI-processen med en lokal testdubbel som använder samma uppdrags- och
 svarskontrakt. Adaptern följer OpenAI Docs för schemavaliderad utdata från
 `codex exec` och använder skrivskyddat läge. En körning med riktig modell
@@ -274,8 +276,10 @@ externa integrationer och behörigheter enligt AGENTS.md.
 Lakebase, med webben ur kandidatens worktree på port 8766 och en miljönotis om kopian och koden. Se
 [AGENTS.md §4.5](../../AGENTS.md#45-databaskoordinering-lakebase). Ärendena K13 och K14 körs där.
 
-Beslutat men inte byggt (B-060): [ClaudeCli-adapter och val mellan personlig licens och
-API-nyckel](CLAUDECLI_BESLUTSFORSLAG.md). Utvecklaragentens bredare mandat (nivåtrappan) är
+**`ClaudeCli` och kodarvalet (B-060, byggt 2026-12-13 inom B-065 AP9):** `src/agents/development_claude.py`
+och fabriken `src/agents/development_coder.py`. Se [förslaget](CLAUDECLI_BESLUTSFORSLAG.md) §8 för
+flaggor, miljö och kostnadstak. Den korta verifierande körningen med riktig modell återstår och
+kräver operatörens OK. Utvecklaragentens bredare mandat (nivåtrappan) är
 en idé i [idélistan](../../02_system/idelista.md) och inte beslutad.
 
 Bygg i ordning från U1. Projekt 4 äger regel och förväntad verksamhetseffekt,

@@ -1,8 +1,14 @@
-"""Kör ett fiktivt ändringsärende med lokala testdubblar för kod, GitHub och införande."""
+"""Kör ett fiktivt ändringsärende med vald kodare och lokala testdubblar för GitHub och införande.
+
+Kodaren väljs med --coder och --auth eller DEVELOPMENT_CODER och DEVELOPMENT_CODER_AUTH i .env
+(B-060). Inget har standardvärde. Kostnadstaket per ärende (D7) anges med --budget-usd eller
+DEVELOPMENT_CASE_BUDGET_USD, annars 1 USD. Underlaget är det fiktiva offertfelet.
+"""
 
 from __future__ import annotations
 
 import argparse
+import os
 import sqlite3
 import sys
 from contextlib import closing
@@ -12,7 +18,10 @@ from uuid import UUID, uuid4
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from agents.development import CodingResult, CodingTask, EditProposal, TestEvidence, run_development_case  # noqa: E402
+from dotenv import load_dotenv
+
+from agents.development import CodingResult, TestEvidence, run_development_case  # noqa: E402
+from agents.development_coder import CoderConfigError, build_coder, choice_from
 from services.change_releases import ChangeReleases  # noqa: E402
 from services.change_requests import DEVELOPER, ChangeQueueRun, ChangeRequestDraft, ChangeRequests  # noqa: E402
 from services.contract import Actor  # noqa: E402
@@ -49,17 +58,6 @@ def verify_quote(workspace: Path) -> TestEvidence:
     return TestEvidence(passed=not mismatches, summary=" ".join(mismatches) or "2 av 2 kontrollfall godkända.")
 
 
-class ScriptedCoder:
-    def propose(self, task: CodingTask, workspace: Path, timeout: float) -> EditProposal:
-        # Första ändringen klarar rabatten men inte nollfallet. Rätta efter teståterkopplingen.
-        corrected = "rabatt 0" in task.feedback.summary
-        return EditProposal(
-            plan="Pröva rabattberäkningen och kontrollera priset även utan rabatt.",
-            path=FILE, before=":price + :discount",
-            after=":price - :discount" if corrected else ":price - 200",
-        )
-
-
 def stage_candidate(delivery: DemoDelivery, result: CodingResult) -> None:
     """Betrodd demokod lämnar den faktiskt testade committen till GitHub-dubbeln."""
     refs = result.review()
@@ -92,7 +90,20 @@ def main() -> int:
     mode.add_argument("--prepare-release", action="store_true", help="Lämna testad kod till den lokala GitHub-dubbeln.")
     mode.add_argument("--request-merge", type=UUID, metavar="ÄRENDE-ID",
                       help="Låt ärendets utvecklaragent begära merge av den godkända demoversionen.")
+    parser.add_argument("--coder", choices=["claude", "codex"], help="Åsidosätter DEVELOPMENT_CODER.")
+    parser.add_argument("--auth", choices=["subscription", "api_key"], help="Åsidosätter DEVELOPMENT_CODER_AUTH.")
+    parser.add_argument("--budget-usd", type=float, help="Kostnadstak för ärendet i USD (D7).")
     args = parser.parse_args()
+    coder = None
+    if not args.request_merge:
+        load_dotenv()
+        try:
+            choice = choice_from(os.environ, coder=args.coder, auth=args.auth, budget_usd=args.budget_usd)
+            # Skriptet startas av operatören själv. Ett schemalagt jobb ska bygga kodaren med api_key.
+            coder = build_coder(choice, os.environ, started_by_operator=True)
+        except CoderConfigError as exc:
+            parser.error(str(exc))
+        print(f"Kodare: {choice.label}")
     settings = WebSettings(operator_id=args.operator_id)
     engine = demo_engine(settings.demo_path)
     try:
@@ -112,13 +123,18 @@ def main() -> int:
         scope = ChangeQueueRun(actor=DEVELOPER, run_id=uuid4(), requested_by=settings.operator_id,
                                allowed_requests={case_id})
         (queued,) = store.list_new(scope)
-        result = run_development_case(store, scope, queued.id, coder=ScriptedCoder(),
+        result = run_development_case(store, scope, queued.id, coder=coder,
                                       files={FILE: SOURCE}, verify=verify_quote)
         item = store.get(operator, case_id)
         if args.prepare_release and item.status == "waiting_review":
             stage_candidate(delivery, result)
         print(f"Ändringsärende /central/utveckling/{case_id}")
         print(f"Körning {scope.run_id} · {result.outcome} · {item.status}")
+        if result.coder is not None:
+            usage = result.coder
+            kind = "beräknad" if usage.estimated else "debiterad"
+            print(f"Modell {usage.model or 'okänd'} · {usage.calls} anrop · {kind} kostnad "
+                  f"{usage.cost_usd:.4f} av {usage.budget_usd:.2f} USD")
         return int(item.status != "waiting_review")
     finally:
         engine.dispose()

@@ -1,4 +1,8 @@
-"""Starta eller följ ett uttryckligt U6-prov med enbart lokala testdubblar."""
+"""Starta eller följ ett uttryckligt U6-prov med enbart lokala testdubblar.
+
+Provet gäller sandlådans policy, inte kodaren. Därför används den skriptade kodaren här, som
+en testdubbel (B-060). Riktig kodare körs med run_development_case.py.
+"""
 
 from __future__ import annotations
 
@@ -13,11 +17,10 @@ sys.path[:0] = [str(REPO_ROOT / "src"), str(REPO_ROOT)]
 
 from pydantic import ValidationError
 
-from agents.development import run_development_case
+from agents.development import CodingTask, EditProposal, run_development_case
 from agents.development_sandbox import QUOTE_BEFORE, QUOTE_FILE, QuoteSandbox
 from scripts.demo.run_development_case import (
     DRAFT,
-    ScriptedCoder,
     stage_candidate,
     verify_quote,
 )
@@ -28,6 +31,19 @@ from services.db import session_factory_for
 from services.development_demo import DemoDelivery, OutcomeUnknown, demo_target
 from services.errors import AccessDeniedError, ConflictError
 from web.database import demo_engine
+
+
+class ScriptedCoder:
+    """Testdubbel med fasta svar. Ingen modell körs."""
+
+    def propose(self, task: CodingTask, workspace: Path, timeout: float) -> EditProposal:
+        # Första ändringen klarar rabatten men inte nollfallet. Rätta efter teståterkopplingen.
+        corrected = "rabatt 0" in task.feedback.summary
+        return EditProposal(
+            plan="Pröva rabattberäkningen och kontrollera priset även utan rabatt.",
+            path=QUOTE_FILE, before=":price + :discount",
+            after=":price - :discount" if corrected else ":price - 200",
+        )
 
 
 def prepare(directory: Path, store: ChangeRequests, delivery: DemoDelivery, operator: Actor) -> tuple[SandboxGrant, ChangeQueueRun]:
