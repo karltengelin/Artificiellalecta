@@ -79,15 +79,19 @@ areas:
     label: Samtal med portföljförvaltningsagenten
     dialog: true
     prefixes: [/team/kapital/samtal]
-    environments: [demo, lakebase]
+    environments: [demo, lakebase, svc_test]
     pages:
       - {path: /team/kapital/samtal, label: Nytt samtal}
   kapital:
     label: Kapitalförvaltning
     prefixes: [/team/kapital]
-    environments: [demo, lakebase]
+    environments: [demo, lakebase, svc_test]
     pages:
       - {path: /team/kapital, label: Översikt}
+      - {path: /team/kapital/innehav, label: Innehav, environments: [lakebase, svc_test]}
+      - {path: /team/kapital/bolag, label: Bolagsanalys, environments: [lakebase, svc_test]}
+      - {path: /team/kapital/orderprov, label: Köp och sälj, environments: [svc_test]}
+      - {path: /team/kapital/omvarldsbevakning, label: Omvärldsbevakning, environments: [svc_test]}
       - {path: /team/kapital/bevakning, label: Morgonbevakning, environments: [demo]}
       - {path: /team/kapital/order, label: Order och likvid, environments: [demo, lakebase]}
   utveckling:
@@ -120,7 +124,7 @@ roles:
     label: Kapitalförvaltare
     start: /team/kapital/samtal
     areas: [kapital_samtal, kapital]
-    decisions: []
+    decisions: [approve_capital_order]
   compliance:
     label: Compliance
     start: /start

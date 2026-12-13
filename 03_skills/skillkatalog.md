@@ -58,15 +58,18 @@ Skills som agenter kan få som verktyg, enligt `src/agents/ecosystem.yaml`. Varj
 | `list_regulatory_documents` | `regelverk` | gateway `list_regulatory_documents` | read | Nej | – (gatewayens policy) | actuary_agent (Aktuarieagent), case_handler (Handläggaragent), company_orchestrator (Bolagsorkestratör), compliance_agent (Compliance-agent) |
 | `list_valuation_bases` | `antaganden` | `list_valuation_bases` | read | Nej | AGENT | actuary_agent (Aktuarieagent) |
 | `list_valuation_runs` | `aktuariell` | `list_valuation_runs` | read | Nej | AGENT | actuary_agent (Aktuarieagent) |
+| `preview_capital_order` | `portfolj` | gateway `preview_capital_order` | read | Nej | – (gatewayens policy) | portfolio_manager_agent (Portföljförvaltningsagent) |
 | `read_capital_approved_period` | `portfolj` | gateway `read_capital_approved_period` | read | Nej | – (gatewayens policy) | portfolio_manager_agent (Portföljförvaltningsagent) |
 | `read_capital_lakebase_status` | `portfolj` | gateway `read_capital_lakebase_status` | read | Nej | – (gatewayens policy) | portfolio_manager_agent (Portföljförvaltningsagent) |
 | `read_capital_market` | `marknadsdata` | gateway `read_capital_market` | read | Nej | – (gatewayens policy) | equity_analyst_agent (Aktieanalytikeragent), portfolio_manager_agent (Portföljförvaltningsagent) |
+| `read_capital_order` | `portfolj` | gateway `read_capital_order` | read | Nej | – (gatewayens policy) | portfolio_manager_agent (Portföljförvaltningsagent) |
 | `read_capital_portfolio` | `portfolj` | gateway `read_capital_portfolio` | read | Nej | – (gatewayens policy) | portfolio_manager_agent (Portföljförvaltningsagent) |
 | `read_capital_watch` | `portfolj` | gateway `read_capital_watch` | read | Nej | – (gatewayens policy) | portfolio_manager_agent (Portföljförvaltningsagent) |
 | `read_regulatory_document` | `regelverk` | gateway `read_regulatory_document` | read | Nej | – (gatewayens policy) | actuary_agent (Aktuarieagent), case_handler (Handläggaragent), company_orchestrator (Bolagsorkestratör), compliance_agent (Compliance-agent) |
 | `register_salary_report` | `kunddata` | `register_salary_report` | write | Ja | APPROVAL | case_handler (Handläggaragent) |
 | `save_equity_draft` | `bolagsanalys` | gateway `save_equity_draft` | write | Nej | – (gatewayens policy) | equity_analyst_agent (Aktieanalytikeragent) |
 | `save_portfolio_draft` | `portfolj` | gateway `save_portfolio_draft` | write | Nej | – (gatewayens policy) | portfolio_manager_agent (Portföljförvaltningsagent) |
+| `search_capital_news` | `marknadsdata` | gateway `search_capital_news` | read | Nej | – (gatewayens policy) | equity_analyst_agent (Aktieanalytikeragent), portfolio_manager_agent (Portföljförvaltningsagent) |
 | `set_policy_paid_up` | `kunddata` | `set_policy_paid_up` | write | Ja | APPROVAL | – |
 | `start_case_work` | `arbetslistor` | gateway `start_case_work` | write | Ja | – (gatewayens policy), kräver handläggarens arbetslistmandat (B-063) | case_handler (Handläggaragent) |
 | `write_draft` | `dokument` | gateway `write_draft` | write | Nej | – (gatewayens policy) | actuary_agent (Aktuarieagent), compliance_agent (Compliance-agent) |

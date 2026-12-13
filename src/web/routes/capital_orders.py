@@ -18,11 +18,12 @@ from web.handler import render, settings
 from web.operator_auth import area_action, area_actor, operator_action
 from web.operator_forms import HEADERS
 from web.routes.auth import auth_form
-from web.routes import capital_active_orders
+from web.routes import capital_active_orders, capital_monitoring
 from web.routes.capital import _error, workspace_path
 
 router = APIRouter()
 router.include_router(capital_active_orders.router)
+router.include_router(capital_monitoring.router)
 ROOT = "/team/kapital/order"
 NAMES = {"TEST-RANTA": "Syntetisk räntefond", "TEST-GLOBAL": "Syntetisk global aktiefond",
          "TEST-SVERIGE": "Syntetisk svensk aktiefond"}
