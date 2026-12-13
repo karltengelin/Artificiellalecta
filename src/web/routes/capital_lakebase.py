@@ -209,9 +209,14 @@ def _ask(request, form, question, kind, ident):
                                    for turn in history[-6:])[-12000:]
             try:
                 selected_context = view.selected(chosen)
-                answer = answer_question(question, counts, None if kind == "companies" else period,
-                                         context=selected_context, history=previous,
-                                         view_readings=page.readings if page else None)
+                if settings(request).capital_order_test:
+                    answer = answer_question(question, counts, None if kind == "companies" else period,
+                                             context=selected_context, history=previous, public_news=True,
+                                             view_readings=page.readings if page else None)
+                else:
+                    answer = answer_question(question, counts, None if kind == "companies" else period,
+                                             context=selected_context, history=previous,
+                                             view_readings=page.readings if page else None)
             except (AIError, HarnessError):
                 answer = None
             if answer:

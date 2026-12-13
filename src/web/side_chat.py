@@ -52,7 +52,7 @@ TEAMS = {
 LAKEBASE_CAPITAL = Team(
     root=TEAMS["kapital"].root, state="", who="Portföljförvaltningsagenten",
     open_label="Visa samtalet", hint="Fråga om kapitalöversikten eller välj ett avsnitt som kontext.",
-    note="Kapitalförvaltaren bereder. Operatören beslutar.",
+    note="Kapitalförvaltaren och operatören fattar besluten.",
     working="Portföljförvaltningsagenten läser underlaget …", unavailable="Kapitalunderlaget är otillgängligt.",
 )
 

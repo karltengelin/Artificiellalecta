@@ -37,6 +37,8 @@ MAX_STOCK = Decimal(".03")
 MAX_STOCKS = Decimal(".125")
 QUOTE_SOURCE = "certa-aktiv-syntetisk-kurs-v1"
 POLICY = "SD-KAP-SIM-001 v0.1"
+APPROVE_ORDER = "approve_capital_order"
+REVIEW_ROLES = frozenset({"operator", "kapitalforvaltare"})
 STATUS = {"proposed": "Väntar på beslut", "approved": "Godkänd", "rejected": "Avslagen", "executed": "Bokad"}
 EXPOSURES = {
     FUND_IDS[0]: RISK_INPUT["TEST-RANTA"],
@@ -195,8 +197,8 @@ def status(session):
     portfolio, opening = _portfolio(session)
     trades = _trades(portfolio)
     moment = known_at(_clock(trades))
-    fields = ("id", "status", "side", "quantity", "reason", "proposed_by", "proposal_hash", "proposal_basis",
-              "approved_by", "approval_basis", "executed_at", "execution_basis", "rejected_by", "rejection_reason")
+    fields = ("id", "status", "side", "quantity", "limit_price", "reason", "proposed_by", "proposal_hash", "proposal_basis",
+              "approved_by", "approval_role", "approval_basis", "executed_at", "execution_basis", "rejected_by", "rejection_reason")
     ordered = sorted(trades, key=lambda trade: (trade.proposed_at, trade.id), reverse=True)
     return {
         "opening": opening, "positions": value_portfolio(portfolio, _quotes(opening, moment), moment),
@@ -206,10 +208,27 @@ def status(session):
     }
 
 
-def propose(session, *, ident: UUID, day: date, instrument: str, side: str, quantity: int, reason: str, actor: str):
-    reason = reason.strip()
+def _intent(instrument, side, quantity):
     if instrument not in STOCK_IDS or side not in {"buy", "sell"} or not 1 <= quantity <= 1_000_000:
         raise InvalidInputError("Välj en tillåten aktieserie, köp eller sälj och ett helt antal aktier.")
+    return OrderIntent(instrument, side, Decimal(quantity))
+
+
+def preview(session, *, instrument, side, quantity):
+    """Beräkna villkoren vid aktuell simulerad beslutsdag utan att spara order."""
+    portfolio, opening = _portfolio(session)
+    day = _clock(_trades(portfolio))
+    intent = _intent(instrument, side, quantity)
+    terms, _, projection = _prepare(portfolio, opening, day, intent, "analys")
+    row = terms.orders[0]
+    return projection | {"instrument": instrument, "quantity": quantity, "side": side,
+                         "limit_price": str(row.limit_price),
+                         "cash_limit": str(row.max_cash_sek) if row.max_cash_sek is not None else None}
+
+
+def propose(session, *, ident: UUID, day: date, instrument: str, side: str, quantity: int, reason: str, actor: str):
+    reason = reason.strip()
+    intent = _intent(instrument, side, quantity)
     if not 1 <= len(reason) <= 1500:
         raise InvalidInputError("Ange en motivering på högst 1 500 tecken.")
     portfolio, opening = _portfolio(session, lock=True)
@@ -225,7 +244,7 @@ def propose(session, *, ident: UUID, day: date, instrument: str, side: str, quan
             return trade
     if day < _clock(orders) or any(row.status in {"proposed", "approved"} for row in orders):
         raise ConflictError("Avsluta den öppna ordern och välj en affärsdag i provets kronologi.")
-    terms, _, projection = _prepare(portfolio, opening, day, OrderIntent(instrument, side, Decimal(quantity)), actor)
+    terms, _, projection = _prepare(portfolio, opening, day, intent, actor)
     row = terms.orders[0]
     basis.update(group=terms.checksum, projection=projection)
     holding = next(holding for holding in portfolio.holdings if holding.instrument_key == instrument)
@@ -238,7 +257,10 @@ def propose(session, *, ident: UUID, day: date, instrument: str, side: str, quan
     return trade
 
 
-def decide(session, *, ident: UUID, version: str, action: str, note: str, actor: str):
+def decide(session, *, ident: UUID, version: str, action: str, note: str, actor: str, actor_role="operator"):
+    if actor_role not in REVIEW_ROLES or (action == "executed" and actor_role != "operator"):
+        raise AccessDeniedError("Åtgärden kräver behörig mänsklig beslutsroll.",
+                                operation=APPROVE_ORDER, actor_id=actor)
     note = note.strip()
     if not 1 <= len(note) <= 1500:
         raise InvalidInputError("Ange en beslutsmotivering på högst 1 500 tecken.")
@@ -247,9 +269,6 @@ def decide(session, *, ident: UUID, version: str, action: str, note: str, actor:
     if trade is None:
         raise NotFoundError("Ordern finns inte i pilotportföljen.")
     basis = trade.proposal_basis
-    if trade.proposed_by == actor:
-        raise AccessDeniedError("Operatören och förslagets avsändare måste vara olika.",
-                                operation="active_capital_decision", actor_id=actor)
     if version != trade.proposal_hash or canonical_hash(basis) != version:
         raise ConflictError("Godkännandet måste avse den granskade versionen.")
     day = date.fromisoformat(basis["day"])
@@ -272,7 +291,7 @@ def decide(session, *, ident: UUID, version: str, action: str, note: str, actor:
     recorded = datetime.now(UTC).isoformat()
     trade.status = action
     if action == "approved":
-        trade.approved_at, trade.approved_by, trade.approval_role = moment, actor, "operator"
+        trade.approved_at, trade.approved_by, trade.approval_role = moment, actor, actor_role
         trade.approved_proposal_hash = version
         trade.approval_basis = {"approved_version": version, "policy": POLICY_HASH, "note": note, "recorded_at": recorded}
     else:

@@ -56,6 +56,7 @@ pods:
     allowed_effects: [read]
     skills:
       read_capital_market: {gateway_tool: read_capital_market}
+      search_capital_news: {gateway_tool: search_capital_news}
   bolagsanalys:
     owner_team: kapital
     mountable_by: [kapital]
@@ -71,6 +72,8 @@ pods:
     allowed_effects: [read, write]
     skills:
       read_capital_portfolio: {gateway_tool: read_capital_portfolio}
+      read_capital_order: {gateway_tool: read_capital_order}
+      preview_capital_order: {gateway_tool: preview_capital_order}
       read_capital_watch: {gateway_tool: read_capital_watch}
       read_capital_lakebase_status: {gateway_tool: read_capital_lakebase_status}
       read_capital_approved_period: {gateway_tool: read_capital_approved_period}
