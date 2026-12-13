@@ -133,7 +133,7 @@ def test_the_shell_is_the_same_in_every_environment(portal, web, password_hash):
         assert 'href="/central/utveckling"' in page.text
         notice = client.get("/central/utveckling")
         assert notice.template.name == "notice.html"
-        assert "Utveckling finns inte i Test" in notice.text and "finns i Demo" in notice.text
+        assert "Utveckling finns inte i Förhandsmiljö" in notice.text and "finns i Demo" in notice.text
 
 
 def test_actuary_works_in_its_area_but_decisions_stay_with_the_operator(portal):

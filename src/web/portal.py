@@ -12,7 +12,7 @@ from web.roles import Roles
 
 PUBLIC_PATHS = {"/", "/logga-in", "/logga-ut", "/_instance"}
 PRIVATE = {"Cache-Control": "no-store", "Referrer-Policy": "same-origin"}
-ENVIRONMENT_NAMES = {"demo": "Demo", "svc_test": "Test", "lakebase": "Lakebase"}
+ENVIRONMENT_NAMES = {"demo": "Demo", "svc_test": "Förhandsmiljö", "lakebase": "Lakebase"}
 
 
 def roles(request: Request) -> Roles:

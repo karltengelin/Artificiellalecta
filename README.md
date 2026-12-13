@@ -71,7 +71,7 @@ ytor återstår enligt ATT_GORA.
 - Python ≥ 3.11
 - Databricks Lakebase (serverless Postgres) via SQLAlchemy (B-018)
 - Modellagnostisk AI-arkitektur (OpenAI + Anthropic) via eget abstraktionslager i `src/ai/`
-- Lokal webbplattform med Certa som entré. FastAPI + Jinja2 + HTMX ovanpå tjänstelagret. Vanlig skrivbordsgenväg använder Lakebase (8765). DEMO-genvägen och `python scripts/web/start_ui.py` använder lokal övningsdata (8767). Se [start och miljöval](02_system/handläggar-ui.md#3-starta).
+- Lokal webbplattform med Certa som entré. FastAPI + Jinja2 + HTMX ovanpå tjänstelagret. Vanlig skrivbordsgenväg använder Lakebase (8765). DEMO-genvägen och `python scripts/web/start_ui.py` använder lokal övningsdata (8767). Förhandsmiljön (8766) är en återställbar kopia av Lakebase i `svc_test` och startas ur en worktree med `scripts/preview/start_preview.py` (B-065). Se [start och miljöval](02_system/handläggar-ui.md#3-starta).
 - Markdown som primärt informationsformat
 - Git + GitHub för versionskontroll
 

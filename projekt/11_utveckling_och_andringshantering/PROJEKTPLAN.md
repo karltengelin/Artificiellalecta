@@ -270,6 +270,10 @@ externa integrationer och behörigheter enligt AGENTS.md.
   offertprov med egen Git-kopia och separata testdubblar. Granskat läge
   är standard. [Sandlådepolicy, körning och lokala prov](U6_SANDLADEPOLICY.md).
 
+**Förhandsmiljön (B-065 AP9, byggd 2026-12-13):** ändringar provas i `svc_test`, en återställbar kopia av
+Lakebase, med webben ur kandidatens worktree på port 8766 och en miljönotis om kopian och koden. Se
+[AGENTS.md §4.5](../../AGENTS.md#45-databaskoordinering-lakebase). Ärendena K13 och K14 körs där.
+
 Beslutat men inte byggt (B-060): [ClaudeCli-adapter och val mellan personlig licens och
 API-nyckel](CLAUDECLI_BESLUTSFORSLAG.md). Utvecklaragentens bredare mandat (nivåtrappan) är
 en idé i [idélistan](../../02_system/idelista.md) och inte beslutad.

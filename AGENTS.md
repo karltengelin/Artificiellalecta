@@ -87,6 +87,18 @@ Varvet tar backup innan det skriver och håller Postgres-låset `pg_try_advisory
 körningen. Migrationer och manuella körskript kräver som förut backup och operatörens OK, och körs med
 spärrfilen `drift/PAUS` i huvudkatalogen på, så att varvet inte skriver samtidigt.
 
+**Förhandsmiljön (B-065 D3, AP9):** ändringar provas mot Postgres i förhandsmiljön innan de förs in.
+Den är schemat `forhandsmiljo` i den isolerade databasen `svc_test` (`SERVICES_TEST_POSTGRES_URL`), en
+återställbar kopia av Lakebase från en backup på disk. Webben startas på port 8766 med
+`scripts/preview/start_preview.py` ur en worktree (kandidatens kod), aldrig ur huvudkatalogen, och
+återställs med `scripts/preview/reset_preview.py`. Varje sida visar en miljönotis med kopians backup och
+den branch och commit som körs. Processens miljö förseglas innan något byggs: driftens databasadresser
+spärras och AI- och GitHub-nycklar byts mot förhandsmiljöns egna (`FORHANDSMILJO_<namn>` i `.env`) eller
+töms. Inga jobb eller scheman körs där om de inte startas uttryckligen. Förhandsmiljön skriver aldrig
+till Lakebase och läser den inte heller: en färskare kopia kräver först en ny backup av Lakebase
+(`scripts/maintenance/backup_database.py`), och den tas bara efter operatörens OK för just den läsningen.
+Återställningen ersätter kopian, så flagga den till operatören om någon annan prövar något i förhandsmiljön.
+
 ### 4.6 Integration till main
 Egen branch sköts helt av agenten – commit och push kräver inget godkännande i förväg. Merge till `main`
 görs också av agenten själv, men bara efter operatörens explicita muntliga OK i chatten för just den

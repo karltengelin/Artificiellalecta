@@ -54,6 +54,11 @@ Se [MASTER_CONTEXT §1](MASTER_CONTEXT.md#1-vision-och-syfte) och
 - [x] **Beslutet loggat** som B-065 (2026-12-12).
 - [x] **AP2 Guardrail-kontroll (K2)** 2026-12-12: `scripts/operations/check_guardrails.py` försöker sexton saker agenterna inte får göra (G01–G16). Alla nekas med skäl, lokalt och i `svc_test`, där teamens databasroller verkställer G10–G11. Belägget ligger i [guardrailkontroll_belagg.md](02_system/guardrailkontroll_belagg.md), och skydden och fallen beskrivs i [guardrailkartan](02_system/guardrailkarta.md).
 - [x] **AP2 Beslutsrätt per roll (K11)** 2026-12-12: [beslutsratt_per_roll.md](02_system/beslutsratt_per_roll.md) genereras ur registret med `list_decision_rights.py`, och ett test fallerar om den är inaktuell. Läsvyn finns på `/central/beslutsratt` i Bolaget.
+- [x] **AP9 Förhandsmiljön** 2026-12-13: `svc_test` är förhandsmiljön, en återställbar kopia av Lakebase i schemat `forhandsmiljo`, inläst från en backup på disk med januarirepetitionens metod (`scripts/preview/reset_preview.py`). Webben startas ur en worktree på port 8766 (`scripts/preview/start_preview.py`) med miljönotis om kopians backup och koden som körs, och med förseglad miljö: driftens adresser spärras och nycklarna är förhandsmiljöns egna (`FORHANDSMILJO_<namn>`). Beskrivet i AGENTS.md §4.5 och MASTER_CONTEXT §5. En färskare kopia kräver en ny backup av Lakebase med Karls OK.
+- [ ] **AP9 `ClaudeCli`-adaptern** (vecka 53–1, B-060, D7): kort verifierande körning efter Karls OK, när Karl själv har loggat in i Claude CLI. Kostnadstak per ärende.
+- [ ] **AP9 Skarp GitHub-läsning:** Karl lägger in läsnyckeln som `FORHANDSMILJO_DEVELOPMENT_GITHUB_TOKEN` i `.env`.
+- [ ] **AP9 K14** (vecka 2–3): utvecklaragenten genomför ett verkligt litet ändringsärende med riktig modell i förhandsmiljön, och Karl provar kandidaten där före merge och införande.
+- [ ] **AP9 K13** (vecka 2–3): en styrningsändring (budgettak eller ärendepolicy) som ändringsärende, prövad i förhandsmiljön, granskad och införd. Nästa körning visar den nya versionen.
 - [ ] **Kontrollpunkt 2027-02-08:** Karl beslutar om datumet håller.
 - [ ] **Karl ställer in Windows-uppgiften** att köra oavsett inloggning (D8, K4).
 

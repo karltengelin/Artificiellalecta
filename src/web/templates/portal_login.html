@@ -10,6 +10,7 @@
   <script src="/static/portal_login.js?v={{ static_version }}" defer></script>
 </head>
 <body>
+  {% if preview_environment %}<p class="environment-notice" role="status" data-preview-notice>Förhandsmiljö – kopia av Lakebase. Ändringar här når aldrig Lakebase.</p>{% endif %}
   <main class="stage" id="stage">
     <canvas class="neural-field" id="neural-bg" aria-hidden="true"></canvas>
     <button class="brand-trigger" id="open-login" type="button" aria-label="Öppna inloggning för Certa" aria-haspopup="dialog" aria-controls="login" disabled>

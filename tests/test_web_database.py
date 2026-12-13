@@ -105,7 +105,7 @@ def test_svc_test_kraver_isolerad_databas(monkeypatch):
         svc_test_engine()
     monkeypatch.setenv("SERVICES_TEST_POSTGRES_URL", "postgresql://samma")
     monkeypatch.setenv("DATABASE_URL", "postgresql://samma")
-    with pytest.raises(WebConfigError, match="beståndet"):
+    with pytest.raises(WebConfigError, match="DATABASE_URL \\(drift\\)"):
         svc_test_engine()
 
 
@@ -141,6 +141,8 @@ def test_startkommandot_valjer_miljons_port_och_respekterar_overstyrning(monkeyp
     from web.config import WebSettings
 
     monkeypatch.setattr(entry.WebSettings, "from_env", lambda: WebSettings())
+    # Förseglingen och miljönotisen prövas i test_preview_environment.py; här bara porten
+    monkeypatch.setattr(entry, "preview_settings", lambda settings, parser: settings)
     monkeypatch.setattr(entry, "create_app", lambda **kwargs: kwargs["settings"])
     calls = []
     monkeypatch.setattr(entry.uvicorn, "run", lambda app, **kwargs: calls.append((app, kwargs)))

@@ -240,6 +240,18 @@ och nya agentuppdrag är fortfarande separata byggpaket.
 | AI-arbetsmiljö | Claude API + Claude Cowork | Utveckling och agentkörning |
 | Versionskontroll | Git + GitHub | Repo: [Artificiellalecta](https://github.com/karltengelin/Artificiellalecta.git). Kopplas in via Cowork-connector. |
 
+**Miljöer (B-065 D3).** Bolaget har tre miljöer och ingen demomiljö:
+
+| Miljö | Databas | Används till |
+|-------|---------|--------------|
+| **Drift** | Lakebase (`DATABASE_URL`), webben på port 8765 | Bolaget i drift. Schemat ändras bara med migrationer efter merge, backup och Karls OK (AGENTS.md §4.5) |
+| **Förhandsmiljö** | Schemat `forhandsmiljo` i den isolerade databasen `svc_test`: en återställbar kopia av Lakebase från en backup. Webben på port 8766 ur en worktree | Pröva ändringar, guardrails och repetitioner mot Postgres och bolagets data. Karl provar utvecklaragentens ändringar här innan de förs in. Miljönotis, egna nycklar och spärrade driftadresser. Start och återställning med `scripts/preview/` |
+| **Lokal testmiljö** | SQLite | Automatiska tester och snabba utvecklingsprov, aldrig för att visa något |
+
+En ändring går i den ordningen, och en förmåga räknas som klar först när den fungerar mot Postgres.
+Certas lokala övningsläge *Demo* (SQLite, port 8767) finns kvar tills vidare för förmågor som ännu bara
+är byggda lokalt.
+
 ---
 
 ## 6. Dataarki­tektur (övergripande)
@@ -368,6 +380,7 @@ Artificiellalecta/
     ├── setup/                      ← Tabeller och grundparametrar
     ├── demo/                       ← Fiktiva personer och premiehistorik
     ├── maintenance/                ← Backup och återställning
+    ├── preview/                    ← Förhandsmiljön: start ur en worktree och återställning av kopian (B-065)
     ├── migrations/                 ← Schemaändringar; äldre engångsskript i legacy/
     ├── diagnostics/                ← Databas- och AI-kontroller
     ├── analysis/                   ← Manuella analyskörningar

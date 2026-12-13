@@ -16,9 +16,9 @@
   <script src="/static/environment.js?v={{ static_version }}" defer></script>
   <script src="/static/dialogue.js?v={{ static_version }}" defer></script>
 </head>
-<body hx-boost="true" class="shell-body{% if settings.is_production %} shell-body--prod{% endif %}">
+<body hx-boost="true" class="shell-body{% if settings.is_production %} shell-body--prod{% elif settings.database == 'svc_test' %} shell-body--preview{% endif %}">
   {% set path = request.url.path %}
-  {% set environment_name = {'demo': 'Demo', 'svc_test': 'Test', 'lakebase': 'Lakebase'}[settings.database] %}
+  {% set environment_name = {'demo': 'Demo', 'svc_test': 'Förhandsmiljö', 'lakebase': 'Lakebase'}[settings.database] %}
   {% set insurance_home = '/sok' if settings.portal_login else '/' %}
   {% set management_access = not settings.portal_login or operator_user %}
   {# Skalet (B-062 G1–G3): sidomenyn byggs ur rollens arbetsytor i web/roles.yaml och är densamma i alla miljöer. #}
@@ -116,6 +116,12 @@
   <div class="shell__main">
   {% if settings.is_production %}
   <div class="prodbanner" role="alert"><div class="topbar__bar">Lakebase-beståndet: ändringar sparas på riktigt och loggas i händelseloggen.</div></div>
+  {% endif %}
+  {% if settings.database == 'svc_test' %}
+  {# Miljönotisen (B-065 AP9): förhandsmiljön visar alltid kopians ursprung och koden som körs #}
+  <div class="prodbanner prodbanner--preview" role="status" data-preview-notice><div class="topbar__bar">
+    <strong>Förhandsmiljö</strong> – kopia av Lakebase{% if settings.preview %} från {{ settings.preview.copy_label }}, återställd {{ settings.preview.restored_label }}. Kod: {{ settings.preview.code_label }} i {{ settings.preview.code.checkout }}{% endif %}. Ändringar här når aldrig Lakebase.
+  </div></div>
   {% endif %}
   {% if settings.business_day %}
   <div class="prodbanner prodbanner--simulation" role="status"><div class="topbar__bar">Simulerad affärsdag {{ settings.business_day.isoformat() }} – lokal provkörning, aldrig Lakebase.</div></div>

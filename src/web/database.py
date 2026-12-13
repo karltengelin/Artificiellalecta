@@ -6,7 +6,7 @@ Den enda modulen i `web` som rör SQLAlchemy. Försäkringsärenden går sedan g
 | Val        | Databas                                                     | Tabeller                              |
 |------------|-------------------------------------------------------------|---------------------------------------|
 | `demo`     | SQLite-fil (`data/handlaggare_demo.db`, gitignorerad)       | Skapas med demobeståndet om filen saknas; nya tabeller läggs till |
-| `svc_test` | Schemat `handlaggare_ui` i `SERVICES_TEST_POSTGRES_URL`     | Skapas med demobeståndet om schemat är tomt; nya tabeller läggs till |
+| `svc_test` | Förhandsmiljön: schemat `forhandsmiljo` i `SERVICES_TEST_POSTGRES_URL`, en kopia av Lakebase (B-065, AP9) | Skapas aldrig här – kopian läses in med `scripts/preview/reset_preview.py` |
 | `lakebase` | Beståndet via `DATABASE_URL`                                | Skapas aldrig – schemat ändras bara med migrationsskript |
 """
 
@@ -21,10 +21,13 @@ from sqlalchemy.engine import Engine
 from services import ServiceLayer
 from services.change_requests import change_requests_table
 from services.db import session_factory_for
+from utils.preview_environment import SCHEMA as PREVIEW_SCHEMA
+from utils.preview_environment import PreviewError, describe_copy
+from utils.preview_environment import database_url as preview_database_url
 from web.agent import CaseAgent
 from web.config import WebConfigError, WebSettings
 
-SVC_TEST_SCHEMA = "handlaggare_ui"
+SVC_TEST_SCHEMA = PREVIEW_SCHEMA
 
 
 def build_service(settings: WebSettings) -> ServiceLayer:
@@ -127,27 +130,23 @@ def add_missing_tables(engine: Engine) -> None:
 
 
 def svc_test_engine() -> Engine:
-    """Ett eget schema i den isolerade testdatabasen – aldrig Lakebase-beståndet."""
-    from utils.demo_data import create_demo_database
+    """Förhandsmiljön: kopian av Lakebase i den isolerade testdatabasen – aldrig Lakebase-beståndet.
 
-    url = os.environ.get("SERVICES_TEST_POSTGRES_URL")
-    if not url:
-        raise WebConfigError("SERVICES_TEST_POSTGRES_URL saknas – ingen isolerad testdatabas att köra mot")
-    if url == os.environ.get("DATABASE_URL"):
-        raise WebConfigError("SERVICES_TEST_POSTGRES_URL är samma som DATABASE_URL – vägrar köra mot beståndet")
-    admin = create_engine(url)
-    with admin.begin() as conn:
-        conn.exec_driver_sql(f'CREATE SCHEMA IF NOT EXISTS "{SVC_TEST_SCHEMA}"')
-    admin.dispose()
+    Inga tabeller skapas och inget bestånd läggs till. Saknas kopian stoppar starten med en hänvisning till
+    återställningsskriptet; en ändring som behöver nya tabeller prövar sin migration mot kopian uttryckligen.
+    """
+    try:
+        url = preview_database_url(os.environ)
+        if describe_copy(url) is None:
+            raise PreviewError(
+                "Förhandsmiljön har ingen kopia av Lakebase – kör scripts/preview/reset_preview.py först"
+            )
+    except PreviewError as exc:
+        raise WebConfigError(str(exc)) from None
     # pool_pre_ping: serverlös Postgres stänger vilande anslutningar
-    engine = create_engine(
+    return create_engine(
         url, pool_pre_ping=True, connect_args={"options": f"-csearch_path={SVC_TEST_SCHEMA}"}
     )
-    if not inspect(engine).get_table_names():
-        create_demo_database(engine)
-    else:
-        add_missing_tables(engine)
-    return engine
 
 
 def lakebase_engine() -> Engine:

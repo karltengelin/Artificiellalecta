@@ -71,6 +71,8 @@ def login_page(request: Request, *, session=None, message=None, status_code=200,
         "session_csrf": session.csrf_token if session else "", "message": message,
         "database_label": request.app.state.settings.database_label,
         "open_dialog": open_dialog,
+        # Miljönotisen (B-065 AP9) syns redan före inloggningen
+        "preview_environment": request.app.state.settings.database == "svc_test",
     }, status_code=status_code, headers=PORTAL_HEADERS if portal else HEADERS)
     if retry_after is not None:
         response.headers["Retry-After"] = str(retry_after)
