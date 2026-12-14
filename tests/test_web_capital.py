@@ -3,7 +3,7 @@
 import json
 from contextlib import contextmanager
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 from uuid import uuid4
@@ -888,7 +888,8 @@ def test_active_capital_pilot_separates_preparation_decisions_and_bookings(confi
     engine.dispose()
 
 
-def test_active_capital_monitoring_and_specialist_assignment(config, monkeypatch, tmp_path):
+@pytest.mark.parametrize("answer_status", ("answered", "needs_human"))
+def test_active_capital_monitoring_and_specialist_assignment(config, monkeypatch, tmp_path, answer_status):
     engine = create_engine("sqlite:///" + (tmp_path / "certa-monitoring.sqlite3").as_posix())
     model = load_model(ACTIVE_INPUT)
     Base.metadata.create_all(engine, tables=TABLES)
@@ -922,8 +923,9 @@ def test_active_capital_monitoring_and_specialist_assignment(config, monkeypatch
             yield session
 
     fake = FakeProvider()
+    answer = "Börsmeddelandet publicerades 2026-12-14. Värderingsunderlag behöver kompletteras."
     fake.queue(tool_call_result(monitoring.NEWS_TOOL, {"data": {"query": "Vertiseit"}, "reason": "Sök källan."}),
-               text_result(json.dumps({"status": "answered", "summary": "Värderingsunderlag behöver kompletteras."})))
+               text_result(json.dumps({"status": answer_status, "summary": answer})))
     monkeypatch.setattr(active_orders, "pilot_session", connect)
     monkeypatch.setattr(capital_lakebase, "get_client", lambda: _ai(fake))
     monkeypatch.setattr(capital_lakebase, "collect", lambda _: (report["market"], report["coverage"]))
@@ -933,10 +935,35 @@ def test_active_capital_monitoring_and_specialist_assignment(config, monkeypatch
         login(client, CAPITAL_USER)
         page = client.get(path)
         assert page.status_code == 200 and "Vertiseit" in page.text and "AMF Aktiefond Global" in page.text
-        form = {"csrf_token": page.context["area_csrf"], "evidence_id": report["candidates"][0]["id"]}
+        evidence_id = report["candidates"][0]["id"]
+        form = {"csrf_token": page.context["area_csrf"], "evidence_id": evidence_id}
+        job_now = datetime.now(UTC)
+        with Session(engine) as session, session.begin():
+            monitoring.request_analysis(session, evidence_id, CAPITAL_USER, job_now)
+            monitoring.claim_analysis(session, evidence_id, job_now - timedelta(minutes=5))
+        expired_page = client.get(path).text
+        assert "Analysen avbröts innan ett svar sparades." in expired_page and "Försök igen" in expired_page
+        assert 'hx-trigger="every 3s"' not in expired_page
+
+        with Session(engine) as session, session.begin():
+            claim = monitoring.claim_analysis(session, evidence_id, job_now)
+        pending_page = client.get(path).text
+        assert "Aktieanalytikerns svar inväntas." in pending_page
+        assert 'hx-trigger="every 3s"' in pending_page and 'hx-select="#capital-research-jobs"' in pending_page
+        assert "Försök igen" not in pending_page
+
+        with Session(engine) as session, session.begin():
+            monitoring.complete_analysis(session, claim, None, job_now)
+        failed_page = client.get(path).text
+        assert "Analysen kunde inte slutföras." in failed_page and "Försök igen" in failed_page
+        assert 'hx-trigger="every 3s"' not in failed_page
+        assert client.post(path + "/analys", headers=ORIGIN, data=form | {"retry": "1"},
+                           follow_redirects=False).status_code == 303
         assert client.post(path + "/analys", headers=ORIGIN, data=form, follow_redirects=False).status_code == 303
-        assert client.post(path + "/analys", headers=ORIGIN, data=form, follow_redirects=False).status_code == 303
-        assert "Värderingsunderlag behöver kompletteras." in client.get(path).text
+        result_page = client.get(path).text
+        assert answer in result_page
+        assert "Försök igen" not in result_page and 'hx-trigger="every 3s"' not in result_page
+        assert ("Underlaget behöver kompletteras." in result_page) == (answer_status == "needs_human")
     with TestClient(application, base_url="https://testserver") as handler:
         login(handler, "handlaggare")
         assert handler.get(path).status_code == 403

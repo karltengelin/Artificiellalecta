@@ -50,7 +50,8 @@
     {% else %}<p>Inga nya bolagsförslag i dagens källor.</p>{% endfor %}
   </section>
   {% elif not error %}<p role="status">Första bevakningsrapporten väntar på körning.</p>{% endif %}
-  <section class="panel capital-panel" aria-labelledby="research-jobs">
+  <section id="capital-research-jobs" class="panel capital-panel" aria-labelledby="research-jobs"
+    {% if poll_jobs %}hx-get="{{ root }}" hx-trigger="every 3s" hx-select="#capital-research-jobs" hx-swap="outerHTML"{% endif %}>
     <h2 id="research-jobs">Aktieanalytikerns uppdrag</h2>
     {% for job in jobs %}
     <article id="analys-{{ job.id }}" class="capital-expanded capital-panel">
@@ -58,9 +59,11 @@
       <p>{{ job.question }}</p>
       <p><a href="{{ job.basis.url }}" rel="noreferrer">{{ job.basis.source }} · {{ job.basis.published[:10] }}</a></p>
       {% if job.status == "completed" %}<div class="dialogue-text">{{ job.result }}</div>
-      {% else %}
-        <p>{{ job.last_error if job.status == "requested" and job.last_error else "Aktieanalytikerns svar inväntas." }}</p>
+      {% elif job.id in job_errors %}
+        <p>{{ job_errors[job.id] }}</p>
         {% if can_assign %}{{ assignment(job.id, "Försök igen", true) }}{% endif %}
+      {% else %}
+        <p role="status">Aktieanalytikerns svar inväntas.</p>
       {% endif %}
     </article>
     {% else %}<p>Inga beställda uppdrag ännu.</p>{% endfor %}
