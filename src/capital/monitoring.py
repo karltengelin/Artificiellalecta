@@ -28,6 +28,7 @@ MAX_FEED_BYTES = 1_000_000
 NEWS_DAYS = 7
 MAX_HOLDINGS_REPORT_AGE = 90
 MAX_ITEMS = 72
+ANALYSIS_CLAIM_TIMEOUT = timedelta(minutes=5)
 METADATA = MetaData()
 RESEARCH = Table(
     "capital_research", METADATA,
@@ -274,14 +275,25 @@ def request_analysis(session, evidence_id, actor, now):
     return item
 
 
+def _claim_in_progress(item, now):
+    return (item["status"] == "running"
+            and datetime.fromisoformat(item["started_at"]) > now - ANALYSIS_CLAIM_TIMEOUT)
+
+
+def analysis_error(item, now):
+    if item["status"] == "requested" and item.get("last_error"):
+        return item["last_error"].removesuffix(" Försök igen.")
+    if item["status"] == "running" and not _claim_in_progress(item, now):
+        return "Analysen avbröts innan ett svar sparades."
+    return None
+
+
 def claim_analysis(session, evidence_id, now):
     key = "analysis:" + evidence_id
     item = session.scalar(select(RESEARCH.c.body).where(RESEARCH.c.id == key).with_for_update())
     if item is None:
         raise NotFoundError("Analysuppdraget finns inte.")
-    if item["status"] == "completed" or (
-        item["status"] == "running" and datetime.fromisoformat(item["started_at"]) > now - timedelta(minutes=5)
-    ):
+    if item["status"] == "completed" or _claim_in_progress(item, now):
         return None
     item |= {"status": "running", "started_at": now.isoformat()}
     session.execute(update(RESEARCH).where(RESEARCH.c.id == key).values(body=item))
@@ -294,6 +306,6 @@ def complete_analysis(session, claim, message, now):
     if item is None or item["status"] != "running" or item["started_at"] != claim["started_at"]:
         raise ConflictError("Analysuppdraget har redan hanterats.")
     result = (item | {"status": "completed", "result": message, "completed_at": now.isoformat()} if message
-              else item | {"status": "requested", "last_error": "Analysen kunde inte slutföras. Försök igen."})
+              else item | {"status": "requested", "last_error": "Analysen kunde inte slutföras."})
     session.execute(update(RESEARCH).where(RESEARCH.c.id == key).values(body=result))
     return result
