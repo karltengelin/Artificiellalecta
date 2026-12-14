@@ -1,7 +1,8 @@
 # ClaudeCli-adapter och val av inloggning – beslutsförslag
 
 > **Status:** Förslag 2026-12-06. §2–§4 är beslutade som B-060 (2026-12-06). Byggordningens steg 2–4
-> är byggda 2026-12-13 inom B-065 AP9, se §8. Steg 1, den korta verifierande körningen, återstår.
+> är byggda 2026-12-13 inom B-065 AP9, se §8. Steg 1, den korta verifierande körningen, gjordes
+> 2026-12-14 med Karls OK, se §8.
 > Nivåtrappan i §5 är inte beslutad och ligger i [idélistan](../../02_system/idelista.md).
 > **Hör till:** [Projekt 11](PROJEKTPLAN.md), U3 (kodkontraktet) och U6 (sandlådan).
 > **Bygger på:** B-023, B-025, B-006, `02_system/harness.md` §10 och
@@ -167,8 +168,10 @@ det tekniskt möjligt att byta kodare.
   --strict-mcp-config --mcp-config {"mcpServers":{}} --setting-sources project --max-budget-usd <rest>`.
   I `api_key` läggs `--bare` till, som bara läser `ANTHROPIC_API_KEY` och aldrig inloggning eller
   nyckelring. Modell kan väljas med `DEVELOPMENT_CLAUDE_MODEL`. Flaggorna är kontrollerade mot
-  `claude --help` för version 2.1.81. Kuvertets fält (`structured_output`, `result`, `is_error`,
-  `total_cost_usd`, `modelUsage`) är inte verifierade förrän den korta körningen är gjord.
+  `claude --help` för version 2.1.81. Kuvertet verifierades 2026-12-14 med en riktig körning av
+  demoärendet (licens, tak 1 USD): `is_error` var falskt, förslaget gick att läsa och gav rätt rättelse
+  på första försöket, `total_cost_usd` gav 0,0224 USD och `modelUsage` gav `claude-sonnet-4-6`. Om
+  förslaget kom ur `structured_output` eller ur `result` sparas inte; adaptern klarar båda.
 - **Kostnadstak per ärende (D7):** `DEVELOPMENT_CASE_BUDGET_USD` eller `--budget-usd`, standard 1 USD,
   högst 10 USD. Varje anrop får det som återstår som `--max-budget-usd`. När taket är nått startas
   inget nytt anrop och körningen blir `blocked`. Saknar kuvertet kostnad räknas anropet som att det tog

@@ -278,8 +278,8 @@ Lakebase, med webben ur kandidatens worktree på port 8766 och en miljönotis om
 
 **`ClaudeCli` och kodarvalet (B-060, byggt 2026-12-13 inom B-065 AP9):** `src/agents/development_claude.py`
 och fabriken `src/agents/development_coder.py`. Se [förslaget](CLAUDECLI_BESLUTSFORSLAG.md) §8 för
-flaggor, miljö och kostnadstak. Den korta verifierande körningen med riktig modell återstår och
-kräver operatörens OK. Utvecklaragentens bredare mandat (nivåtrappan) är
+flaggor, miljö och kostnadstak. Den korta verifierande körningen med riktig modell gjordes 2026-12-14
+(ett anrop, 0,0224 USD, tester gröna). Utvecklaragentens bredare mandat (nivåtrappan) är
 en idé i [idélistan](../../02_system/idelista.md) och inte beslutad.
 
 Bygg i ordning från U1. Projekt 4 äger regel och förväntad verksamhetseffekt,
