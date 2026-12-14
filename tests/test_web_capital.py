@@ -888,7 +888,8 @@ def test_active_capital_pilot_separates_preparation_decisions_and_bookings(confi
     engine.dispose()
 
 
-def test_active_capital_monitoring_and_specialist_assignment(config, monkeypatch, tmp_path):
+@pytest.mark.parametrize("answer_status", ("answered", "needs_human"))
+def test_active_capital_monitoring_and_specialist_assignment(config, monkeypatch, tmp_path, answer_status):
     engine = create_engine("sqlite:///" + (tmp_path / "certa-monitoring.sqlite3").as_posix())
     model = load_model(ACTIVE_INPUT)
     Base.metadata.create_all(engine, tables=TABLES)
@@ -924,7 +925,7 @@ def test_active_capital_monitoring_and_specialist_assignment(config, monkeypatch
     fake = FakeProvider()
     answer = "Börsmeddelandet publicerades 2026-12-14. Värderingsunderlag behöver kompletteras."
     fake.queue(tool_call_result(monitoring.NEWS_TOOL, {"data": {"query": "Vertiseit"}, "reason": "Sök källan."}),
-               text_result(json.dumps({"status": "answered", "summary": answer})))
+               text_result(json.dumps({"status": answer_status, "summary": answer})))
     monkeypatch.setattr(active_orders, "pilot_session", connect)
     monkeypatch.setattr(capital_lakebase, "get_client", lambda: _ai(fake))
     monkeypatch.setattr(capital_lakebase, "collect", lambda _: (report["market"], report["coverage"]))
@@ -937,7 +938,9 @@ def test_active_capital_monitoring_and_specialist_assignment(config, monkeypatch
         form = {"csrf_token": page.context["area_csrf"], "evidence_id": report["candidates"][0]["id"]}
         assert client.post(path + "/analys", headers=ORIGIN, data=form, follow_redirects=False).status_code == 303
         assert client.post(path + "/analys", headers=ORIGIN, data=form, follow_redirects=False).status_code == 303
-        assert answer in client.get(path).text
+        result_page = client.get(path).text
+        assert answer in result_page
+        assert ("Underlaget behöver kompletteras." in result_page) == (answer_status == "needs_human")
     with TestClient(application, base_url="https://testserver") as handler:
         login(handler, "handlaggare")
         assert handler.get(path).status_code == 403
