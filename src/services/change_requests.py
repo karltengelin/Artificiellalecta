@@ -14,11 +14,12 @@ from typing import Annotated, Literal
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
-from sqlalchemy import case, select, text
+from sqlalchemy import case, inspect, select, text
 from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.orm import Session
 
 from models.change_request import (
+    CHANGE_TABLES,
     change_release_events,
     change_request_events,
     change_requests_table,
@@ -58,6 +59,19 @@ def serialized(factory: SessionFactory) -> SessionFactory:
             yield session
 
     return scope
+
+
+def has_change_tables(session_factory: SessionFactory) -> bool:
+    """Om ändringsärendenas tabeller finns. En kopia i förhandsmiljön från en backup tagen före
+    migrationen får dem vid nästa återställning eller med `migrate_change_requests.py --forhandsmiljo`."""
+    with session_factory() as session:
+        names = set(inspect(session.connection()).get_table_names())
+    return {table.name for table in CHANGE_TABLES} <= names
+
+
+def create_change_tables(engine) -> None:
+    """Skapar tabellerna som saknas i en demo- eller testdatabas. Lakebase ändras bara med migrationen."""
+    CHANGE_TABLES[0].metadata.create_all(engine, tables=list(CHANGE_TABLES))
 
 
 def _insert(session: Session, table):

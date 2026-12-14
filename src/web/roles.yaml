@@ -97,7 +97,8 @@ areas:
   utveckling:
     label: Utveckling
     prefixes: [/central/utveckling]
-    environments: [demo]
+    # Förhandsmiljön sedan B-065 AP9; Lakebase när ändringsärendena är migrerade dit
+    environments: [demo, svc_test]
     pages:
       - {path: /central/utveckling, label: Ändringsärenden}
 

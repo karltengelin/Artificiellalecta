@@ -27,13 +27,19 @@ from dotenv import load_dotenv
 from agents.development import CodingResult, TestEvidence, run_development_case  # noqa: E402
 from agents.development_coder import CoderConfigError, build_coder, choice_from
 from services.change_releases import ChangeReleases  # noqa: E402
-from services.change_requests import DEVELOPER, ChangeQueueRun, ChangeRequestDraft, ChangeRequests  # noqa: E402
+from services.change_requests import (  # noqa: E402
+    DEVELOPER,
+    ChangeQueueRun,
+    ChangeRequestDraft,
+    ChangeRequests,
+    has_change_tables,
+)
 from services.contract import Actor  # noqa: E402
 from services.db import session_factory_for  # noqa: E402
 from services.development_demo import Candidate, DemoDelivery, Evidence, OutcomeUnknown  # noqa: E402
 from services.errors import ConflictError  # noqa: E402
 from web.config import WebConfigError, WebSettings  # noqa: E402
-from web.database import demo_engine, has_change_tables, svc_test_engine  # noqa: E402
+from web.database import demo_engine, svc_test_engine  # noqa: E402
 
 FILE = "quote.sql"
 SOURCE = "SELECT :price + :discount;\n"

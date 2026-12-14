@@ -28,7 +28,7 @@ from ai import AIClient
 from reporting.premium_deliveries import PremiumDeliveries
 from services import ServiceLayer
 from services.change_releases import ChangeReleases
-from services.change_requests import ChangeRequests
+from services.change_requests import ChangeRequests, has_change_tables
 from services.development_demo import DemoDelivery
 from web import roles
 from web.agent import CaseAgent
@@ -91,7 +91,7 @@ def create_app(
         case_agent = case_agent or built_agent
     change_requests = None
     if service._session_factory:
-        from web.database import DEVELOPMENT_DATABASES, has_change_tables
+        from web.database import DEVELOPMENT_DATABASES
 
         if settings.database in DEVELOPMENT_DATABASES and has_change_tables(service._session_factory):
             change_requests = ChangeRequests(service._session_factory)
@@ -105,7 +105,7 @@ def create_app(
         if change_requests is not None and settings.database == "demo" else None
     )
     app.state.company_missions = None
-    if change_requests is not None and settings.operator_password_hash is not None:
+    if change_requests is not None and settings.database == "demo" and settings.operator_password_hash is not None:
         from web.database import build_company_missions
 
         app.state.company_missions = build_company_missions(

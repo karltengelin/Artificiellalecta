@@ -22,6 +22,7 @@ from services.change_requests import (
     ChangeRequestDraft,
     ChangeRequests,
     ReviewReferences,
+    has_change_tables,
 )
 from services.contract import Actor
 from services.errors import ConflictError
@@ -30,7 +31,6 @@ from utils.agent_roles import AKTUARIE, FORSAKRING
 from utils.backup import backup_database, restore_database
 from utils.migration_change_requests import TABLES, compile_ddl, migrate_change_requests
 from utils.preview_environment import sync_sequences
-from web.database import has_change_tables
 
 needs_postgres = pytest.mark.skipif(not TEST_URL, reason="SERVICES_TEST_POSTGRES_URL saknas – ingen isolerad Postgres")
 OPERATOR = Actor.human("karl")

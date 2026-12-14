@@ -131,9 +131,14 @@ def test_the_shell_is_the_same_in_every_environment(portal, web, password_hash):
         page = client.get("/central")
         assert [area.id for area in page.context["menu_areas"]] == demo_menu
         assert 'href="/central/utveckling"' in page.text
+        # Utvecklingsytan finns i förhandsmiljön sedan B-065 AP9, men inte i Lakebase före migrationen
+        assert client.get("/central/utveckling").template.name == "change_requests.html"
+    drift = create_app(service=web.service, settings=replace(config, database="lakebase"))
+    client, _ = signed_in(drift, Role.OPERATOR)
+    with client:
         notice = client.get("/central/utveckling")
         assert notice.template.name == "notice.html"
-        assert "Utveckling finns inte i Förhandsmiljö" in notice.text and "finns i Demo" in notice.text
+        assert "Utveckling finns inte i Lakebase" in notice.text and "finns i Demo och Förhandsmiljö" in notice.text
 
 
 def test_actuary_works_in_its_area_but_decisions_stay_with_the_operator(portal):

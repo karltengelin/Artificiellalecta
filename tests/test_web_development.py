@@ -48,6 +48,7 @@ from services.change_requests import (
     change_release_events,
     change_request_events,
     change_requests_table,
+    has_change_tables,
 )
 from services.db import session_factory_for
 from services.development_demo import (
@@ -62,7 +63,7 @@ from services.errors import AccessDeniedError, ConflictError
 from web import development_github
 from web.app import create_app
 from web.config import WebSettings
-from web.database import demo_engine, has_change_tables
+from web.database import demo_engine
 
 BASE = "/central/utveckling"
 ORIGIN = {"Origin": "https://testserver"}
