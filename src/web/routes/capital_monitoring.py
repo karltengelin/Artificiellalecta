@@ -40,10 +40,13 @@ def board(request: Request):
     except ServiceError:
         report, jobs = None, ()
         error = "Bevakningsjournalen är tillfälligt otillgänglig."
+    now = datetime.now(UTC)
+    job_errors = {job["id"]: message for job in jobs if (message := monitoring.analysis_error(job, now))}
+    poll_jobs = any(job["status"] != "completed" and job["id"] not in job_errors for job in jobs)
     response = render(request, "capital_monitoring.html", {
         "root": ROOT, "capital_page": "monitoring", "report": report, "jobs": jobs,
         "error": error, "can_assign": signed_in_session(request).role in (Role.CAPITAL, Role.OPERATOR),
-        "assigned": {job["id"] for job in jobs},
+        "assigned": {job["id"] for job in jobs}, "job_errors": job_errors, "poll_jobs": poll_jobs,
     }, status_code=503 if error else 200, check_database=False)
     response.headers.update(HEADERS)
     return response
