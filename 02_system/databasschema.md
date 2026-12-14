@@ -44,13 +44,17 @@
 
 **Planerade tabeller (ej i denna omgång):** Kapitalets kassaflödesjournal och premiekoppling byggs senare; se §9d.
 
-**Lokal demotabell i projekt 11.** `change_requests` skapas vid webbstart även i
-befintliga demofiler. Den har egen metadata för SQLite och används av
-`services.change_requests.ChangeRequests`. `id` är ett UUID och används även
-vid omskickad registrering. `requested_by` är den verifierade operatören och
-indexeras för listning. `status` börjar som `new` och `created_at` lagras i UTC.
-`draft` är det validerade ärendeunderlaget i JSON. Se
-[projektplanen för U1](../projekt/11_utveckling_och_andringshantering/PROJEKTPLAN.md#prova-u1-i-demo).
+**Ändringsärendena i projekt 11** (`models/change_request.py`). `change_requests`,
+`change_request_events` och `change_release_events` hör sedan 2026-12-14 till bolagets schema
+(B-065 AP9, D3) och skrivs bara av `services.change_requests` och `services.change_releases`; agentrollerna
+har inga rättigheter på dem. `id` i `change_requests` är ett UUID och används även vid omskickad
+registrering. `requested_by` är den verifierade operatören och indexeras för listning. `status` börjar som
+`new` och `created_at` lagras i UTC. `draft` är det validerade ärendeunderlaget (JSON, JSONB i Postgres).
+Händelsetabellerna har löpnummer, och ärendets läge räknas fram ur den senaste händelsen. I Postgres
+serialiseras tjänstens transaktioner med ett transaktionslås, som BEGIN IMMEDIATE gör i SQLite. Tabellerna
+skapas i demo vid webbstart, i förhandsmiljöns kopia vid återställning (som också ställer sekvenserna) eller
+med `scripts/migrations/migrate_change_requests.py --forhandsmiljo`, och i Lakebase med samma skript efter
+backup och operatörens OK. Se [projektplanen](../projekt/11_utveckling_och_andringshantering/PROJEKTPLAN.md#prova-u1-i-demo).
 
 ---
 

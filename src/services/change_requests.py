@@ -1,59 +1,31 @@
-"""Ändringsärenden i demo. Skrivoperationer använder demomotorns BEGIN IMMEDIATE."""
+"""Ändringsärenden i projekt 11, i demo (SQLite) och i förhandsmiljön och Lakebase (Postgres).
+
+Varje transaktion är serialiserad: i SQLite av demomotorns BEGIN IMMEDIATE och i Postgres av ett
+transaktionslås (`pg_advisory_xact_lock`) som tas först i sessionen. Kontrollerna i tjänsten (läs, pröva,
+skriv) förutsätter det. Tabellerna ligger i bolagets schema, se `models.change_request`.
+"""
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, date, datetime
 from typing import Annotated, Literal
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
-from sqlalchemy import (
-    JSON,
-    Column,
-    ForeignKey,
-    Index,
-    Integer,
-    MetaData,
-    String,
-    Table,
-    case,
-    select,
-)
-from sqlalchemy.dialects.sqlite import insert
+from sqlalchemy import case, select, text
+from sqlalchemy.dialects import postgresql, sqlite
+from sqlalchemy.orm import Session
 
+from models.change_request import (
+    change_release_events,
+    change_request_events,
+    change_requests_table,
+)
 from services.contract import Actor
 from services.db import SessionFactory
 from services.errors import AccessDeniedError, ConflictError
-
-# Egen metadata tills projektet får ett separat beslut om andra miljöer.
-change_requests_table = Table(
-    "change_requests", MetaData(),
-    Column("id", String(36), primary_key=True),
-    Column("requested_by", String(100), nullable=False, index=True),
-    Column("status", String(24), nullable=False),
-    Column("created_at", String(32), nullable=False),  # ISO 8601 i UTC
-    Column("draft", JSON, nullable=False),
-)
-change_request_events = Table(
-    "change_request_events", change_requests_table.metadata,
-    Column("id", Integer, primary_key=True),
-    Column("request_id", ForeignKey("change_requests.id"), nullable=False),
-    Column("actor_id", String(100), nullable=False),
-    Column("occurred_at", String(32), nullable=False),
-    Column("action", String(12), nullable=False),
-    Column("previous", String(300)),
-    Column("current", String(300)),
-    Index("ix_change_request_events_request_action_id", "request_id", "action", "id"),
-)
-change_release_events = Table(
-    "change_release_events", change_requests_table.metadata,
-    Column("id", Integer, primary_key=True),
-    Column("request_id", ForeignKey("change_requests.id"), nullable=False, index=True),
-    Column("actor_id", String(100), nullable=False),
-    Column("occurred_at", String(32), nullable=False),
-    Column("action", String(24), nullable=False),
-    Column("payload", JSON, nullable=False),
-)
 
 ChangeStatus = Literal["new", "in_progress", "waiting_review", "merged", "deployed", "verified"]
 STATUS_MOVES: dict[ChangeStatus, tuple[ChangeStatus, ...]] = {
@@ -67,6 +39,30 @@ STATUS_MOVES: dict[ChangeStatus, tuple[ChangeStatus, ...]] = {
 PENDING_RELEASE = ("merge_pending", "deploy_pending")
 DEVELOPER = Actor.agent("utvecklaragent", "utveckling")
 ASSIGNMENT_ACTIONS = ("agent_claim", "human_claim", "takeover", "release")
+#: Nyckeln för transaktionslåset i Postgres: "CHANGE" i ASCII. Delas av ärenden och införande.
+LOCK_KEY = 0x4348414E4745
+
+
+def serialized(factory: SessionFactory) -> SessionFactory:
+    """Sessionsfabrik där varje transaktion i Postgres först tar ändringsärendenas lås.
+
+    Motsvarar demomotorns BEGIN IMMEDIATE: samtidiga anrop (två agentkörningar, en operatör och en
+    agent) väntar på varandra i stället för att båda godkänna samma kontroll. Låset släpps vid commit
+    eller rollback. I SQLite görs ingenting extra.
+    """
+    @contextmanager
+    def scope() -> Iterator[Session]:
+        with factory() as session:
+            if session.get_bind().dialect.name == "postgresql":
+                session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": LOCK_KEY})
+            yield session
+
+    return scope
+
+
+def _insert(session: Session, table):
+    dialect = postgresql if session.get_bind().dialect.name == "postgresql" else sqlite
+    return dialect.insert(table)
 
 
 ShortText = Annotated[str, StringConstraints(min_length=1, max_length=160)]
@@ -169,7 +165,7 @@ class ChangeQueueRun(BaseModel):
 
 class ChangeRequests:
     def __init__(self, session_factory: SessionFactory):
-        self._session_factory = session_factory
+        self._session_factory = serialized(session_factory)
 
     def create(self, actor: Actor, request_id: UUID, draft: ChangeRequestDraft) -> ChangeRequest:
         return self._create(actor, request_id, draft.model_dump(mode="json"))
@@ -197,7 +193,8 @@ class ChangeRequests:
         }
         table = change_requests_table
         with self._session_factory() as session:
-            inserted = session.execute(insert(table).values(values).on_conflict_do_nothing(index_elements=[table.c.id]))
+            inserted = session.execute(
+                _insert(session, table).values(values).on_conflict_do_nothing(index_elements=[table.c.id]))
             row = session.execute(self._owned(requested_by).where(table.c.id == str(request_id))).mappings().one_or_none()
             if row is None or row["draft"] != draft:
                 if origin is not None:

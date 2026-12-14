@@ -198,6 +198,7 @@ def render(
         "database_available": not check_database or pending is not None,
         "environment_choices": SWITCHABLE_DATABASES,
         "operator_auth_enabled": request.app.state.operator_auth.enabled,
+        "development_available": getattr(request.app.state, "change_requests", None) is not None,
         "web_user": user_id,
         "web_csrf": session_csrf,
         "handler_user": user_id if config.portal_login else config.handler_id,

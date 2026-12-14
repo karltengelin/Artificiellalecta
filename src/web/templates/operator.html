@@ -91,7 +91,7 @@
   {% if team.id == 'forsakring' %}<a href="{{ insurance_home }}">Öppna försäkringsteamets arbetsyta</a>
   {% elif team.id == 'kapital' and settings.database == 'demo' and operator_user %}<a href="/team/kapital">Öppna kapitalförvaltningens arbetsyta</a>
   {% elif team.id == 'aktuarie' %}<a href="/team/aktuarie">Öppna aktuarieteamets arbetsyta</a>
-  {% elif team.id == 'utveckling' and settings.database == 'demo' %}<a href="/central/utveckling">Öppna Utveckling</a>
+  {% elif team.id == 'utveckling' and development_available %}<a href="/central/utveckling">Öppna Utveckling</a>
   {% else %}<p class="muted">Ingen arbetsyta tillgänglig här.</p>{% endif %}
 </article>{% endfor %}
 </div>

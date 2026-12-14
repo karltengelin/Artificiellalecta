@@ -213,6 +213,7 @@ Dialogen ansluts till ordinarie webbstart med `--actuary-workspace`.
 | Skript | Syfte och gräns |
 |---|---|
 | [migrate_team_conversations.py](../scripts/migrations/migrate_team_conversations.py) | Teamens samtal (`team_conversations`, `team_turns`), tomma. Torrkörning som standard; skarp körning kräver `--apply --backup`, backup och operatörens OK |
+| [migrate_change_requests.py](../scripts/migrations/migrate_change_requests.py) | Ändringsärendena i projekt 11 (`change_requests`, `change_request_events`, `change_release_events`), tomma (B-065 AP9). Torrkörning som standard; mot Lakebase kräver skarp körning `--apply --backup`, backup och operatörens OK. `--forhandsmiljo` kör mot kopian i `svc_test` med förseglad miljö och utan backup |
 
 Samtalet ansluts i webben när handläggaragenten och ärendedialogen finns ([handlaggare_dialog.md](handlaggare_dialog.md)).
 Se [arbetsväg och drift](aktuarie_dialog.md).

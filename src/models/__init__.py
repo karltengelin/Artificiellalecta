@@ -23,6 +23,12 @@ from .capital_ledger import (
 )
 from .case import Case
 from .case_work import CaseMessage, CaseWork, CaseWorkDay
+from .change_request import (
+    CHANGE_TABLES,
+    change_release_events,
+    change_request_events,
+    change_requests_table,
+)
 from .death import DeathReport, DeathSettlement, EstateAuthority, PensionClaimReversal
 from .employer import Employer
 from .insured_person import InsuredPerson
@@ -56,6 +62,7 @@ from .valuation_closing import ValuationClosing
 from .valuation_run import ValuationExtractRecord, ValuationResult, ValuationRun
 
 __all__ = [
+    "CHANGE_TABLES",
     "ActuarialAnalysis",
     "ActuarialCheck",
     "ActuarialConversation",
@@ -117,4 +124,7 @@ __all__ = [
     "ValuationExtractRecord",
     "ValuationResult",
     "ValuationRun",
+    "change_release_events",
+    "change_request_events",
+    "change_requests_table",
 ]

@@ -94,7 +94,7 @@ testbeviset. Äldre U2-ärenden kan visas med tidigare status utan U3-underlag.
   det godkända testutfallet med SHA-256. Den temporära kodkopian tas bort
   efter försöket. Betrodd kod sparar underlaget före överlämningen och
   kontrollerar ansvaret igen i överlämningstransaktionen.
-- Demotabellerna `change_requests` och `change_request_events` används som
+- Tabellerna `change_requests` och `change_request_events` används som
   i U2. Nya händelsetyper i den befintliga loggen registrerar ansvar,
   övertagande och granskningsreferenser. Boarden och detaljen läser samma
   projektion.
@@ -143,7 +143,7 @@ och det obligatoriska kodprovet vid merge. Kodaren har bara källsnapshot och
 testdata i sin arbetsyta. Merge- och införandevägen finns hos den betrodda startaren
 och demowebben. GitHubs skrivskyddade statusläsning i U2 är en separat väg.
 
-Beslut, försök och kvitton sparas i demotabellen `change_release_events`, som
+Beslut, försök och kvitton sparas i tabellen `change_release_events`, som
 skapas vid start även för äldre demofiler. De två testdubblarnas kvitton och
 observerade versioner finns i `data/handlaggare_demo.delivery.db`. Om ett
 svar uteblir markeras ärendet för avstämning. Betrodd kod söker efter kvittot
@@ -275,6 +275,15 @@ externa integrationer och behörigheter enligt AGENTS.md.
 **Förhandsmiljön (B-065 AP9, byggd 2026-12-13):** ändringar provas i `svc_test`, en återställbar kopia av
 Lakebase, med webben ur kandidatens worktree på port 8766 och en miljönotis om kopian och koden. Se
 [AGENTS.md §4.5](../../AGENTS.md#45-databaskoordinering-lakebase). Ärendena K13 och K14 körs där.
+
+**Utvecklingsytan på Postgres (B-065 AP9, D3, 2026-12-14):** ändringsärendenas tabeller hör till bolagets
+schema (`models/change_request.py`) och utvecklingsytan visas i förhandsmiljön när kopian har dem.
+Återställningen av kopian skapar dem, och `scripts/migrations/migrate_change_requests.py --forhandsmiljo
+--apply` lägger in dem i en befintlig kopia. Demoskriptet registrerar ärendet i kopian med `--db svc_test`.
+Merge och införande i appen finns bara i demo, med testdubblar. I förhandsmiljön mergas kandidaten med git
+och förs in efter granskning, och ärendesidan säger det. I Lakebase visas ytan först när migrationen är
+införd där, efter backup och operatörens OK. Utvecklaragentens körresultat (`logs/development_runs/`)
+ligger kvar som filer i den checkout som körde.
 
 **`ClaudeCli` och kodarvalet (B-060, byggt 2026-12-13 inom B-065 AP9):** `src/agents/development_claude.py`
 och fabriken `src/agents/development_coder.py`. Se [förslaget](CLAUDECLI_BESLUTSFORSLAG.md) §8 för

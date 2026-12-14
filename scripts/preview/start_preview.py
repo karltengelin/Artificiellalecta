@@ -87,6 +87,13 @@ def main() -> int:
           f"{notice.copy.tables} tabeller och {notice.copy.rows} rader")
     print(f"  Kod:    {notice.code_label} i {code.checkout}")
     print("  Miljön: " + (", ".join(f"{name} {what}" for name, what in sorted(changes.items())) or "redan förseglad"))
+    from models.change_request import CHANGE_TABLES
+    from utils.preview_environment import missing_tables
+
+    missing = missing_tables(env["SERVICES_TEST_POSTGRES_URL"], tuple(t.name for t in CHANGE_TABLES))
+    print("  Utveckling: " + (f"{', '.join(missing)} saknas – utvecklingsytan visas inte. Kör "
+                              "scripts/migrations/migrate_change_requests.py --forhandsmiljo --apply"
+                              if missing else "ändringsärendenas tabeller finns"))
     if args.kontroll:
         print("  Kommando: " + " ".join(command_for(worktree, port)))
         return 0

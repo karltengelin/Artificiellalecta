@@ -143,7 +143,8 @@
     {% elif path.startswith("/central/fragor") %}Bolagsfrågor med källbundet underlag och mänskligt granskade leveranser.
     {% elif path.startswith("/forsakring/samtal") %}Agenten läser det du valt och ändrar bara genom ärenden; registreringar som kräver granskning väntar på ditt beslut.
     {% elif path.startswith("/samtal") %}Svaren bygger på bolagets godkända underlag. Beslut sparas och loggas som på uppdragssidan.
-    {% elif path.startswith("/central/utveckling") %}Manuell ändringshantering i lokal demo.
+    {% elif path.startswith("/central/utveckling") and settings.database == "demo" %}Manuell ändringshantering i lokal demo.
+    {% elif path.startswith("/central/utveckling") %}Ändringsärenden i förhandsmiljöns kopia. Merge och införande görs efter granskning, utanför förhandsmiljön.
     {% elif operator_page %}Ledningsaggregat via försäkringstjänsten. Agentekonomi från deklarerade loggkällor. Läsbar översikt enligt B-038.
     {% elif current_area and current_area.id == 'forsakring' %}
     Alla läsningar och ändringar går via tjänstelagret och loggas med handläggare och motivering (B-028).

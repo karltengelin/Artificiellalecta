@@ -1,4 +1,4 @@
-"""Utvecklingsytan för autentiserade beställare i demo (projekt 11)."""
+"""Utvecklingsytan för autentiserade beställare i demo och förhandsmiljön (projekt 11, B-065 AP9)."""
 
 from uuid import UUID, uuid4
 
@@ -26,7 +26,7 @@ router = APIRouter(prefix=BASE)
 def workspace(request: Request) -> ChangeRequests:
     store = request.app.state.change_requests
     if store is None:
-        raise HTTPException(404, "Utvecklingsytan finns i demomiljön.")
+        raise HTTPException(404, "Utvecklingsytan finns i demo och i förhandsmiljön.")
     return store
 
 
@@ -122,7 +122,7 @@ def request_detail(request: Request, request_id: str):
         "item": item,
         "coder_usage": coder_usage(request, item),
         "moves": STATUS_MOVES[item.status],
-        "release": request.app.state.change_releases.read(actor, item.id, preview=True),
+        "release": releases.read(actor, item.id, preview=True) if (releases := request.app.state.change_releases) else None,
         "github_repository": github.repository,
         "github_status": github.status(item.github_url, refresh=True) if item.github_url else None,
     })
@@ -136,6 +136,8 @@ async def release_action(request: Request, request_id: str, action: str):
     actor = decision_action(request, form, "release_change_request")
     workspace(request)
     releases = request.app.state.change_releases
+    if releases is None:
+        raise HTTPException(404, "Merge och införande görs inte i utvecklingsytan här.")
     identifier = parse_request_id(request_id)
     try:
         if action == "approve":

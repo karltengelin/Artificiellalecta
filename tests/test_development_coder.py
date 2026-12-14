@@ -300,3 +300,20 @@ def test_demo_script_refuses_without_a_choice(monkeypatch, capsys):
         demo_script.main()
     assert stopped.value.code == 2 and "DEVELOPMENT_CODER" in capsys.readouterr().err
     assert not hasattr(demo_script, "ScriptedCoder")
+
+
+def test_demo_script_keeps_release_in_demo_and_seals_the_preview(monkeypatch, capsys):
+    """--db svc_test registrerar i förhandsmiljöns kopia: förseglad miljö, aldrig driftens databas."""
+    monkeypatch.setattr(demo_script, "load_dotenv", lambda: None)
+    monkeypatch.setattr("sys.argv", ["run_development_case.py", "--db", "svc_test", "--prepare-release"])
+    with pytest.raises(SystemExit) as stopped:
+        demo_script.main()
+    assert stopped.value.code == 2 and "bara i demo" in capsys.readouterr().err
+    drift = "postgresql://drift:x@drift.example/bolaget"
+    monkeypatch.setenv("DATABASE_URL", drift)
+    monkeypatch.setenv("SERVICES_TEST_POSTGRES_URL", drift.replace("drift:x", "prov:y"))
+    monkeypatch.setattr("sys.argv", ["run_development_case.py", "--db", "svc_test",
+                                     "--coder", "claude", "--auth", "subscription"])
+    with pytest.raises(SystemExit) as stopped:
+        demo_script.main()
+    assert stopped.value.code == 2 and "(drift)" in capsys.readouterr().err

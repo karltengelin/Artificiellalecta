@@ -184,12 +184,55 @@ def describe_copy(url: str, schema: str = SCHEMA) -> CopyInfo | None:
     return CopyInfo.from_json(comment)
 
 
+def missing_tables(url: str, names: tuple[str, ...], schema: str = SCHEMA) -> list[str]:
+    """De av `names` som saknas i kopian, t.ex. tabeller från en migration som ännu inte är införd i Lakebase."""
+    from sqlalchemy import create_engine, inspect
+
+    engine = create_engine(url)
+    try:
+        with engine.connect() as conn:
+            present = set(inspect(conn).get_table_names(schema=_check_schema(schema)))
+    finally:
+        engine.dispose()
+    return [name for name in names if name not in present]
+
+
 def latest_backup(root: Path) -> Path:
     """Den senaste Lakebase-backupen (mappnamn ÅÅÅÅMMDDTHHMMSSZ med manifest) under `root`."""
     found = sorted(p for p in root.glob("*") if re.fullmatch(r"\d{8}T\d{6}Z", p.name) and (p / "manifest.json").is_file())
     if not found:
         raise PreviewError(f"Ingen backup med manifest.json i {root}")
     return found[-1]
+
+
+_OWNED_SEQUENCES = """
+SELECT s.relname AS sequence, t.relname AS tab, a.attname AS col
+FROM pg_class s
+JOIN pg_namespace n ON n.oid = s.relnamespace
+JOIN pg_depend d ON d.objid = s.oid AND d.deptype IN ('a', 'i')
+JOIN pg_class t ON t.oid = d.refobjid
+JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = d.refobjsubid
+WHERE s.relkind = 'S' AND n.nspname = %(schema)s
+ORDER BY 1
+"""
+
+
+def sync_sequences(conn, schema: str) -> dict[str, int]:
+    """Ställer varje sekvens i `schema` efter det högsta återställda värdet i sin kolumn.
+
+    Återställningen skriver id:n ur backupen men flyttar inte sekvenserna, så den första nya raden i en
+    tabell med löpnummer (ändringsärendenas händelser) skulle annars krocka med en återställd rad.
+    Returnerar nästa värde per sekvens.
+    """
+    _check_schema(schema)
+    synced = {}
+    for sequence, tab, col in conn.exec_driver_sql(_OWNED_SEQUENCES, {"schema": schema}).all():
+        target = f'"{schema}"."{tab}"'
+        next_value = conn.exec_driver_sql(f'SELECT COALESCE(MAX("{col}"), 0) + 1 FROM {target}').scalar_one()
+        conn.exec_driver_sql("SELECT setval(%(seq)s::regclass, %(value)s, false)",
+                             {"seq": f'"{schema}"."{sequence}"', "value": next_value})
+        synced[sequence] = next_value
+    return synced
 
 
 def reset_copy(url: str, backup: Path, *, schema: str = SCHEMA, now: datetime | None = None) -> CopyInfo:
@@ -216,6 +259,8 @@ def reset_copy(url: str, backup: Path, *, schema: str = SCHEMA, now: datetime | 
         engine = create_engine(url, connect_args={"options": f"-csearch_path={staging}"})
         try:
             restored = restore_database(engine, backup)
+            with engine.begin() as conn:
+                sync_sequences(conn, staging)
         except BaseException:
             with admin.begin() as conn:
                 conn.exec_driver_sql(f'DROP SCHEMA IF EXISTS "{staging}" CASCADE')

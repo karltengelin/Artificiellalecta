@@ -18,8 +18,8 @@ from pathlib import Path
 from sqlalchemy import create_engine, event, inspect
 from sqlalchemy.engine import Engine
 
+from models.change_request import CHANGE_TABLES
 from services import ServiceLayer
-from services.change_requests import change_requests_table
 from services.db import session_factory_for
 from utils.preview_environment import SCHEMA as PREVIEW_SCHEMA
 from utils.preview_environment import PreviewError, describe_copy
@@ -117,8 +117,21 @@ def demo_engine(path: Path, *, keep_schema: bool = False) -> Engine:
         create_demo_database(engine)
     elif not keep_schema:
         add_missing_tables(engine)
-    change_requests_table.metadata.create_all(engine)  # utvecklingssidans egen tabell, utanför bolagets schema
+    # Ändringsärendena även när schemat i övrigt hålls oförändrat (keep_schema)
+    CHANGE_TABLES[0].metadata.create_all(engine, tables=list(CHANGE_TABLES))
     return engine
+
+
+#: Databaser där utvecklingsytan visas (B-065 D3). Lakebase först när ärendena förs in där med migrationen.
+DEVELOPMENT_DATABASES = ("demo", "svc_test")
+
+
+def has_change_tables(session_factory) -> bool:
+    """Om ändringsärendenas tabeller finns. En kopia i förhandsmiljön från en backup tagen före
+    migrationen får dem vid nästa återställning eller med `migrate_change_requests.py --forhandsmiljo`."""
+    with session_factory() as session:
+        names = set(inspect(session.connection()).get_table_names())
+    return {table.name for table in CHANGE_TABLES} <= names
 
 
 def add_missing_tables(engine: Engine) -> None:

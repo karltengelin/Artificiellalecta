@@ -3,6 +3,10 @@
 Kodaren väljs med --coder och --auth eller DEVELOPMENT_CODER och DEVELOPMENT_CODER_AUTH i .env
 (B-060). Inget har standardvärde. Kostnadstaket per ärende (D7) anges med --budget-usd eller
 DEVELOPMENT_CASE_BUDGET_USD, annars 1 USD. Underlaget är det fiktiva offertfelet.
+
+Med --db svc_test registreras ärendet i förhandsmiljöns kopia av Lakebase (B-065 AP9) i stället för i
+demofilen. Miljön förseglas då som i start_preview.py: driftens adresser spärras och nycklarna byts mot
+förhandsmiljöns. Lakebase skrivs aldrig. Merge och införande finns bara i demo.
 """
 
 from __future__ import annotations
@@ -28,8 +32,8 @@ from services.contract import Actor  # noqa: E402
 from services.db import session_factory_for  # noqa: E402
 from services.development_demo import Candidate, DemoDelivery, Evidence, OutcomeUnknown  # noqa: E402
 from services.errors import ConflictError  # noqa: E402
-from web.config import WebSettings  # noqa: E402
-from web.database import demo_engine  # noqa: E402
+from web.config import WebConfigError, WebSettings  # noqa: E402
+from web.database import demo_engine, has_change_tables, svc_test_engine  # noqa: E402
 
 FILE = "quote.sql"
 SOURCE = "SELECT :price + :discount;\n"
@@ -93,10 +97,21 @@ def main() -> int:
     parser.add_argument("--coder", choices=["claude", "codex"], help="Åsidosätter DEVELOPMENT_CODER.")
     parser.add_argument("--auth", choices=["subscription", "api_key"], help="Åsidosätter DEVELOPMENT_CODER_AUTH.")
     parser.add_argument("--budget-usd", type=float, help="Kostnadstak för ärendet i USD (D7).")
+    parser.add_argument("--db", choices=["demo", "svc_test"], default="demo",
+                        help="Demofilen (standard) eller förhandsmiljöns kopia av Lakebase.")
     args = parser.parse_args()
+    if args.db == "svc_test" and (args.prepare_release or args.request_merge):
+        parser.error("Merge och införande finns bara i demo. I förhandsmiljön mergas kandidaten med git.")
+    load_dotenv()
+    if args.db == "svc_test":
+        from utils.preview_environment import PreviewError, seal_environment
+
+        try:
+            seal_environment(os.environ)
+        except PreviewError as exc:
+            parser.error(str(exc))
     coder = None
     if not args.request_merge:
-        load_dotenv()
         try:
             choice = choice_from(os.environ, coder=args.coder, auth=args.auth, budget_usd=args.budget_usd)
             # Skriptet startas av operatören själv. Ett schemalagt jobb ska bygga kodaren med api_key.
@@ -105,8 +120,15 @@ def main() -> int:
             parser.error(str(exc))
         print(f"Kodare: {choice.label}")
     settings = WebSettings(operator_id=args.operator_id)
-    engine = demo_engine(settings.demo_path)
     try:
+        engine = demo_engine(settings.demo_path) if args.db == "demo" else svc_test_engine()
+    except WebConfigError as exc:
+        parser.error(str(exc))
+    try:
+        if not has_change_tables(session_factory_for(engine)):
+            print("Förhandsmiljöns kopia saknar ändringsärendenas tabeller. Kör "
+                  "scripts/migrations/migrate_change_requests.py --forhandsmiljo --apply.", file=sys.stderr)
+            return 1
         store = ChangeRequests(session_factory_for(engine))
         operator = Actor.human(settings.operator_id)
         delivery = DemoDelivery(settings.demo_path)

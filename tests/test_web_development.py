@@ -14,6 +14,7 @@ from uuid import UUID, uuid4
 import pytest
 from argon2 import PasswordHasher
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
 
 from agents import development_codex
 from agents.development import (
@@ -24,6 +25,7 @@ from agents.development import (
 )
 from agents.development_sandbox import QuoteSandbox
 from agents.journal import read_journal
+from models import Base
 from scripts.demo.run_development_case import (
     DRAFT,
     FILE,
@@ -33,7 +35,7 @@ from scripts.demo.run_development_case import (
 from scripts.demo.run_sandbox_policy import ScriptedCoder
 from scripts.demo.run_sandbox_policy import main as sandbox_main
 from scripts.demo.run_sandbox_policy import prepare as prepare_sandbox
-from services import Actor
+from services import Actor, ServiceLayer
 from services.change_releases import ChangeReleases
 from services.change_requests import (
     DEVELOPER,
@@ -47,6 +49,7 @@ from services.change_requests import (
     change_request_events,
     change_requests_table,
 )
+from services.db import session_factory_for
 from services.development_demo import (
     Candidate,
     DemoDelivery,
@@ -59,7 +62,7 @@ from services.errors import AccessDeniedError, ConflictError
 from web import development_github
 from web.app import create_app
 from web.config import WebSettings
-from web.database import demo_engine
+from web.database import demo_engine, has_change_tables
 
 BASE = "/central/utveckling"
 ORIGIN = {"Origin": "https://testserver"}
@@ -197,23 +200,57 @@ def test_samtidigt_omforsok_ar_idempotent(settings):
         assert [item.draft.title for item in client.get(BASE).context["items"]] == [form["title"]]
 
 
-@pytest.mark.parametrize("database", ["svc_test", "lakebase"])
-def test_andra_miljoer_anropar_ingen_databas(web, settings, database, monkeypatch):
+def test_lakebase_anropar_ingen_databas(web, settings, monkeypatch):
     service = web.app.state.service
 
     def fail(*args, **kwargs):
-        pytest.fail("Utvecklingsytan får inte använda annan databas")
+        pytest.fail("Utvecklingsytan får inte använda Lakebase före migrationen")
 
     monkeypatch.setattr(service, "execute", fail)
     monkeypatch.setattr(service, "_session_factory", fail)
-    app = create_app(service=service, settings=replace(settings, database=database))
+    app = create_app(service=service, settings=replace(settings, database="lakebase"))
     assert app.state.change_requests is None
     with client_for(app) as client:
         login(client)
         page = client.get(BASE)
-        assert page.status_code == 404 and "finns i demomiljön" in page.text
+        assert page.status_code == 404 and "finns i demo och i förhandsmiljön" in page.text
         response = client.post(BASE, headers=ORIGIN, data={"csrf_token": page.context["operator_csrf"]})
         assert response.status_code == 404
+
+
+def test_forhandsmiljon_visar_arenden_men_inte_inforande(web, settings):
+    """B-065 AP9: utvecklingsytan finns i förhandsmiljön. Merge och införande görs med git, utanför appen."""
+    app = create_app(service=web.app.state.service, settings=replace(settings, database="svc_test"))
+    store = app.state.change_requests
+    assert store is not None and app.state.change_releases is None
+    with client_for(app) as client:
+        login(client)
+        board = client.get("/central")
+        assert f'href="{BASE}"' in board.text
+        form = new_form(client)
+        created = client.post(BASE, headers=ORIGIN, data=form)
+        assert created.status_code == 303
+        operator = Actor.human("karl")
+        case_id = UUID(form["request_id"])
+        assert store.move(operator, case_id, "new", "in_progress")
+        assert store.move(operator, case_id, "in_progress", "waiting_review", REVIEW)
+        detail = client.get(created.headers["location"])
+        assert detail.status_code == 200
+        assert "data-release-outside" in detail.text and "i förhandsmiljöns kopia" in detail.text
+        assert 'id="release-heading"' not in detail.text
+        refused = client.post(f"{BASE}/{case_id}/inforande/approve", headers=ORIGIN,
+                              data={"csrf_token": form["csrf_token"], "review": "x"})
+        assert refused.status_code == 404
+
+
+def test_forhandsmiljo_utan_arendetabeller_visar_ingen_utvecklingsyta(settings):
+    """En kopia från en backup tagen före migrationen saknar tabellerna tills den återställs eller migreras."""
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine, tables=[Base.metadata.tables["insured_persons"]])
+    factory = session_factory_for(engine)
+    assert not has_change_tables(factory)
+    app = create_app(service=ServiceLayer(session_factory=factory), settings=replace(settings, database="svc_test"))
+    assert app.state.change_requests is None and app.state.change_releases is None
 
 
 @pytest.fixture

@@ -26,7 +26,7 @@
         <input type="hidden" name="run_id" value="{{ item.agent_run_id }}">
         <div class="form__actions"><button type="submit">Ta över ärendet</button></div>
       </form>
-      {% elif moves and not release.pending %}
+      {% elif moves and not (release and release.pending) %}
       <form method="post" action="{{ base }}/{{ item.id }}/status" class="form" hx-boost="false">
         <input type="hidden" name="csrf_token" value="{{ area_csrf }}">
         <input type="hidden" name="previous" value="{{ item.status }}">
@@ -120,7 +120,8 @@
   </dl>
   {% endif %}
   {% if item.status in ('waiting_review', 'merged', 'deployed', 'verified') %}
-  {% if may_decide('release_change_request') %}{% include "partials/development_release.html" %}{% else %}<p class="muted">Operatören godkänner, mergar och inför ändringen.</p>{% endif %}
+  {% if release is none %}<p class="muted" data-release-outside>Merge och införande görs efter operatörens granskning med git och migrationer, utanför förhandsmiljön.</p>
+  {% elif may_decide('release_change_request') %}{% include "partials/development_release.html" %}{% else %}<p class="muted">Operatören godkänner, mergar och inför ändringen.</p>{% endif %}
   {% endif %}
   <h2>Ärendehistorik</h2>
   {% if item.history %}

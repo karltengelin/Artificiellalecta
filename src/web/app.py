@@ -89,14 +89,20 @@ def create_app(
 
         service, built_agent = build_services(settings)
         case_agent = case_agent or built_agent
-    change_requests = (
-        ChangeRequests(service._session_factory) if settings.database == "demo" and service._session_factory else None
-    )
+    change_requests = None
+    if service._session_factory:
+        from web.database import DEVELOPMENT_DATABASES, has_change_tables
+
+        if settings.database in DEVELOPMENT_DATABASES and has_change_tables(service._session_factory):
+            change_requests = ChangeRequests(service._session_factory)
     app = FastAPI(title="Artificiellalecta – handläggare", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.service = service
     app.state.change_requests = change_requests
     app.state.change_releases = (
-        ChangeReleases(change_requests, DemoDelivery(settings.demo_path)) if change_requests is not None else None
+        # Merge och införande i appen finns bara i demo, med testdubblar. I förhandsmiljön mergas
+        # kandidaten med git och förs in efter Karls OK, utanför utvecklingsytan.
+        ChangeReleases(change_requests, DemoDelivery(settings.demo_path))
+        if change_requests is not None and settings.database == "demo" else None
     )
     app.state.company_missions = None
     if change_requests is not None and settings.operator_password_hash is not None:

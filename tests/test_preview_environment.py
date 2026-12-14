@@ -255,8 +255,16 @@ def test_reset_replaces_the_copy_in_one_step_against_svc_test(tmp_path):
     from utils.demo_data import create_demo_database
 
     url = pe.database_url(dict(os.environ))
+    from services.change_requests import ChangeRequestDraft, ChangeRequests
+    from services.contract import Actor
+    from services.db import session_factory_for
+
     source = create_engine("sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     create_demo_database(source)
+    operator, case_id = Actor.human("karl"), uuid.uuid4()
+    draft = ChangeRequestDraft(kind="defect", title="Fel i fiktiv offert", need="Rabatten ska dras av.")
+    ChangeRequests(session_factory_for(source)).create(operator, case_id, draft)
+    assert ChangeRequests(session_factory_for(source)).move(operator, case_id, "new", "in_progress")
     first = backup_database(source, tmp_path / "a")
     with source.begin() as conn:
         conn.exec_driver_sql("DELETE FROM approval_requests")
@@ -270,6 +278,10 @@ def test_reset_replaces_the_copy_in_one_step_against_svc_test(tmp_path):
         engine = create_engine(url, connect_args={"options": f"-csearch_path={schema}"})
         with engine.connect() as conn:
             assert conn.execute(text("SELECT count(*) FROM approval_requests")).scalar() == 2
+        # Ändringsärendena följer med, och sekvenserna är ställda: nästa händelse krockar inte
+        copied = ChangeRequests(session_factory_for(engine))
+        assert copied.get(operator, case_id).status == "in_progress"
+        assert copied.move(operator, case_id, "in_progress", "new")
         engine.dispose()
         again = pe.reset_copy(url, second, schema=schema)
         assert pe.describe_copy(url, schema).backup == second.name and again.rows == info.rows - 2
@@ -319,7 +331,14 @@ def test_the_web_reads_the_copy_in_svc_test(monkeypatch):
                                  data={"username": settings.operator_id, "password": password, "csrf_token": token})
             assert signed.status_code == 303
             page = client.get("/forsakrade")
+            development = client.get("/central/utveckling")
         assert page.status_code == 200
         assert f"från backup {copy.backup}" in page.text and "Ändringar här når aldrig Lakebase" in page.text
+        # Utvecklingsytan finns i kopian när ändringsärendenas tabeller gör det (B-065 AP9)
+        from models.change_request import CHANGE_TABLES
+
+        has_tables = not pe.missing_tables(url, tuple(table.name for table in CHANGE_TABLES))
+        assert development.status_code == (200 if has_tables else 404)
+        assert (app.state.change_releases is None) and (app.state.change_requests is not None) == has_tables
     finally:
         engine.dispose()

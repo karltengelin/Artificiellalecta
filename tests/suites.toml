@@ -109,7 +109,7 @@ dependents = ["tooling"]
 [suites.data]
 description = "Datamodeller, backup och migrationer"
 status = "active"
-tests = ["tests/test_premium_month.py", "tests/test_actuarial_workspace.py", "tests/test_case_workspace_postgres.py", "tests/test_migration_team_conversations.py", "tests/test_backup.py", "tests/test_migration_cases.py", "tests/test_migration_premium_flow.py", "tests/test_migration_payout_parts.py", "tests/test_migration_capital_ledger.py", "tests/test_migration_month_close.py", "tests/test_migration_payout_plans.py", "tests/test_migration_pension_claims.py", "tests/test_migration_payout_orders.py", "tests/test_migration_death_reports.py", "tests/test_migration_actuarial_checks.py", "tests/test_migration_flow_exception.py", "tests/test_migration_t3.py", "tests/test_models_cases.py", "tests/test_models_uuid.py", "tests/test_portfolio_models.py", "tests/test_product_parameters.py"]
+tests = ["tests/test_premium_month.py", "tests/test_actuarial_workspace.py", "tests/test_case_workspace_postgres.py", "tests/test_migration_team_conversations.py", "tests/test_migration_change_requests.py", "tests/test_backup.py", "tests/test_migration_cases.py", "tests/test_migration_premium_flow.py", "tests/test_migration_payout_parts.py", "tests/test_migration_capital_ledger.py", "tests/test_migration_month_close.py", "tests/test_migration_payout_plans.py", "tests/test_migration_pension_claims.py", "tests/test_migration_payout_orders.py", "tests/test_migration_death_reports.py", "tests/test_migration_actuarial_checks.py", "tests/test_migration_flow_exception.py", "tests/test_migration_t3.py", "tests/test_models_cases.py", "tests/test_models_uuid.py", "tests/test_portfolio_models.py", "tests/test_product_parameters.py"]
 dependents = []
 
 [suites.design]
@@ -166,6 +166,12 @@ postgres = [
   "tests/test_migration_flow_exception.py::test_saknad_a8_stoppar",
   "tests/test_migration_flow_exception.py::test_varvet_mot_postgres_torrkorning_las_och_skarpt",
   "tests/test_migration_team_conversations.py::test_migrationen_mot_postgres_ar_idempotent_och_rubbar_inga_rader",
+  "tests/test_migration_change_requests.py::test_migrationen_mot_postgres_ar_idempotent_och_rubbar_inga_rader",
+  "tests/test_migration_change_requests.py::test_delvis_inford_migration_stoppar",
+  "tests/test_migration_change_requests.py::test_arendets_flode_och_omforsok_i_postgres",
+  "tests/test_migration_change_requests.py::test_samtidiga_ansprak_ger_en_korning_i_postgres",
+  "tests/test_migration_change_requests.py::test_arendena_foljer_med_i_backup_och_aterstallning",
+  "tests/test_migration_change_requests.py::test_aterstallning_fran_aldre_backup_skapar_tomma_arendetabeller",
   "tests/test_period_2026_11_scripts.py::test_kedjan_mot_postgres",
   "tests/test_preview_environment.py::test_reset_replaces_the_copy_in_one_step_against_svc_test",
   "tests/test_preview_environment.py::test_the_web_reads_the_copy_in_svc_test",
