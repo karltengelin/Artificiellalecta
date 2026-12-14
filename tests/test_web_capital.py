@@ -922,8 +922,9 @@ def test_active_capital_monitoring_and_specialist_assignment(config, monkeypatch
             yield session
 
     fake = FakeProvider()
+    answer = "Börsmeddelandet publicerades 2026-12-14. Värderingsunderlag behöver kompletteras."
     fake.queue(tool_call_result(monitoring.NEWS_TOOL, {"data": {"query": "Vertiseit"}, "reason": "Sök källan."}),
-               text_result(json.dumps({"status": "answered", "summary": "Värderingsunderlag behöver kompletteras."})))
+               text_result(json.dumps({"status": "answered", "summary": answer})))
     monkeypatch.setattr(active_orders, "pilot_session", connect)
     monkeypatch.setattr(capital_lakebase, "get_client", lambda: _ai(fake))
     monkeypatch.setattr(capital_lakebase, "collect", lambda _: (report["market"], report["coverage"]))
@@ -936,7 +937,7 @@ def test_active_capital_monitoring_and_specialist_assignment(config, monkeypatch
         form = {"csrf_token": page.context["area_csrf"], "evidence_id": report["candidates"][0]["id"]}
         assert client.post(path + "/analys", headers=ORIGIN, data=form, follow_redirects=False).status_code == 303
         assert client.post(path + "/analys", headers=ORIGIN, data=form, follow_redirects=False).status_code == 303
-        assert "Värderingsunderlag behöver kompletteras." in client.get(path).text
+        assert answer in client.get(path).text
     with TestClient(application, base_url="https://testserver") as handler:
         login(handler, "handlaggare")
         assert handler.get(path).status_code == 403
