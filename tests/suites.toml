@@ -79,7 +79,7 @@ dependents = []
 [suites.orchestration]
 description = "Dynamiska bolagsuppdrag och samverkan mellan team"
 status = "partial"
-tests = ["tests/test_company_missions.py"]
+tests = ["tests/test_company_missions.py", "tests/test_company_open_tasks.py"]
 dependents = ["agents", "web", "tooling"]
 
 [suites.services]

@@ -55,6 +55,11 @@ READINGS = {
 DOCUMENTS = {"create_documentation", "create_presentation", "create_flow_diagram"}
 #: Centralens öppna fråga till aktuarien; orkestratorns tal ska finnas i aktuariens svar
 QUESTION = "answer_actuarial_question"
+#: Öppet uppdrag till ett team (D1): kontraktet i company_open_tasks, svaret är TeamAnswer
+OPEN_TASK = "answer_open_task"
+LIST_DOCUMENTS = "list_regulatory_documents"
+#: Frikopplade svarsförmågor: orkestratorns tal ska finnas i teamets svar (se _answer_texts)
+FREE_ANSWERS = {QUESTION, OPEN_TASK}
 
 
 class _Strict(BaseModel):
@@ -115,6 +120,23 @@ class ActuarialAnswer(_Strict):
     questions: list[str] = Field(max_length=8)
     limitations: list[str] = Field(max_length=12)
     analysis_refs: list[str] = Field(max_length=15, description="Id:n som arbetsbänken gav eller läste i denna körning")
+
+
+class TeamAnswer(_Strict):
+    """Svar på ett öppet uppdrag till ett team (D1, `agents.company_open_tasks`).
+
+    Teamet kan svara, avstå, efterfråga information eller peka på ytterligare team. Avståendet och
+    frågorna ska ha innehåll, och rekommenderade team är förslag – aldrig en beställning.
+    """
+
+    status: Literal["answered", "declined", "needs_information", "needs_human"]
+    summary: str = Field(min_length=1, max_length=4000, description="Slutsatsen i några meningar")
+    questions: list[str] = Field(max_length=8, description="Frågor till beställaren vid needs_information")
+    limitations: list[str] = Field(
+        max_length=12, description="Begränsningar och osäkerheter. Vid declined: skälet till att du avstår")
+    source_handles: list[str] = Field(max_length=12, description="Handtag för dokument du har läst i körningen")
+    suggest_teams: list[str] = Field(
+        max_length=4, description="Team (id ur team_ids) vars kompetens uppgiften också kräver. Tom lista om inga")
 
 
 class HandlerAnswer(_Strict):
@@ -180,6 +202,7 @@ RESULT_SCHEMAS: dict[str, type[_Strict]] = {
     "CoordinationAnswer": CoordinationAnswer,
     "CompanyInterpretation": CompanyInterpretation,
     "ActuarialAnswer": ActuarialAnswer,
+    "TeamAnswer": TeamAnswer,
     "CaseAnswer": CaseAnswer,
     "HandlerAnswer": HandlerAnswer,
     "InterpretationProposal": InterpretationProposal,
@@ -246,6 +269,10 @@ def verify(
                 outputs.append(output)
             if operation in READINGS and isinstance(result, (CoordinationAnswer, ActuarialAnswer)):
                 readings.append({"operation": operation, "title": READINGS[operation], "output": output})
+            elif (isinstance(result, TeamAnswer) and operation not in {READ_DOCUMENT, WRITE_DRAFT, LIST_DOCUMENTS}
+                  and operation not in DOCUMENTS):
+                # Allt teamet läste eller räknade fram är underlag. Dokumenttext räknas via källtexten nedan.
+                readings.append({"operation": operation, "title": READINGS.get(operation, operation), "output": output})
             if operation in CAPITAL_READINGS and isinstance(result, CapitalDialogueAnswer):
                 readings.append({"operation": operation, "title": CAPITAL_READINGS[operation], "output": output})
             if operation in HANDLER_READINGS and isinstance(result, HandlerAnswer):
@@ -259,7 +286,7 @@ def verify(
                     "handle": doc["handle"], "kind": doc["kind"], "title": doc["title"], "version": doc["version"],
                     "sha256": doc["sha256"], "fictional": doc["fictional"],
                 }
-                if isinstance(result, CoordinationAnswer):
+                if isinstance(result, (CoordinationAnswer, TeamAnswer)):
                     source_text.setdefault(doc["handle"], []).append(output["text"])
             elif operation == WRITE_DRAFT:
                 drafts[output["name"]] = {"name": output["name"], "title": output["title"],
@@ -296,36 +323,53 @@ def verify(
                 assignments.get(ref, {}).get("status") == "completed" for ref in refs)):
             problems.append("svaret kräver en läst bolagskälla, en läsning av bolagets aggregat "
                             "eller ett läst specialistresultat")
-        # Premiebelopp visas ur det sparade aggregatet. Kvalitativa slutsatser och
-        # tal från lästa dokument får stå i svaret.
+        # Varje tal i svaret ska stå i något av det som lästes: en läsning, ett läst källutdrag eller ett läst
+        # delsvar. Det gäller alla status och alla kombinationer av team (D1: tidigare kontrollerades bara svar
+        # som hänvisade till inga eller bara öppna aktuariefrågor). Premie- och kapitalanalyser undantas: de
+        # beskrivs i ord med hänvisning till den sparade beräkningen.
         source_snippets = [snippet for h in handles for snippet in source_text.get(h, ())]
-        # Tal i ett svar som bygger på aktuariens svar ska stå i det svaret (B-062 G13c)
-        source_snippets += [text for ref in refs if assignments.get(ref, {}).get("capability") == QUESTION
-                            for text in _answer_texts(assignments[ref])]
+        source_snippets += [text for ref in refs for text in _answer_texts(assignments.get(ref, {}))]
         values, dates = _values_and_dates([r["output"] for r in readings])
-
-        def supported(number: str) -> bool:
-            return any(re.search(rf"(?<!\d){re.escape(number)}(?!\d)", snippet) for snippet in source_snippets)
-
-        if any(assignments.get(ref, {}).get("capability") in {"estimate_premium_effect", "analyze_capital_report"}
-               for ref in refs):
+        capabilities = [assignments.get(ref, {}).get("capability") for ref in refs]
+        if any(capability in {"estimate_premium_effect", "analyze_capital_report"} for capability in capabilities):
             problems += [f"beskriv analysen i ord och hänvisa till den sparade beräkningen i stället för talet {n}"
                          for n in _unsupported([result.summary], set(), set())]
-        elif result.status == "answered" and (not refs or all(
-                assignments.get(ref, {}).get("capability") == QUESTION for ref in refs)):
-            doc_numbers = {n for n in _unsupported([result.summary], values, dates) if not supported(n)}
+        else:
+            doc_numbers = {n for n in _unsupported([result.summary], values, dates)
+                           if not _in_texts(n, source_snippets)}
+            answers = ("aktuariens svar" if capabilities and all(c == QUESTION for c in capabilities)
+                       else "teamens svar")
             places = ["det lästa källutdraget", *(["bolagets aggregat"] if readings else []),
-                      *(["aktuariens svar"] if refs else [])]
+                      *([answers] if refs else [])]
             where = "i " + (" eller i ".join(places) if len(places) < 3 else
                             f"{places[0]}, i {places[1]} eller i {places[2]}")
             problems += [f"talet {n} saknar stöd {where}" for n in sorted(doc_numbers)]
         for document in documents:
             problems += [f"talet {n} i {document['name']} saknar stöd i det som lästes i körningen"
-                         for n in _unsupported(document["figures"], values, dates) if not supported(n)]
+                         for n in _unsupported(document["figures"], values, dates) if not _in_texts(n, source_snippets)]
         evidence["documents"] = [{k: v for k, v in d.items() if k != "figures"} for d in documents]
         evidence["assignments"] = [assignments[ref] for ref in refs if ref in assignments]
         evidence["readings"] = [{"operation": r["operation"], "title": r["title"], "sha256": _sha(r["output"])}
                                 for r in readings]
+    if isinstance(result, TeamAnswer):
+        values, dates = _values_and_dates([r["output"] for r in readings])
+        values |= {Decimal(n) for n in (0, 1, 2, 100)}
+        snippets = [text for texts in source_text.values() for text in texts]
+        problems += [f"talet {n} i svaret finns varken i en läsning eller i ett läst källutdrag"
+                     for n in _unsupported([result.summary, *result.limitations], values, dates)
+                     if not _in_texts(n, snippets)]
+        if result.status == "answered" and not (handles or readings):
+            problems.append("ett svar kräver minst en läst källa eller en läsning eller beräkning i körningen")
+        if result.status == "declined" and not result.limitations:
+            problems.append("ett avstående kräver skälet i limitations")
+        if result.status == "needs_information" and not result.questions:
+            problems.append("needs_information kräver minst en fråga i questions")
+        unknown = [t for t in result.suggest_teams if t not in profile.team_ids or t == profile.team]
+        problems += [f"rekommenderat team {t} finns inte bland bolagets team eller är det egna teamet"
+                     for t in unknown]
+        evidence["readings"] = [{"operation": r["operation"], "title": r["title"], "sha256": _sha(r["output"])}
+                                for r in readings]
+        evidence["suggest_teams"] = list(dict.fromkeys(result.suggest_teams))
     if isinstance(result, ActuarialAnswer):
         problems += [f"analysen {ref} har inte lästs eller skapats i körningen"
                      for ref in result.analysis_refs if ref not in analyses]
@@ -386,10 +430,34 @@ _NUMBER = re.compile(rf"(?<![\w§.,-])\d{{1,3}}(?:{_SPACES}\d{{3}})+(?:[.,]\d+)?
 
 
 
+#: Fält i ett delsvar som är referenser, inte text orkestratorn får återge
+_NOT_TEXT = {"analysis_refs", "source_handles", "draft_names", "assignment_refs", "suggest_teams"}
+
+
 def _answer_texts(view: dict) -> list[str]:
-    """Texten i ett läst specialistsvar som orkestratorn får återge."""
-    answer = view.get("result") or {}
-    return [answer.get("summary") or "", *answer.get("limitations", ()), *answer.get("questions", ())]
+    """All text och alla tal i ett läst delsvar (tolkning, aktuariesvar eller öppet teamsvar) som orkestratorn
+    får återge. Referensfält räknas inte."""
+    found: list[str] = []
+
+    def walk(node: Any, key: str = "") -> None:
+        if key in _NOT_TEXT or node is None or isinstance(node, bool):
+            return
+        if isinstance(node, dict):
+            for k, v in node.items():
+                walk(v, k)
+        elif isinstance(node, (list, tuple)):
+            for v in node:
+                walk(v, key)
+        else:
+            found.append(str(node))
+
+    walk(view.get("result") or {})
+    return found
+
+
+def _in_texts(number: str, snippets: Iterable[str]) -> bool:
+    """Talet står som ett eget tal i någon av texterna."""
+    return any(re.search(rf"(?<!\d){re.escape(number)}(?!\d)", snippet) for snippet in snippets)
 
 
 def _sha(value: Any) -> str:

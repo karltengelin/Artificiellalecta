@@ -106,6 +106,7 @@ class EffectiveProfile:
     delegation_targets: tuple[str, ...] = ()  # team som körningen får delegera till (3c-1) – tomt = inga
     specialist_target: str | None = None
     depth: int = 0  # körningens djup i en delegeringskedja; roten är 0
+    team_ids: tuple[str, ...] = ()  # bolagets team ur körpolicyn; resultatkontrollen prövar rekommenderade team mot dem
 
     def visible(self) -> list[SkillDecision]:
         return [d for d in self.decisions if d.visible]
@@ -343,6 +344,7 @@ def compile_profile(
         delegation_targets=targets,
         specialist_target=specialist_target,
         depth=request.depth if request is not None else 0,
+        team_ids=tuple(ecosystem.team_ids),
     )
 
 

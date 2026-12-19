@@ -1,0 +1,244 @@
+"""Kontrakt för öppna uppdrag till teamen (arbetskort D1, projekt 12).
+
+En fri beställning (`OpenBrief`) till aktuarie eller compliance blir ett läs- och beräkningsuppdrag med
+svaret `TeamAnswer`. Samma ingång tar emot tidigare okända frågeställningar: ingen ny uppdragstyp behövs.
+
+Modulen är isolerad. Den ändrar inget uppdragstillstånd och är ännu inte ansluten till
+`coordinate_company_work` eller `CompanyMissions`; det sker i nästa byggsteg (se
+02_system/oppna_uppdrag_kontrakt.md). Den bär:
+
+- `OPEN_INTAKE`: vilka team som tar emot öppna uppdrag. Verktygen och behörigheten räknas fram ur
+  agentprofilen (`compile_profile`) och körpolicyn; här finns inget eget behörighetsregister.
+- `open_inputs`: prövar en beställning mot verklig åtkomst, uppdragstillhörighet och tillgängliga underlag
+  och ger det som sparas i uppdragsposten (samma form som övriga grenar i `Coordination.order`).
+- `open_request`: bygger körningsbeställningen. Mandat, verktyg, effekter och tak sätts här, aldrig av modellen.
+- `stale_reasons`: vilka resultat som blivit inaktuella genom `replaces`, `depends_on` eller ändrade källor.
+
+Öppna uppdrag begränsas till `read` och `compute` utan personuppgifter och utan mandat. Typade åtgärder
+(tolkning, granskning, aktivering, utvecklingsärende) har kvar sina egna kontrakt och kan aldrig bygga på
+ett öppet svar: `interpretation_for` kräver tolkningsförmågan.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Annotated, Any
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+
+from agents.company_capabilities import current_items
+from agents.delegation import PERSONAL_NUMBER
+from agents.ecosystem import Ecosystem, Limits
+from agents.gateways import GatewayError, ReadRegulatoryDocumentInput
+from agents.gateways.drafts import _check_content
+from agents.gateways.regulatory import HANDLE_PATTERN
+from agents.profile import Outcome, compile_profile
+from agents.results import OPEN_TASK, READ_DOCUMENT
+from agents.run import RunRequest
+from agents.skills import SkillRegistry
+from services import OperationKind, ServiceLayer
+from services.errors import ConflictError, InvalidInputError
+
+SCHEMA = "TeamAnswer"
+#: Öppna uppdrag får bara läsa och beräkna (D1). Skrivande och externa verktyg räknas aldrig fram.
+OPEN_EFFECTS = frozenset({OperationKind.READ, OperationKind.COMPUTE})
+ITEM_ID = r"^[a-f0-9]{32}$"
+MAX_REFERENCES = 6
+MAX_DEPENDENCIES = 4
+
+
+@dataclass(frozen=True)
+class OpenIntake:
+    """Vad ett team tar emot som öppet uppdrag. Verktygen kommer ur profilen, inte härifrån."""
+
+    purpose: str
+
+
+OPEN_INTAKE: dict[str, OpenIntake] = {
+    "aktuarie": OpenIntake("Frågor om bestånd, premieflöden, värderingar, antaganden och kapitalbuffert, "
+                           "besvarade ur skyddade aggregat."),
+    "compliance": OpenIntake("Frågor om regler, villkor, källor och tolkningar, besvarade ur de godkända "
+                             "regeldokumenten och produktparametrarna."),
+}
+
+#: Läggs alltid till i uppdraget. Betrodd text, inte beställarens
+TRUSTED_CONSTRAINTS = (
+    "Du får bara läsa och beräkna med dina verktyg. Inga skrivningar, inga personuppgifter och inga beslut.",
+    ("Välj status: answered, declined (skälet i limitations), needs_information (frågorna i questions) "
+     "eller needs_human."),
+    "Peka ut ytterligare team i suggest_teams bara om uppgiften kräver kompetens du saknar. Det är ett förslag.",
+    "Skriv tal exakt som verktygen eller de lästa källorna anger dem. Ange period eller datum.",
+)
+
+class OpenBrief(BaseModel):
+    """Beställningen. Allt annat än innehåll (identitet, mandat, verktyg, tak, effekter) sätter betrodd kod."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    key: str = Field(pattern=r"^[a-z0-9_-]{1,48}$")
+    target_team: str = Field(max_length=40)
+    goal: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1200)]
+    references: list[Annotated[str, Field(pattern=HANDLE_PATTERN)]] = Field(default_factory=list, max_length=MAX_REFERENCES)
+    constraints: list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]] = Field(
+        default_factory=list, max_length=4)
+    expected_output: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)] | None = None
+    replaces: str | None = Field(default=None, pattern=ITEM_ID)
+    depends_on: list[Annotated[str, Field(pattern=ITEM_ID)]] = Field(default_factory=list, max_length=MAX_DEPENDENCIES)
+
+
+def open_skills(ecosystem: Ecosystem, skills: SkillRegistry, service: ServiceLayer, team: str) -> tuple[str, ...]:
+    """Verktygen ett team har i ett öppet uppdrag: det som teamledarens profil redan öppnar för read och compute,
+    utan personuppgifter, mandatkrav, delegering eller förslag som kräver godkännande."""
+    if team not in OPEN_INTAKE:
+        raise InvalidInputError(f"Teamet {team} tar inte emot öppna uppdrag")
+    request = RunRequest(task_id="open-intake", target_team=team, goal="profil", allowed_effects=OPEN_EFFECTS)
+    profile = compile_profile(ecosystem, skills, service, request=request)
+    return tuple(sorted(
+        d.skill for d in profile.decisions
+        if d.outcome == Outcome.EXECUTE and d.kind in OPEN_EFFECTS and not d.pii and d.source != "harness"
+        and not d.parameter_mandate and not d.worklist_mandate
+    ))
+
+
+def open_inputs(state: dict, brief: OpenBrief, *, gateways, ecosystem: Ecosystem, skills: SkillRegistry,
+                services: Mapping[str, ServiceLayer]) -> tuple[dict[str, Any], str, str]:
+    """Pröva beställningen och ge `(inputs, förmåga, schema)` för uppdragsposten.
+
+    `state` är operatörens egna uppdrag (läst via lagringen, som kontrollerar ägaren): hänvisningar till andra
+    deluppdrag prövas bara mot det. Inget skrivs.
+    """
+    if brief.target_team not in OPEN_INTAKE or brief.target_team not in services:
+        raise InvalidInputError(f"Teamet {brief.target_team} tar inte emot öppna uppdrag. Se teamkatalogen.")
+    _check_texts(brief)
+    visible = open_skills(ecosystem, skills, services[brief.target_team], brief.target_team)
+    references = _references(brief, gateways, visible)
+    items = {item["id"]: item for item in current_items(state)}
+    if brief.replaces:
+        _check_replaced(state, items, brief)
+    dependencies = _dependencies(state, items, brief)
+    inputs = {"goal": brief.goal, "references": references, "constraints": brief.constraints,
+              "expected_output": brief.expected_output, "replaces": brief.replaces, "depends_on": dependencies}
+    return inputs, OPEN_TASK, SCHEMA
+
+
+def open_request(item: dict, limits: Limits, *, ecosystem: Ecosystem, skills: SkillRegistry,
+                 service: ServiceLayer, **links: Any) -> RunRequest:
+    """Körningsbeställningen för ett sparat öppet uppdrag. `links` binder körningen till uppdragets rot."""
+    inputs = item["inputs"]
+    team = item["team"]
+    sources = ", ".join(r["handle"] for r in inputs["references"])
+    return RunRequest(
+        task_id=item["id"], target_team=team, limits=limits, goal=inputs["goal"],
+        background="Beställarens källhänvisningar: " + sources if sources else "",
+        constraints=(*TRUSTED_CONSTRAINTS, *(f"Beställarens avgränsning: {c}" for c in inputs["constraints"])),
+        expected_output=inputs["expected_output"], result_schema=SCHEMA,
+        references=tuple(r["handle"] for r in inputs["references"]),
+        only_skills=open_skills(ecosystem, skills, service, team), allowed_effects=OPEN_EFFECTS, **links,
+    )
+
+
+def stale_reasons(state: dict, regulatory=None) -> dict[str, str]:
+    """Id och skäl för de öppna resultat i aktuell beställningsversion som inte längre kan förlitas på.
+
+    Ett resultat är inaktuellt när det ersatts (`replaces`), när en källa det bygger på ändrats (om `regulatory`
+    ges), när ett resultat det beror på (`depends_on`) har ändrats eller saknas, eller när det själv beror på
+    ett inaktuellt resultat. Inget ändras; hanteringen sker i nästa byggsteg.
+    """
+    items = {item["id"]: item for item in current_items(state)}
+    opened = [i for i in items.values() if i["capability"] == OPEN_TASK]
+    reasons: dict[str, str] = {}
+    for item in opened:
+        if replaced := item["inputs"].get("replaces"):
+            reasons.setdefault(replaced, f"ersatt av {item['id']}")
+        if regulatory is not None:
+            for ref in item["inputs"]["references"]:
+                try:
+                    live = regulatory.read_document(ReadRegulatoryDocumentInput(handle=ref["handle"])).document
+                except GatewayError:
+                    reasons.setdefault(item["id"], f"källan {ref['handle']} finns inte längre")
+                    continue
+                if live.sha256 != ref["sha256"]:
+                    reasons.setdefault(item["id"], f"källan {ref['handle']} har ändrats")
+    changed = True
+    while changed:
+        changed = False
+        for item in opened:
+            if item["id"] in reasons:
+                continue
+            for dep in item["inputs"]["depends_on"]:
+                source = items.get(dep["id"])
+                if source is None:
+                    why = f"beroendet {dep['id']} finns inte i uppdraget"
+                elif dep["id"] in reasons:
+                    why = f"beror på inaktuellt {dep['id']}"
+                elif source["status"] != "completed" or source["result_hash"] != dep["result_hash"]:
+                    why = f"beroendets resultat {dep['id']} har ändrats"
+                else:
+                    continue
+                reasons[item["id"]] = why
+                changed = True
+                break
+    return {ident: why for ident, why in reasons.items() if ident in items}
+
+
+def _check_texts(brief: OpenBrief) -> None:
+    texts = [brief.goal, *brief.constraints, brief.expected_output or ""]
+    try:
+        for text in texts:
+            _check_content(text)
+    except GatewayError as exc:
+        raise InvalidInputError(str(exc)) from exc
+    if any(PERSONAL_NUMBER.search(text) for text in texts):
+        raise InvalidInputError("Beställningen ser ut att innehålla ett personnummer. Öppna uppdrag är utan personuppgifter.")
+
+
+def _references(brief: OpenBrief, gateways, visible: tuple[str, ...]) -> list[dict]:
+    """Källhandtag som verkligen finns i regelregistret och som teamet själv har verktyg att läsa."""
+    if brief.references and READ_DOCUMENT not in visible:
+        raise InvalidInputError(f"Teamet {brief.target_team} kan inte läsa källdokument i ett öppet uppdrag")
+    found = []
+    for handle in dict.fromkeys(brief.references):
+        try:
+            document = gateways.regulatory.read_document(ReadRegulatoryDocumentInput(handle=handle)).document
+        except GatewayError as exc:
+            raise InvalidInputError(f"Källan {handle} finns inte eller kan inte läsas") from exc
+        found.append({"handle": document.handle, "sha256": document.sha256, "version": document.version})
+    return found
+
+
+def _replaced(state: dict) -> dict[str, str]:
+    return {item["inputs"]["replaces"]: item["id"] for item in current_items(state)
+            if item["capability"] == OPEN_TASK and item["inputs"].get("replaces")}
+
+
+def _check_replaced(state: dict, items: dict, brief: OpenBrief) -> None:
+    old = items.get(brief.replaces)
+    if old is None:
+        raise InvalidInputError("Det ersatta deluppdraget finns inte i den aktuella beställningsversionen")
+    if old["capability"] != OPEN_TASK or old["team"] != brief.target_team:
+        raise InvalidInputError("Bara ett tidigare öppet uppdrag till samma team kan ersättas")
+    if old["status"] in {"running", "interrupted"}:
+        raise ConflictError("Det ersatta deluppdraget körs eller har avbrutits. Stäm av det först")
+    if brief.replaces in _replaced(state):
+        raise ConflictError("Det deluppdraget är redan ersatt")
+    if (any(d["basis"] == brief.replaces for d in state["decisions"])
+            or any(r["basis"] == brief.replaces for r in state["reviews"])):
+        raise ConflictError("Ett beslut eller en granskning bygger på det deluppdraget")
+    if brief.replaces in brief.depends_on:
+        raise InvalidInputError("Ett uppdrag kan inte bero på det det ersätter")
+
+
+def _dependencies(state: dict, items: dict, brief: OpenBrief) -> list[dict]:
+    stale = stale_reasons(state)
+    result = []
+    for ident in dict.fromkeys(brief.depends_on):
+        item = items.get(ident)
+        if item is None:
+            raise InvalidInputError("Beroendet finns inte i den aktuella beställningsversionen")
+        if item["status"] != "completed" or not item["result_hash"]:
+            raise InvalidInputError("Beroendet är inte färdigt")
+        if ident in stale:
+            raise ConflictError(f"Beroendet är inaktuellt: {stale[ident]}")
+        result.append({"id": ident, "result_hash": item["result_hash"]})
+    return result
