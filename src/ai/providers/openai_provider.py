@@ -16,7 +16,12 @@ from typing import Any
 import openai
 
 from ai.config import ProviderConfig
-from ai.providers.base import ProviderRequest, ProviderResult, map_sdk_error
+from ai.providers.base import (
+    ProviderRequest,
+    ProviderResult,
+    map_sdk_error,
+    usage_is_known,
+)
 from ai.types import ProviderState, StopReason, ToolCall, ToolSpec, Usage
 
 PROVIDER_TYPE = "openai"
@@ -160,14 +165,15 @@ class OpenAIProvider:
             tool_calls=tuple(tool_calls),
             stop_reason=_stop_reason(response, bool(tool_calls), refused),
             usage=Usage(
-                input_tokens=usage.input_tokens if usage else 0,
-                output_tokens=usage.output_tokens if usage else 0,
+                input_tokens=getattr(usage, "input_tokens", 0) or 0,
+                output_tokens=getattr(usage, "output_tokens", 0) or 0,
                 cached_input_tokens=getattr(input_details, "cached_tokens", 0) or 0,
                 cache_write_tokens=getattr(input_details, "cache_write_tokens", 0) or 0,
                 reasoning_tokens=getattr(output_details, "reasoning_tokens", 0) or 0,
             ),
             model=response.model,
             request_id=getattr(response, "_request_id", None),
+            usage_known=usage_is_known(usage),
             provider_state=ProviderState(
                 provider=PROVIDER_TYPE, model=request.model, payload=payload
             ),

@@ -17,6 +17,7 @@ from ai.schema import strict_json_schema
 #: Resonemangsnivå. Översätts till `output_config.effort` (Anthropic) och
 #: `reasoning.effort` (OpenAI). Ignoreras för modeller som saknar stödet.
 Effort = Literal["low", "medium", "high"]
+CostCategory = Literal["operations", "build", "test"]
 
 #: Varför modellen slutade generera, oberoende av leverantör.
 StopReason = Literal["end_turn", "tool_use", "max_tokens", "refusal", "other"]
@@ -141,8 +142,15 @@ class CallContext(_Frozen):
     agent: str | None = None
     run_id: str | None = None
     step: str | None = None
+    environment_id: str | None = None
+    dataset_ref: str | None = None
+    cost_category: CostCategory | None = None
+    task_id: str | None = None
+    root_run_id: str | None = None
+    parent_run_id: str | None = None
+    continuation_of: str | None = None
 
-    def merged(self, **updates: str | None) -> CallContext:
+    def merged(self, **updates: Any) -> CallContext:
         data = self.model_dump()
         data.update({k: v for k, v in updates.items() if v is not None})
         return CallContext(**data)
@@ -158,6 +166,7 @@ class ModelResponse(BaseModel):
     stop_reason: StopReason
     usage: Usage
     cost_usd: float | None  # uppskattning enligt prislistan i ai_config.yaml
+    usage_known: bool = True
     provider: str  # leverantörsnamn i konfigurationen
     model: str  # modell-ID som faktiskt svarade (enligt leverantören)
     model_ref: str  # konfigurationens referens, t.ex. "anthropic:claude-opus-5"

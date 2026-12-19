@@ -4,6 +4,8 @@ Alla anrop går mot FakeProvider – inga nätverksanrop, ingen kostnad.
 """
 
 from dataclasses import replace
+from datetime import UTC, datetime
+from decimal import Decimal
 
 import pytest
 from pydantic import BaseModel
@@ -19,6 +21,13 @@ from ai import (
     StructuredOutputError,
     ToolResult,
     ToolSpec,
+)
+from ai.costs import (
+    CostRecord,
+    d10_summary,
+    normalize_ai_call,
+    normalize_cli_event,
+    unique_costs,
 )
 from ai.providers.fake import FakeProvider, text_result, tool_call_result
 from ai.tracing import MemoryTraceSink
@@ -57,6 +66,126 @@ def make_client(alpha=None, beta=None, *, environ=None, sink=None) -> AIClient:
         provider_overrides=overrides,
         environ=environ if environ is not None else {},
     )
+
+
+def test_cost_records_bind_attempts_and_preserve_price_version():
+    sink = MemoryTraceSink()
+    alpha = FakeProvider([ProviderUnavailableError("syntetiskt fel", provider="alpha")])
+    beta = FakeProvider([text_result("klart")])
+    ai = make_client(alpha, beta, sink=sink).bind(
+        team="compliance", agent="testagent", run_id="run-1", cost_category="test",
+        environment_id="demo", dataset_ref="demo:fixture", task_id="task-1",
+    )
+    ai.ask("syntetiskt", step="1")
+    first, second = sink.records
+    assert first.attempt_id != second.attempt_id
+    assert second.previous_attempt_id == first.attempt_id
+    assert first.cost_basis == "unknown" and first.cost_amount is None
+    assert second.cost_basis == "price_estimate" and second.cost_amount == Decimal("0.0014")
+    assert second.price_version.startswith("sha256:") and second.effort == "medium"
+    assert second.environment_id == "demo" and second.cost_category == "test"
+    assert second.task_id == "task-1"
+    normalized = normalize_ai_call(second.model_dump(mode="json"), source_id="fixture", position=0)
+    assert normalized.amount == second.cost_amount and normalized.usage["input_tokens"] == 100
+
+
+def test_d10_separates_charges_estimates_subscriptions_and_periods():
+    base = {"timestamp": datetime(2026, 12, 12, tzinfo=UTC), "category": "build", "currency": "USD"}
+    charge = CostRecord(record_id="charge:1", attempt_id="a", basis="direct_billed",
+                        amount=Decimal(2), billing_route="api", source_ref="invoice:test:1", **base)
+    estimate = CostRecord(record_id="attempt:a", attempt_id="a", basis="price_estimate",
+                          amount=Decimal(3), billing_route="api", **base)
+    subscription = CostRecord(record_id="attempt:b", attempt_id="b", basis="subscription_value",
+                              amount=Decimal(4), billing_route="subscription", **base)
+    fee = CostRecord(record_id="fee:1", basis="subscription_fee", amount=Decimal(5), **base)
+    shared = CostRecord(record_id="allocation:1", basis="allocated_shared", amount=Decimal(1), **base)
+    unknown = CostRecord(record_id="attempt:c", attempt_id="c", billing_route="api", **base)
+    old = charge.model_copy(update={"record_id": "old", "timestamp": datetime(2026, 12, 11, 23, 59, tzinfo=UTC)})
+    operations = charge.model_copy(update={"record_id": "operations", "category": "operations"})
+    summary = d10_summary([charge, charge, estimate, subscription, fee, shared, unknown, old, operations],
+                          until=datetime(2027, 3, 1, tzinfo=UTC))
+    assert summary["direct_usd"] == Decimal(2)
+    assert summary["totals"][("subscription_value", "USD")] == Decimal(4)
+    assert summary["totals"][("subscription_fee", "USD")] == Decimal(5)
+    assert summary["totals"][("allocated_shared", "USD")] == Decimal(1)
+    assert summary["unknown"] == ["attempt:b", "attempt:c"] and not summary["coverage_verified"]
+    assert summary["open_reservations_usd"] is None and summary["verified_remaining_usd"] is None
+    reserved = d10_summary([], until=datetime(2027, 3, 1, tzinfo=UTC), open_reservations_usd=Decimal("1.5"))
+    assert reserved["open_reservations_usd"] == Decimal("1.5") and reserved["verified_remaining_usd"] is None
+
+
+def test_d10_period_end_and_verified_zero_require_evidence():
+    from pydantic import ValidationError
+
+    end = datetime(2027, 2, 8, tzinfo=UTC)
+    base = {"timestamp": datetime(2026, 12, 12, tzinfo=UTC), "category": "test"}
+    with pytest.raises(ValidationError):
+        CostRecord(record_id="zero", basis="verified_zero", amount=0, **base)
+    zero = CostRecord(record_id="zero", attempt_id="z", basis="verified_zero", amount=0,
+                      source_ref="receipt:zero", **base)
+    unknown = CostRecord(record_id="attempt:z", attempt_id="z", **base)
+    late = CostRecord(record_id="late", basis="direct_billed", amount=5, source_ref="receipt:late",
+                      timestamp=end, category="test")
+    assert d10_summary([zero, unknown, late], until=end)["unknown"] == []
+    assert d10_summary([zero, unknown, late], until=end)["direct_usd"] is None
+    assert d10_summary([], until=datetime(2027, 3, 1, tzinfo=UTC))["direct_usd"] is None
+
+
+def test_cost_identity_legacy_conflicts_and_cli_snapshots():
+    row = {"timestamp": "2026-12-12T00:00:00Z", "outcome": "error"}
+    a = normalize_ai_call(row, source_id="original", position=0)
+    b = normalize_ai_call(row, source_id="original", position=10)
+    assert a.record_id != b.record_id and a.amount is None
+    assert normalize_cli_event({"type": "development_coder_usage", "cost_usd": 3}) is None
+    event = {"type": "development_coder_attempt", "cost_record": a.model_dump(mode="json")}
+    assert normalize_cli_event(event) == a
+    records, conflicts = unique_costs([a, a.model_copy(update={"source_ref": "copy"}),
+                                       a.model_copy(update={"outcome": "ok"}), b])
+    assert records == [b] and conflicts == {a.record_id}
+
+
+def test_missing_price_and_server_fallback_keep_usage_without_inventing_cost():
+    config = make_config()
+    config.models["alpha:big"].price = None
+    sink = MemoryTraceSink()
+    client = AIClient(config, sink=sink, provider_overrides={"alpha": FakeProvider([text_result("klart")])}, environ={})
+    client.ask("syntetiskt")
+    assert sink.records[0].usage_known and sink.records[0].cost_basis == "unknown"
+    assert sink.records[0].cost_amount is None and sink.records[0].price_version is None
+
+    config = make_config()
+    config.models["alpha:big"].options["server_side_fallback"] = True
+    sink = MemoryTraceSink()
+    client = AIClient(config, sink=sink, provider_overrides={"alpha": FakeProvider([text_result("klart")])}, environ={})
+    client.ask("syntetiskt")
+    assert sink.records[0].usage_known and sink.records[0].cost_amount is None
+
+
+def test_local_price_configuration_and_price_changes_are_versioned():
+    from ai.config import DEFAULT_CONFIG_PATH, Price, load_config
+    from ai.types import Usage
+
+    config = load_config(DEFAULT_CONFIG_PATH, environ={})
+    for spec in config.models.values():
+        assert spec.price is not None
+        assert spec.price.version(spec.ref).startswith("sha256:")
+    price = Price(input=2, output=10, cached_input=0.2, cache_write=2.5)
+    changed = price.model_copy(update={"input": 3})
+    usage = Usage(input_tokens=100, cached_input_tokens=40, cache_write_tokens=10, output_tokens=20)
+    assert price.cost_decimal(usage) == Decimal("0.000333")
+    assert price.version("p:m") != changed.version("p:m")
+    assert price.cost_decimal(usage) != changed.cost_decimal(usage)
+
+
+def test_missing_or_invalid_usage_is_unknown():
+    from types import SimpleNamespace
+
+    from ai.providers.base import usage_is_known
+
+    assert not usage_is_known(None)
+    assert not usage_is_known(SimpleNamespace(input_tokens=0, output_tokens=None))
+    assert not usage_is_known(SimpleNamespace(input_tokens=-1, output_tokens=1))
+    assert usage_is_known(SimpleNamespace(input_tokens=0, output_tokens=0))
 
 
 class Bedomning(BaseModel):

@@ -135,4 +135,4 @@ def build_coder(choice: CoderChoice, environ: Mapping[str, str], *, started_by_o
     if choice.coder == "claude":
         model = environ.get("DEVELOPMENT_CLAUDE_MODEL", "").strip() or None
         return ClaudeCli(program, isolated_env=env, auth=choice.auth, budget_usd=choice.budget_usd, model=model)
-    return CodexCli(program, isolated_env=env)
+    return CodexCli(program, isolated_env=env, auth=choice.auth, budget_usd=choice.budget_usd)

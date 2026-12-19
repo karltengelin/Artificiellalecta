@@ -293,6 +293,21 @@ def test_cost_original_attempts_are_idempotent_and_unknown_is_not_free(tmp_path)
     assert "PERSONUPPGIFT" not in stored and "hemlig anslutning" not in stored
 
 
+def test_v2_cost_precision_and_unsent_attempts_in_local_projection(tmp_path):
+    base = {"schema_version": 2, "timestamp": "2026-10-25T10:00:00Z", "team": "compliance",
+            "model_ref": "fake:fixture"}
+    rows = [
+        {**base, "attempt_id": "a", "outcome": "ok", "cost_basis": "price_estimate",
+         "cost_amount": "0.000000123", "cost_usd": 0},
+        {**base, "attempt_id": "b", "outcome": "error", "cost_basis": "unknown"},
+        {**base, "attempt_id": "c", "outcome": "skipped", "cost_basis": "not_sent"},
+    ]
+    (tmp_path / "calls.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    result = telemetry(manifest(tmp_path))
+    assert result.known == Decimal("0.000000123")
+    assert result.unknown == 1 and result.attempts == 2
+
+
 def test_identical_real_attempts_survive_but_declared_file_copies_do_not_double_count(tmp_path):
     rows = calls(tmp_path, ["0.10", "0.10"])
     rows[1] = rows[0]
