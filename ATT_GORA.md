@@ -5,6 +5,10 @@
 > **Format:** Markera klart med ✅. Lägg till datum och kort kommentar när något genomförs. Saker som inte längre är aktuella stryks ej – arkiveras längst ned.
 
 > **Läsordning 2026-12-19.** [Driftplanen §4–5](02_system/driftstart_beslutsforslag.md)
+> anger kraven. [Programstatus](02_system/programstatus.md) samlar nuläge,
+> belägg, kalender och öppna beslut för AP1–AP14, K1–K22 och arbetskorten.
+> Uppdatera läget där. Här prioriteras uppgifter och tidigare leveranser bevaras som historik.
+> Driftplanen
 > enligt B-065 styr prioritet och beroenden. Börja med driftstart och standardflödet
 > under Hög prioritet. Äldre rubriker om nästa uppdrag beskriver läget vid
 > respektive planering. Öppna punkter där behöver jämföras med senare belägg.
@@ -57,7 +61,7 @@ Se [MASTER_CONTEXT §1](MASTER_CONTEXT.md#1-vision-och-syfte) och
 *2026-12-12, på Karls begäran, reviderat samma dag efter Karls besked:* [beslutsförslaget](02_system/driftstart_beslutsforslag.md) föreslår att bolaget går från uppbyggnad till drift med en genomgång av verksamheten vecka 8 (2027-02-22–26) i de ordinarie arbetsytorna mot Lakebase. Omfånget är hela visionen, även kundportal, kundchattbot, utskick, standardflödets etapp 2 och ALM med solvens. Driftstarten bedöms med kriterierna K1–K22. Datumet är ett mål: vid kontrollpunkten 2027-02-08 beslutar Karl om det håller, och hellre flyttas datumet än omfånget. Kodfrys 2027-02-15. Fjorton arbetspaket (AP1–AP14). Miljöerna blir drift (Lakebase), förhandsmiljö (`svc_test`) och lokal testmiljö (SQLite), och en förmåga är klar först mot Postgres. Beslutat som B-065 2026-12-12. Arbetet följer ordningen i förslagets §5.
 
 - [x] **Beslutet loggat** som B-065 (2026-12-12).
-- [ ] **AP1 och AP7 · bolagsuppdrag i Postgres.** Börja med [arbetskort A och B](02_system/oppna_bolagsuppdrag.md#första-paret)
+- [ ] **AP1 och AP7 · bolagsuppdrag i Postgres.** Följ [arbetskortens byggordning](02_system/oppna_bolagsuppdrag.md#nästa-steg-efter-avstämning-av-a-och-b)
   parallellt med kalenderbundet arbete. Skilj lagring, roller och återstart från
   förmågan att själv välja team och omplanera. Följ upp med K1 och K15.
   Korten är förslag på genomförande inom driftplanen.
