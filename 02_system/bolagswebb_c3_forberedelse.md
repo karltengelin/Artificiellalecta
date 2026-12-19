@@ -73,6 +73,23 @@ uttryckliga `C3_LOCAL_POSTGRES_URL` och `C3_LOCAL_POSTGRES_DIR` och hoppas
   förblir spärrad för Postgres. AP7:s förvaring av journaler och utkast
   återstår att besluta och prova.
 
+## Förslag för aggregatläsning före E3
+
+Avgränsa en separat läsväg för `get_company_metrics` till den befintliga
+typen `CompanyMetrics` och vyn `company_metrics_aggregate`. Använd
+aggregatrollens anslutning och kontrollera att den saknar åtkomst till
+domäntabeller och skrivning. Avvisa övriga operationer utan reservanslutning
+tills deras läsvägar har bedömts. Behåll teamens befintliga mandat.
+
+Prova hela anropet från orkestratorns lästjänst i isolerad Postgres. Jämför
+periodgränser, värden, felstatus och småcellsskydd med `get_company_metrics`
+för aktuell och de elva föregående månaderna. Ta med tomt bestånd, gränserna
+9 och 10 personer samt saknade och framtida betalningsdatum. Vyn använder
+databasens `CURRENT_DATE`. Vid avvikelse från tjänstens affärsdatum behöver
+anropet avvisas tills datumhanteringen har granskats. Prova också att fel
+roll och saknad vy ger avslag utan reservväg. Ändra inga rättigheter för att
+få proven att gå igenom.
+
 ## Kräver separat beslut och verifiering
 
 - C2b och rollprovisionering krävs innan en gemensam miljö kan använda de nya
