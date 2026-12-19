@@ -273,16 +273,18 @@ Kortens verifiering gäller respektive revision. De ändrar ingen K-bedömning a
 - D3, mergat i main `7081b85` (2026-12-19, B-066 med tillägget `allowed_parts`).
   Verifierat på det sammanslagna läget med C2 (`4c60530`) plus D3, jämförelsebas
   `4c60530`: 1 141 godkända, 92 bortvalda, 0 överhoppade, 0 fel (urval agents,
-  orchestration, tooling och web, lokalt, Postgres-prov bortvalda).
-  `tests/test_team_results.py` har 61 prov. Ingen Postgres- eller Lakebase-körning
+  orchestration, tooling och web, lokalt). Postgres-proven var bortvalda i det
+  lokala urvalet och kördes inte. `tests/test_team_results.py` har 61 prov. Ingen Postgres- eller Lakebase-körning
   och inga modellanrop. Öppna uppdrag är inte aktiverade.
 - **Guardrailbelägget förnyat på main** 2026-12-19:
   [guardrailkontroll_belagg.md](guardrailkontroll_belagg.md), svc_test med eget
   temporärt schema (kontrollerat borttaget), kodläge `7081b85`, 16 av 16 nekade.
   Kontrollsummor: `access_register` `298dfb8b4ede`, `ecosystem` `97de59ea6ee2`,
   `agent_roles` `85ed7ffb7da2`. Ingen rättighet ändrades och förhandsmiljön
-  återställdes inte. Belägget måste köras om vid nästa ändring av `ecosystem.yaml`,
-  `access_register.yaml` eller `agent_roles.py`, till exempel C2b.
+  återställdes inte. Guardrailkontrollen kördes separat i svc_test, medan det
+  lokala testurvalet inte körde Postgres. C2b (`ed04a16`) ändrade ingen av de
+  tre policyfilerna, så belägget gäller fortfarande. Det måste köras om vid nästa
+  ändring av `ecosystem.yaml`, `access_register.yaml` eller `agent_roles.py`.
 - Samordning: `TeamResults` använder uppdragslagringens anslutning, inte en
   teamroll. C2:s roller påverkar den först vid aktiveringen i E. C2:s eget
   kortstatus (rad C2) och AP1:s text är Codex och rörs inte här.
