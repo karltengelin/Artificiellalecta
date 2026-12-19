@@ -28,9 +28,10 @@ from agents.company_capabilities import (
     interpretation_for,
     matching_parameter,
 )
-from agents.company_coordination import Coordination
 from agents.company_capital import CompanyCapital
+from agents.company_coordination import Coordination
 from agents.company_decisions import activation_receipt, decide, submit_activation
+from agents.company_open_tasks import OpenTasks, open_request
 from agents.company_store import MissionStore, now
 from agents.company_team_catalog import team_catalog
 from agents.company_tools import SKILL, TEAM
@@ -39,8 +40,10 @@ from agents.ecosystem import REPO_ROOT, Ecosystem, Limits
 from agents.gateways import GatewayError, Gateways, ReadRegulatoryDocumentInput
 from agents.gateways.drafts import _check_content
 from agents.journal import DEFAULT_JOURNAL_DIR
+from agents.results import OPEN_TASK
 from agents.run import RunRequest, RunStatus
 from agents.skills import SkillRegistry
+from agents.team_results import TeamResults
 from agents.trace import read_run_trace
 from services import ServiceLayer
 from services.change_requests import ChangeRequestOrder
@@ -77,11 +80,13 @@ def policy_ref(ecosystem, ai):
 
 class CompanyMissions:
     def __init__(self, factory, trusted, requests, releases, *, dataset, ai=None, gateways=None, journal_dir=None,
-                 capital_path=None):
+                 capital_path=None, open_tasks=False):
         self.store = MissionStore(factory, dataset=dataset)
         self.store.initialize()
         self.trusted, self.requests, self.releases = trusted, requests, releases
         self.ai = ai
+        #: Betrodd konfiguration, aldrig användare, modell eller uppdragsinnehåll (E1). Avstängt som standard.
+        self.open_tasks = bool(open_tasks)
         self.gateways = gateways or Gateways()
         self.journal_dir = Path(journal_dir or DEFAULT_JOURNAL_DIR)
         if self.ai is not None:
@@ -94,6 +99,7 @@ class CompanyMissions:
                 "access_register": (trusted.register.path.read_text(encoding="utf-8")
                                     if trusted.register.path else None),
                 "contract": CONTRACT,
+                **({"open_tasks": True} if self.open_tasks else {}),
             })
             self.teams = team_catalog(self.eco, capital=capital_path is not None)
         self.team_services = {team: ServiceLayer(session_factory=factory, validation_session_factory=factory,
@@ -300,6 +306,7 @@ class CompanyMissions:
             gateways = replace(gateways, coordination=Coordination(
                 self.store, gateways, ident, actor, claim, teams=self.teams,
                 capital=self.capital,
+                open_tasks=OpenTasks(self.eco, self.skills, self.team_services) if self.open_tasks else None,
             ))
         else:
             service = self.team_services[item["team"]]
@@ -330,6 +337,12 @@ class CompanyMissions:
                     ),
                     expected_output="Slutsats, underlag och osäkerhet i några meningar.",
                 )
+            elif item["capability"] == OPEN_TASK:
+                if not self.open_tasks:
+                    raise ConflictError("Öppna uppdrag är inte aktiverade i den här miljön")
+                request = open_request(item, limits, ecosystem=self.eco, skills=self.skills, service=service, **links)
+                gateways = replace(gateways, team_results=TeamResults(
+                    self.store, ident, actor, item["id"], claim, regulatory=gateways.regulatory))
             else:
                 basis = interpretation_for(state, inputs["basis"])
                 if basis["result_hash"] != inputs["hash"]:
