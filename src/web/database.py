@@ -122,7 +122,7 @@ def demo_engine(path: Path, *, keep_schema: bool = False) -> Engine:
     return engine
 
 
-#: Databaser där utvecklingsytan visas (B-065 D3). Lakebase först när ärendena förs in där med migrationen.
+#: Databaser där utvecklingsytan visas (B-065 D3). Tabellerna finns i Lakebase sedan 2026-12-19; ytan i drift är ett eget val.
 DEVELOPMENT_DATABASES = ("demo", "svc_test")
 
 

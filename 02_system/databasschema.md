@@ -54,7 +54,7 @@ Händelsetabellerna har löpnummer, och ärendets läge räknas fram ur den sena
 serialiseras tjänstens transaktioner med ett transaktionslås, som BEGIN IMMEDIATE gör i SQLite. Tabellerna
 skapas i demo vid webbstart, i förhandsmiljöns kopia vid återställning (som också ställer sekvenserna) eller
 med `scripts/migrations/migrate_change_requests.py --forhandsmiljo`, och i Lakebase med samma skript efter
-backup och operatörens OK. Se [projektplanen](../projekt/11_utveckling_och_andringshantering/PROJEKTPLAN.md#prova-u1-i-demo).
+backup och operatörens OK (införda 2026-12-19, tomma). Se [projektplanen](../projekt/11_utveckling_och_andringshantering/PROJEKTPLAN.md#prova-u1-i-demo).
 
 ---
 

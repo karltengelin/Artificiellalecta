@@ -281,8 +281,8 @@ schema (`models/change_request.py`) och utvecklingsytan visas i förhandsmiljön
 Återställningen av kopian skapar dem, och `scripts/migrations/migrate_change_requests.py --forhandsmiljo
 --apply` lägger in dem i en befintlig kopia. Demoskriptet registrerar ärendet i kopian med `--db svc_test`.
 Merge och införande i appen finns bara i demo, med testdubblar. I förhandsmiljön mergas kandidaten med git
-och förs in efter granskning, och ärendesidan säger det. I Lakebase visas ytan först när migrationen är
-införd där, efter backup och operatörens OK. Utvecklaragentens körresultat (`logs/development_runs/`)
+och förs in efter granskning, och ärendesidan säger det. Tabellerna är införda i Lakebase sedan
+2026-12-19, men ytan visas där först om webben uttryckligen tillåter drift (ett eget val). Utvecklaragentens körresultat (`logs/development_runs/`)
 ligger kvar som filer i den checkout som körde.
 
 **`ClaudeCli` och kodarvalet (B-060, byggt 2026-12-13 inom B-065 AP9):** `src/agents/development_claude.py`
