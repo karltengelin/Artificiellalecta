@@ -2,6 +2,56 @@
 
 Idéer att ta upp när de blir aktuella. Prioritet och utformning avgörs då.
 
+## Agenternas samarbetsarkitektur
+
+Idé från Karl 2026-12-19. Gör det möjligt att byta modell, specialist eller
+arbetssätt i ett team utan att bygga om hur hela bolaget samarbetar.
+Skilj fyra ansvar åt i [öppna bolagsuppdrag](oppna_bolagsuppdrag.md).
+
+| Ansvar | Fråga | Exempel vid en regeländring |
+|---|---|---|
+| Orkestrering | Vad behöver göras och av vem? | Ompröva teamvalet om en ny tolkning även berör placeringar. |
+| Delegering | Vem tar emot uppdraget och följer upp svaret? | Beställ en effektanalys med mål, avgränsning och förväntat resultat. Teamet kan begära komplettering. |
+| Resultatdelning | Vilket underlag behöver mottagaren? | Ge aktuarien en behörighetskontrollerad referens till relevant del av tolkningen. |
+| Verifiering | Håller slutsatsen och fick beslutet avsedd effekt? | Följ källversion, beräkning, godkännande och kvitto. Ompröva beroende svar när källan ändras. |
+
+Detta är ansvar som kan kombineras i olika ordning. En enkel fråga kan
+besvaras direkt. En medarbetare kan börja hos sitt eget team. Använd
+[kontraktet för öppna uppdrag](oppna_uppdrag_kontrakt.md) och de beslutade
+gränserna för `team_results` i [B-066](../BESLUTSLOGG.md). Ett utdrag är
+underlag och ger inga nya instruktioner eller mandat.
+
+**Providé.** Ge två varianter av samma fråga där bara den ena kräver ett
+ytterligare team. Kontrollera teamval, källspår och omprövning. Mät även
+antal överlämningar, tokenåtgång och kostnad per godkänd leverans.
+
+## Operativ verksamhetsbevakning
+
+Idé från Karl 2026-12-19. Upptäck när förväntat arbete uteblir, även när
+jobbet som skulle utföra arbetet aldrig startar. Inventera först vad som
+redan täcks av [standardflödet, kontinuitetsarbetet och spårbarheten](driftstart_beslutsforslag.md)
+(AP3, AP6 och AP7), [ärendearbetaren](arendedialog_och_automation.md) och
+operatörscentralen i projekt 10.
+
+1. Ange för varje händelse period, förväntad tid, ansvarigt team, godtagbart
+   verksamhetskvitto och giltiga undantag. Jämför även leveranskalendern med
+   mottagarens tidsgräns och kontrollera att rätt motpart finns.
+2. Låt kod jämföra förväntningar med kvitton utan modellanrop i normalfallet.
+   Skilj på genomfört, ännu inte förfallet, giltigt undantag, uteblivet och
+   okänt när underlag saknas. En jobbstart bevisar inte en bokad betalning.
+3. Visa avvikelsen i operatörscentralen. Skapa eller uppdatera samma ärende
+   för samma händelse, objekt och period. Teamet utreder orsaken och
+   orkestratören samordnar vid behov. Kräv belägg för rättelse innan avslut.
+   Ett saknat kvitto ger aldrig i sig mandat att köra om ett betalningssteg.
+4. Visa senaste lyckade bevakning och upptäck även en tyst bevakare genom
+   en oberoende kontroll. Låt AR följa återkommande fel och falsklarm.
+
+**Providé.** Pröva utebliven lönefil, avbrutet jobb, försenat bankkvitto
+och en otillgänglig logg. Två kontroller ska inte skapa dubbla ärenden.
+När kvittot kommer ska det gå att följa avvikelsen till verifierad effekt.
+Den löpande driftbilden hör hemma i bolaget. [Programstatus](programstatus.md)
+följer införandet av förmågan. Förslaget ändrar inga driftkrav eller mandat.
+
 ## Chattrum för agenternas samarbete
 
 När agenter behöver samarbeta kan operatören öppna en chattvy för ärendet eller
