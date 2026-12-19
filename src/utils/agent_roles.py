@@ -31,10 +31,12 @@ class RoleGrants:
     insert: tuple[str, ...]  # får även SELECT på RETURNING_COLUMNS
     # SELECT på enbart dessa kolumner: ((tabell, (kolumn, …)), …). Övriga kolumner förblir stängda.
     columns: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    update: tuple[str, ...] = ()
+    returning_columns: tuple[str, ...] = RETURNING_COLUMNS
 
     @property
     def tables(self) -> list[str]:
-        return sorted(set(self.select) | set(self.insert) | {t for t, _ in self.columns})
+        return sorted(set(self.select) | set(self.insert) | set(self.update) | {t for t, _ in self.columns})
 
     def statements(self, schema: str = "public") -> list[str]:
         """SQL som ger rollen exakt dessa rättigheter i schemat (idempotent)."""
@@ -42,6 +44,8 @@ class RoleGrants:
         _check_identifier(schema)
         for table in self.tables:
             _check_identifier(table)
+        for column in self.returning_columns:
+            _check_identifier(column)
         for table, cols in self.columns:
             if table in self.select or not cols:
                 raise ValueError(f"Kolumnrättighet för {table}: tabellen har redan full SELECT eller saknar kolumner")
@@ -55,8 +59,10 @@ class RoleGrants:
         ]
         out += [f'GRANT SELECT ON {q}."{t}" TO "{self.role}"' for t in self.select]
         out += [f'GRANT INSERT ON {q}."{t}" TO "{self.role}"' for t in self.insert]
-        columns = ", ".join(f'"{c}"' for c in RETURNING_COLUMNS)
-        out += [f'GRANT SELECT ({columns}) ON {q}."{t}" TO "{self.role}"' for t in self.insert]
+        out += [f'GRANT UPDATE ON {q}."{t}" TO "{self.role}"' for t in self.update]
+        if self.returning_columns:
+            columns = ", ".join(f'"{c}"' for c in self.returning_columns)
+            out += [f'GRANT SELECT ({columns}) ON {q}."{t}" TO "{self.role}"' for t in self.insert]
         for table, cols in self.columns:
             listed = ", ".join(f'"{c}"' for c in cols)
             out.append(f'GRANT SELECT ({listed}) ON {q}."{table}" TO "{self.role}"')
@@ -152,9 +158,11 @@ def inspect_role(conn: Connection, grants: RoleGrants, schema: str = "public") -
     ).scalars().all()
     if memberships:
         problems.append(f"Rollen '{grants.role}' är medlem i {', '.join(memberships)} – den ärver rättigheter")
-    owners = dict(conn.execute(
-        text("SELECT tablename, tableowner FROM pg_tables WHERE schemaname = :s"), {"s": schema}
-    ).all())
+    owners = dict(conn.execute(text(
+        "SELECT c.relname, pg_get_userbyid(c.relowner) FROM pg_class c "
+        "JOIN pg_namespace n ON n.oid = c.relnamespace "
+        "WHERE n.nspname = :s AND c.relkind IN ('r', 'p', 'v', 'm', 'f')"
+    ), {"s": schema}).all())
     me = conn.execute(text("SELECT current_user")).scalar_one()
     for table in grants.tables:
         if table not in owners:

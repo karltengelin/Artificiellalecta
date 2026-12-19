@@ -56,6 +56,16 @@ def test_sealing_blocks_drift_and_replaces_every_key():
     assert pe.seal_environment(env) == {}  # idempotent
 
 
+def test_all_company_connections_are_sealed():
+    from agents.company_connections import COMPANY_CONNECTIONS
+
+    names = {name for _, name in COMPANY_CONNECTIONS.values()}
+    assert names <= set(pe.DRIFT_URLS)
+    env = drift_environment()
+    pe.seal_environment(env)
+    assert all(env[name] == pe.BLOCKED_URL for name in names)
+
+
 def test_own_github_read_key_is_used_without_a_drift_counterpart():
     env = drift_environment(FORHANDSMILJO_DEVELOPMENT_GITHUB_TOKEN="gh-las")
     del env["DEVELOPMENT_GITHUB_TOKEN"]
