@@ -14,8 +14,8 @@ och planerad genomgång 22–26 februari. Enligt B-065 flyttas hellre datumet
    Förbered punkt 3 för separat godkännande. Besluta kalenderurval före representativ SF10.
 2. **AP4 före fler betalda jämförelser.** Stäm av taket 50 USD för bygge och
    prov. Återstående utrymme är okänt. Håll isär fakturabelopp och uppskattningar.
-3. **AP1 och AP7.** Fortsätt med databasroller och förbered avbrottsprov
-   oberoende av utökad delegering. Pröva helheten efter integration.
+3. **AP1 och AP7.** Besluta om TEMP och förbered webbens isoleringsprov.
+   Förbered avbrottsprov och pröva helheten efter integration.
 4. **AP5, AP6 och AP8.** Förbered register och beslutsunderlag samtidigt.
    Boka två verkliga ändringsärenden för AP9 före kodfrys.
 5. **AP10–AP14.** Förbered kundidentitet, inkorgens gränssnitt och ALM-metod
@@ -35,12 +35,19 @@ Status för en del gäller bara den angivna miljön.
 
 K1, K15 · Uppdragslager, roller, aggregatläsning, riktiga modellprov och månadsrapporter.
 
-Pilotens samordning, granskning och rapporter är lokalt provade. Se [C1 och D1–D2](#arbetskort) för senare delprov. Ingen belagd aktivering. Webbens ingång och beslutskontrollen har egna demospärrar.
+Pilotens samordning, granskning och rapporter är lokalt provade. C1 och C2 är
+Postgres-verifierade lokalt. C2 är integrerad i main genom `4c60530`.
+Ingen belagd aktivering. Webbens ingång och beslutskontrollen har egna demospärrar.
 
-- **Återstår.** Migration, separata databasidentiteter, aggregatroll, webb, återstart och beslutskvitton. Öppen delegering kan utvecklas parallellt.
-- **Ansvar och tid.** Karl godkänner rättigheter, migrering och driftaktivering. Planerad Postgres-vecka 52, Lakebase kring årsskiftet. K15 kräver stängda december- och januariperioder.
-- **Nästa steg.** C2 och C3. Håll isär grundläggande Postgres-stöd och E:s integration.
-- **Underlag.** [Lagring](../src/agents/company_store.py), [webb](../src/web/database.py), [beslut](../src/agents/company_decisions.py).
+- **Återstår.** Separat beslut om PUBLIC TEMP, rollprovisionering, migration,
+  webb, återstart och beslutskvitton. Öppen delegering utvecklas parallellt.
+- **Ansvar och tid.** Karl godkänner gemensamma rättigheter, migrering och
+  driftaktivering. K15 kräver stängda december- och januariperioder.
+- **Nästa steg.** C2b:s beslut om TEMP och C3:s oberoende identitets- och
+  isoleringsprov. C4 följer efter E.
+- **Underlag.** [C2b](bolagsroller_c2b_beslutsunderlag.md),
+  [C3](bolagswebb_c3_forberedelse.md), [lagring](../src/agents/company_store.py),
+  [webb](../src/web/database.py), [beslut](../src/agents/company_decisions.py).
 
 ### AP2 Guardrails och beslutsrätt
 
@@ -227,8 +234,9 @@ Kortens verifiering gäller respektive revision. De ändrar ingen K-bedömning a
 | A | AP1, AP7 | K1, K9, K15 | Genomförd utredning. SQLite, demo, operatörskontroll och samtidighet identifierade. |
 | B | AP1 | K1, K15 | Genomförd utredning. Fasta pilotvägar och begränsat teamval identifierade. |
 | C1 | AP1 | K1, K15 | Postgres-verifierad lagring i isolerat schema. |
-| C2 | AP1 | K1, K15 | Efter C1. Separata identiteter och negativa rättighetsprov. |
-| C3 | AP1 | K1, K15 | Efter C2. Webbaktivering, operatörsidentitet, isolering och arkiv. |
+| C2 | AP1 | K1, K15 | Integrerad i main `4c60530`. Separata identiteter och negativa rättighetsprov lokalt i Postgres. |
+| C2b | AP1 | K1, K15 | Beslutsunderlag om PUBLIC TEMP. Inga gemensamma rättigheter ändrade. |
+| C3 | AP1 | K1, K15 | Förberedelse klar. Webbaktivering, operatörsidentitet, isolering och arkiv återstår. |
 | C4 | AP1, AP7 | K1, K9, K15 | Återstart, beslut, färskt underlag och journal. Planen placerar kortet efter E. |
 | C5 | AP1, AP7 | K1, K9, K15 | Riktiga verksamhetsprov efter C4 och G. Två månader för K15. |
 | D1 | AP1 | K1, K15 | Lokalt verifierat på arbetsgren. Isolerat öppet läskontrakt, skriptade svar. |
@@ -241,6 +249,17 @@ Kortens verifiering gäller respektive revision. De ändrar ingen K-bedömning a
 | I | AP4, projekt 11 | Indirekt K5 | Modellval och lokal spärr inför eventuell pilot. Ny ambition utanför direkt K-leverans. |
 | J | Projekt 12, dokumentation | Indirekt samtliga | Idéregister och dokumentationsgenomgång. Ingen obligatorisk driftleverans i sig. |
 | K | Projekt 12, dokumentation | Indirekt samtliga | Registerinförande efter J. Automatiska kontroller av register och verksamhetsstatus. |
+
+**Belägg för C2**
+
+- Helsvit med isolerad lokal Postgres på C2-trädet gav 2 629 godkända och ett
+  överhoppat prov. Förhandskopian i `svc_test` saknades i provmiljön.
+- Separata inloggningar provades för uppdrag, aggregat och tre team. Båda nya
+  anslutningarna nekar fel identitet och effektiv TEMP. Förhandsmiljöns
+  spärrlista och avvisning av driftadresser provades lokalt.
+- På sammanslaget main-träd gav katalogkontrollen 142 klassificerade testfiler.
+  Orkestratörsprovet gav 87 godkända och 13 bortvalda Postgres-prov.
+  Inga gemensamma rättigheter eller driftanslutningar ändrades.
 
 **Belägg för C1 och D1–D2 enligt respektive sessions rapport**
 
