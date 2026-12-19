@@ -148,7 +148,7 @@ ingen allmän faktamodell förrän den prövats där.
 
 ## D3: kontrollerad åtkomst till andra teams resultat (B-066)
 
-Byggt på grenen `claude/d3-team-results`, ännu inte mergat och inte aktiverat. Beslut och motivering:
+För integrationsläge se [programstatus](programstatus.md#arbetskort). Beslut och motivering:
 [B-066](../BESLUTSLOGG.md) och [beslutsförslaget](oppna_uppdrag_d3_beslutsforslag.md). Koden:
 [`team_result_contract.py`](../src/agents/team_result_contract.py) (gränser och kontrakt),
 [`team_results.py`](../src/agents/team_results.py) (betrodd kontroll vid varje läsning),
@@ -231,7 +231,7 @@ eller enhet fångas fortfarande inte (se strukturerade fakta ovan).
 
 ## E1: öppna uppdrag i uppdragsflödet, bakom en avstängd flagga
 
-Byggt på grenen `claude/e1-oppna-uppdrag`, ännu inte mergat. Funktionen är **avstängd som standard** och aktiveras inte i drift.
+Funktionen är **avstängd som standard**. Följ integration och aktivering i [programstatus](programstatus.md#arbetskort).
 
 **Vad som kopplats.**
 - `coordinate_company_work` har action `order_open` (fälten `references`, `constraints`, `expected_output`, `depends_on`).
@@ -280,7 +280,7 @@ av källor och policy vid återupptagning. (5) Negativa prov för cykler, främm
 Beslut om att låta `answer_actuarial_question` gå upp i öppna uppdrag. Ett litet betalt prov av verktygsschemats storlek
 behöver ett eget beslut och hör till AP4.
 
-## Ändrat utanför de nya filerna
+## Historisk avgränsning för D1–D2
 
 - `results.py`: `TeamAnswer`, konstanter och den skärpta talkontrollen (D1 och D2).
 - `profile.py`: fältet `team_ids` på den effektiva profilen, så att rekommenderade team kan kontrolleras mot
