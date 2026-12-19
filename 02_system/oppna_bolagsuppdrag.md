@@ -172,6 +172,14 @@ uttryckligen för Postgres och tillför separata `team_services` och
 `reading_service`. Neka ofullständig konfiguration utan att falla tillbaka
 på demo eller uppdragslagrets anslutning. Bevara SQLite-demots standardval.
 
+**Före E3 · Verifiera aggregatläsning separat.** [C2:s aggregatroll](bolagsroller_c2.md)
+får bara läsa `company_metrics_aggregate`. Dagens `get_company_metrics`
+läser domäntabeller direkt. Prova hela vägen från orkestratörens lästjänst
+med rollen `company_aggregates` till vyn i isolerad Postgres. Jämför
+period, värden och småcellsskydd med befintlig beräkning. Neka läsningar
+utan granskad vy och prova att ingen reservanslutning används. Ändra
+inga mandat eller tabellrättigheter för att få provet att gå igenom.
+
 **C4 · Omstart, beslut och AP7 efter E4.** Prova verkligt processavbrott
 efter sparat anspråk och efter domänskrivning före svar. Kräv avstämning,
 neka sen återrapportering och visa ett enda kvitto efter återstart.
@@ -257,6 +265,7 @@ beställningar under granskning.
   C4 provar senare avbrott vid faktisk domänskrivning.
 
 **E3 · Webb och lagring efter C3, E2 och AP1:s rollprov · Codex · GPT-6 Luna · high.**
+Kontrollera först att C3:s prov av aggregatläsning via vyn är godkänt.
 Koppla den verifierade operatörssessionen till uppdragslagret och det
 öppna flödet i isolerade integrationsprov. Prova rätt och fel ägare,
 miljö, dataset och databasroll genom webben, även för arkiv och beroenden.
