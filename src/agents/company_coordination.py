@@ -19,6 +19,7 @@ from agents.company_capabilities import (
     supports_development,
     supports_parameter,
 )
+from agents.company_open_tasks import OpenTasks, order_open
 from agents.company_tools import TEAM, CoordinationInput, CoordinationResult
 from agents.gateways import GatewayError, ReadRegulatoryDocumentInput
 from agents.gateways.drafts import _check_content
@@ -30,7 +31,7 @@ MAX_ASSIGNMENTS = 8
 
 
 class Coordination:
-    def __init__(self, store, gateways, ident, actor, run, *, teams, capital=None):
+    def __init__(self, store, gateways, ident, actor, run, *, teams, capital=None, open_tasks: OpenTasks | None = None):
         self.store = store
         self.gateways = gateways
         self.ident = ident
@@ -38,19 +39,24 @@ class Coordination:
         self.run = run
         self.teams = teams
         self.capital = capital
+        self.open_tasks = open_tasks  # None: öppna uppdrag är avstängda (standard)
 
     def invoke(self, team: str, run: str, data: CoordinationInput) -> CoordinationResult:
         if team != TEAM or run != self.run:
             raise GatewayError("denied", "Samordningsverktyget kräver orkestratörens aktuella anspråk", security=True)
+        if data.action == "order_open" and self.open_tasks is None:
+            raise GatewayError("denied", "Öppna uppdrag är inte aktiverade i den här miljön", security=True)
         try:
             if data.action in ("status", "catalog"):
                 state = self.store.get(self.ident, self.actor)["state"]
                 if state["claim"] != run:
                     raise ConflictError("Anspråket har avslutats")
-                output = self.status(state) if data.action == "status" else {"teams": self.teams}
+                output = self.status(state) if data.action == "status" else {
+                    "teams": self.teams, **({"open_tasks": self.open_tasks.intake()} if self.open_tasks else {})}
                 return CoordinationResult(data=output)
             with self.store.edit(self.ident, self.actor, claim=run) as state:
-                result = self.order(state, data) if data.action == "order" else self.review(state, data)
+                result = (self.order(state, data) if data.action in ("order", "order_open")
+                          else self.review(state, data))
             return CoordinationResult(data=result)
         except ServiceError as exc:
             raise GatewayError("contract", str(exc)) from exc
@@ -85,7 +91,12 @@ class Coordination:
         team = data.target_team
         if not data.key or data.review_kind:
             raise InvalidInputError("Ange mottagande team och en stabil beställningsnyckel")
-        if team == "compliance":
+        if data.action != "order_open" and (data.references or data.constraints or data.expected_output
+                                            or data.depends_on):
+            raise InvalidInputError("Fälten för öppna uppdrag kräver action order_open")
+        if data.action == "order_open":
+            inputs, name, schema = order_open(state, data, self.gateways, self.open_tasks)
+        elif team == "compliance":
             if not data.source or not data.goal or data.basis:
                 raise InvalidInputError("Ange bevakningskälla och ett mål för tolkningen")
             _check_content(data.goal)

@@ -128,14 +128,19 @@ resultatversioner, beslut, kvitton och effekter. Stäm av före schemaändring.
 
 ### Nästa steg efter avstämning av A och B
 
-**Byggordning.** C1 → C2 → C3 och D1 → D2 → D3 möts i E, därefter
-C4 → C5. Kör C1 och D1 i skilda grenar. Båda undviker ändringar i
-`company_missions.py`, webbaktivering, drift och nya mandat. Kontrollera
-delade filer och kontrakt före varje senare parallellstart.
+**Byggordning.** E är samlingsnamnet för [E1–E4](#integration).
+
+| Spår | Ordning | Villkor |
+|---|---|---|
+| Webb och lagring | C1 → C2 → C3 | C3:s lokala identitets- och isoleringsprov kan gå parallellt med E1–E2. |
+| Öppna uppdrag | D1 → D2 → D3 → E1 → E2 | Efter C2 och D3 får den interna kopplingen provas isolerat med spärren på som standard. |
+| Gemensam integration | E3 → E4 → C4 → C5 | E3 kräver C3, E2 och AP1:s rollprov. C5 kräver även kostnadsavstämning G. |
+
+Arbetskorten beskriver ordningen. Följ utfallet i [programstatus](programstatus.md).
 
 #### C1–C5 · Codex · AP1 och AP7
 
-Använd GPT-6 Luna med high för C1–C4. C4 och C5 följer efter E.
+Använd GPT-6 Luna med high för C1–C4. C4 och C5 följer efter E4.
 
 **C1 · Lagring och samtidighet.** Anpassa `MissionStore` för isolerad
 Postgres och behåll SQLite-proven. Prova fel ägare, miljö, dataset,
@@ -155,10 +160,27 @@ nekas individdata och skrivning. Granska rättigheterna före införande.
 och `database.py`. Prova `/samtal`, `/central/fragor`, äldre adresser,
 följdfrågor, granskning och bilagor. Lagringens `require_operator`
 kontrollerar bara mänsklig aktör. Verifiera webbens `operator_actor` med
-ett teamkonto och isolering mellan två operatörer. Neka fel miljö. Kontrollera
+ett teamkonto och isolering mellan två operatörer. Neka fel miljö och dataset. Kontrollera
 arkivets separata ägarfilter. Behåll spärren för overifierad verkställighet.
+Följ [C3-förberedelsen](bolagswebb_c3_forberedelse.md). Prova saknad eller
+felaktig anslutning utan reservväg. Skilj lokala prov från rollverifiering
+i en gemensam miljö. Ändra inga delade rättigheter eller aktiveringsvillkor.
 
-**C4 · Omstart, beslut och AP7 efter E.** Prova verkligt processavbrott
+Gör webb- och arkivproven först. Efter synk med E1 ansvarar C3 för
+en separat ändring i `CompanyMissions.__init__`. Ange `environment`
+uttryckligen för Postgres och tillför separata `team_services` och
+`reading_service`. Neka ofullständig konfiguration utan att falla tillbaka
+på demo eller uppdragslagrets anslutning. Bevara SQLite-demots standardval.
+
+**Före E3 · Verifiera aggregatläsning separat.** [C2:s aggregatroll](bolagsroller_c2.md)
+får bara läsa `company_metrics_aggregate`. Dagens `get_company_metrics`
+läser domäntabeller direkt. Prova hela vägen från orkestratörens lästjänst
+med rollen `company_aggregates` till vyn i isolerad Postgres. Jämför
+period, värden och småcellsskydd med befintlig beräkning. Neka läsningar
+utan granskad vy och prova att ingen reservanslutning används. Ändra
+inga mandat eller tabellrättigheter för att få provet att gå igenom.
+
+**C4 · Omstart, beslut och AP7 efter E4.** Prova verkligt processavbrott
 efter sparat anspråk och efter domänskrivning före svar. Kräv avstämning,
 neka sen återrapportering och visa ett enda kvitto efter återstart.
 Kontrollera ändrad policy, kontrakt och källa. Anpassa `guard_activation`
@@ -193,28 +215,82 @@ Blandade svar kan falla utanför den. Prova att ett påhittat belopp i
 ett svar från två team nekas och att styrkta tal godtas där de får visas.
 Kontrollera även rapporter. Behåll strängare regler för premieeffekt och
 kapitalanalys. En ny svarstyp får aldrig tyst kringgå kontrollen.
-Krävs före aktivering i E.
+Krävs före E1.
 
-**D3 · Omplanering efter D2.** Låt `replaces` ersätta ett tidigare
-delsvar inom samma beställningsversion. Följ `depends_on` även indirekt.
-Om en tolkning ändras ska beroende beräkning och kodbedömning omprövas.
-Neka cirklar, främmande referenser och slutsvar som bygger på inaktuella
-resultat. Bevara historik och beslut. Blockera ersättning av beslutsbundet
-underlag och nya beställningar under granskning. Teamförslag är rådgivande.
-Härled saknad mottagare ur katalogens faktiska stöd för uppgiften.
-Prova att kapital kan hantera Atlas-fallet men saknar öppen mottagning.
+**D3 · Kontrollerad delning efter D2 (B-066).** Prova
+[`TeamResults` och `read_team_result`](oppna_uppdrag_kontrakt.md) isolerat.
+Tillåt bara godkända delar av direkta beroenden. Indirekta beroenden
+påverkar aktualitet men ger ingen läsrätt. Neka cirklar, främmande
+referenser och inaktuella resultat. Endast `facts` kan styrka tal.
+Den ursprungliga omplaneringen i det sparade uppdraget provas i E2.
 
 #### Integration
 
-**E · Codex · GPT-6 Luna · high · efter C3 och D3 samt AP1:s rollprov.**
-Versionsbind kontrakt och instruktioner. Prova att omplanering överlever
-omstart. En öppen analys kan initiera en separat kontrollerad åtgärd.
-Kräv verifierat underlag, mänskliga beslut och domänkvitton före verkställighet.
-Anslut en öppen läsbeställning till befintlig samordning och körprofil.
-Låt teamet välja verktyg inom sitt mandat. Visa med två omformuleringar
-att svaret går att följa till källa, att saknat underlag ger en fråga
-och att en otillgänglig mottagare redovisas. Bevara befintliga godkännanden.
-Gör ett eget senare kort för varje ny skrivoperation som saknar betrodd tjänst.
+**Samordning mellan C3 och E1–E2.** Codex äger webbstart, identitet,
+anslutningar och arkiv. Claude Code äger samordningen, verktygskontraktet
+och körningen av deluppdrag. Använd separata grenar och provfiler.
+Stäm av ändringar av gränssnittet till `CompanyMissions`, lagrat JSON,
+gemensamma webbprov och testregistreringar före redigering. Registrera
+C3:s webbprov och E1:s orkestreringsprov i respektive grupp i
+`tests/suites.toml`. Kontrollera båda registreringarna och kör berörda
+prov på det sammanslagna läget inför E3. Inget E-kort
+ger i sig tillstånd till driftaktivering, nya mandat eller betalda anrop.
+
+**E1 · Intern koppling efter C2 och D3 · Claude Code · Sonnet · high.**
+Anslut `answer_open_task` via `OpenBrief` och `open_inputs` i
+`Coordination.order`. Bind `TeamResults` per deluppdrag i `CompanyMissions._run`.
+Visa `read_team_result` bara vid uttryckliga, behöriga beroenden.
+Orkestratören formulerar mål och väljer team utifrån katalogen. Teamet
+väljer verktyg inom körprofilen. Prova olika mål med samma kontrakt
+utan egna kodgrenar per verksamhetsfråga.
+
+- Funktionen är avstängd som standard. Bara betrodd testkonfiguration
+  får öppna den i isolerade prov med syntetiska data och skriptade svar.
+- Prova att webb, verktygsanrop, modell och uppdragsinnehåll inte kan
+  kringgå spärren. Behåll typade flöden och godkännanden. Neka
+  ersättningar och beroenden som ännu inte kan hanteras säkert.
+
+**E2 · Omplanering efter E1 · Claude Code · Sonnet · high.**
+Versionsbind kontrakt, instruktioner och underlag. Låt `replaces`
+ersätta ett delsvar inom samma beställningsversion. Bevara historik
+och beslut. Blockera ersättning av beslutsbundet underlag och nya
+beställningar under granskning.
+
+- Följ `depends_on` genom hela kedjan. Ändra en källa eller tolkning
+  och visa vilka beräkningar och kodbedömningar som behöver omprövas.
+  Visa skälen i status och neka slutsvar som använder inaktuella
+  resultat eller utelämnar aktuellt utfört arbete.
+- Spara, starta om och återuppta planen. Kontrollera versioner på nytt,
+  bevara läsgränserna och visa att deluppdrag inte utförs dubbelt.
+  C4 provar senare avbrott vid faktisk domänskrivning.
+
+**E3 · Webb och lagring efter C3, E2 och AP1:s rollprov · Codex · GPT-6 Luna · high.**
+Kontrollera först att C3:s prov av aggregatläsning via vyn är godkänt.
+Koppla den verifierade operatörssessionen till uppdragslagret och det
+öppna flödet i isolerade integrationsprov. Prova rätt och fel ägare,
+miljö, dataset och databasroll genom webben, även för arkiv och beroenden.
+Visa att ett teamkonto inte når operatörens uppdrag. Bevara separata
+anslutningar och spärren i `guard_activation`.
+
+Redovisa rollproven per miljö. Före användning i en gemensam miljö
+krävs verifierade inloggningar och effektiva rättigheter där, inklusive
+kontroll av TEMP och replikeringsattribut. Avvikande roller ska nekas.
+Återstående miljöprov och beslut ska framgå vid överlämning.
+
+**E4 · Sammanhängande prov efter E3 · Codex · GPT-6 Luna · high.**
+Kör [verksamhetsproven](#verksamhetsprov) med skriptade svar. Prova två
+omformuleringar av samma mål, följ svaret till källa och visa att saknat
+underlag ger en fråga. Teamförslag är rådgivande. Härled saknad mottagare
+ur katalogen och prova att kapital kan hantera Atlas-fallet men saknar
+öppen mottagning. Redovisa kvarstående risker för personuppgifter i
+fritext och för rätt tal med fel mått, period eller enhet.
+
+Visa att en öppen analys kan initiera en separat kontrollerad åtgärd.
+Neka direkt verkställighet från teamsvar. Kräv verifierat underlag och
+mänskligt beslut före verkställighet samt domänkvitto för genomförd
+åtgärd. Prova gränsen utan skarp skrivning. Varje ny skrivoperation
+som saknar betrodd tjänst får ett eget senare kort. Spara det osedda
+modellfallet till C5.
 
 **F · Claude Code · Sonnet · medium · oberoende inventering för projekt 12.**
 Jämför operatör, aktuarie, handläggare och Compliance i `src/web/roles.yaml`,
