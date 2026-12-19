@@ -61,9 +61,6 @@ Se [MASTER_CONTEXT §1](MASTER_CONTEXT.md#1-vision-och-syfte) och
   parallellt med kalenderbundet arbete. Skilj lagring, roller och återstart från
   förmågan att själv välja team och omplanera. Följ upp med K1 och K15.
   Korten är förslag på genomförande inom driftplanen.
-  **Status 2026-12-19 (D1/D2):** [D1](02_system/oppna_uppdrag_kontrakt.md) är byggt och lokalt verifierat på
-  `claude/bolagsorkestrator-generell-assistent-349c1e`, men ännu inte mergat och inte aktiverat. D2 är genomfört på samma gren i en separat commit.
-  Designförslag för D3 finns i kontraktsdokumentet. D3 och aktivering i E återstår. C1 pågår separat hos Codex.
 - [ ] **AP4 · kostnader före fler betalda jämförelser.** Stäm av token, kostnad,
   täckning och D10:s gemensamma tak enligt [kort G](02_system/oppna_bolagsuppdrag.md#uppföljning).
   AR:s utvärdering och mognadsstaplar är förslag för fortsatt utveckling.

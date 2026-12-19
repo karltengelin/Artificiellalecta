@@ -148,6 +148,8 @@ ingen allmän faktamodell förrän den prövats där.
 
 ## Designförslag för D3: kontrollerad åtkomst till andra teams resultat
 
+Beslutsförslag för podd och mandat: [oppna_uppdrag_d3_beslutsforslag.md](oppna_uppdrag_d3_beslutsforslag.md).
+
 Inriktning: ett team ska kunna få relevanta delar av andra teams verifierade resultat via referenser. Behörighet,
 version, aktualitet och ursprung kontrolleras av betrodd kod. Ingen konversation skickas vidare.
 
