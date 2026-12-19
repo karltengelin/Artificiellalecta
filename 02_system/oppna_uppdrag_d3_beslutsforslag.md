@@ -1,7 +1,7 @@
 # D3 · Beslutsförslag: podd och mandat för `read_team_result`
 
-Status: **förslag, inväntar operatörens beslut.** Ingen implementation och ingen ändring av
-[`ecosystem.yaml`](../src/agents/ecosystem.yaml) före beslutet. Bygger på designförslaget i
+Status: **godkänt 2026-12-19 med preciseringar, loggat som B-066.** Preciseringarna (bland annat att modelltext aldrig är
+verifierat faktum) gäller före texten nedan. Bygget sker på egen gren. Bygger på designförslaget i
 [oppna_uppdrag_kontrakt.md](oppna_uppdrag_kontrakt.md#designförslag-för-d3-kontrollerad-åtkomst-till-andra-teams-resultat).
 Beslutet bör föras in i `BESLUTSLOGG.md` först när operatören godkänt det.
 
