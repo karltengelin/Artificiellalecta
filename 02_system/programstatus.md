@@ -241,7 +241,7 @@ Kortens verifiering gäller respektive revision. De ändrar ingen K-bedömning a
 | C5 | AP1, AP7 | K1, K9, K15 | Riktiga verksamhetsprov efter C4 och G. Två månader för K15. |
 | D1 | AP1 | K1, K15 | Mergat i main `c111ca0` 2026-12-19. Isolerat öppet läskontrakt, skriptade svar. Inte aktiverat. |
 | D2 | AP1 | K1, K15 | Mergat i main `c111ca0` 2026-12-19. Talkontroll: bara kontrollerad text, hela tal, mått före fasta tal, ingen enhetsomvandling. |
-| D3 | AP1 | K1, K15 | Läsdelen byggd på `claude/d3-team-results` (B-066): podden `team_results`, `read_team_result`, kontroll vid varje läsning. Inte mergat, inte aktiverat. Omplanering i uppdragsflödet (`replaces` och beroenden i `CompanyMissions`) ingår i E. |
+| D3 | AP1 | K1, K15 | Mergat i main `7081b85` 2026-12-19 (B-066): podden `team_results`, `read_team_result`, `allowed_parts`, personuppgiftskontroll. Inte kopplat till `CompanyMissions` och inte aktiverat. Omplanering i uppdragsflödet ingår i E. |
 | E | AP1, AP7 | K1, K9, K15 | Integration av öppna läsbeställningar med befintliga kontroller. |
 | F | Projekt 12, AP5, AP12 | Indirekt K6, K20, K21 | Oberoende vy- och rollinventering. Ger inget komplett kund- eller compliancebygge. |
 | G | AP4 | K5 | Kostnadsavstämning före fler betalda jämförelser. |
@@ -270,27 +270,24 @@ Kortens verifiering gäller respektive revision. De ändrar ingen K-bedömning a
   1 076 godkända, 85 bortvalda, 0 överhoppade, 0 fel (52 testfiler, lokalt,
   Postgres-prov bortvalda). Öppna uppdrag är inte aktiverade. Talkontrollen
   bevisar ännu inte att rätt mått, period och enhet kopplats till ett tal.
-- D3, `claude/d3-team-results` (B-066 med tillägget allowed_parts): resultat
-  1 137 godkända, 85 bortvalda, 0 överhoppade, 0 fel (53 testfiler, urval
-  agents, orchestration, tooling och web, lokalt). Läsdelen har tillåtna delar per beroende,
-  personuppgiftskontroll utöver personnummer och 61 prov i
-  `tests/test_team_results.py`. Ingen Postgres- eller Lakebase-körning och
-  inga modellanrop.
-- **Guardrailbelägget förnyat 2026-12-19** efter D3:s ändring av körpolicyn:
+- D3, mergat i main `7081b85` (2026-12-19, B-066 med tillägget `allowed_parts`).
+  Verifierat på det sammanslagna läget med C2 (`4c60530`) plus D3, jämförelsebas
+  `4c60530`: 1 141 godkända, 92 bortvalda, 0 överhoppade, 0 fel (urval agents,
+  orchestration, tooling och web, lokalt). Postgres-proven var bortvalda i det
+  lokala urvalet och kördes inte. `tests/test_team_results.py` har 61 prov. Ingen Postgres- eller Lakebase-körning
+  och inga modellanrop. Öppna uppdrag är inte aktiverade.
+- **Guardrailbelägget förnyat på main** 2026-12-19:
   [guardrailkontroll_belagg.md](guardrailkontroll_belagg.md), svc_test med eget
-  temporärt schema som togs bort efteråt, kodläge `200ef06`, 16 av 16 nekade.
-  Ingen rättighet ändrades och förhandsmiljön återställdes inte. Kontrollsumman
-  för `ecosystem.yaml` är `97de59ea6ee2` (förut `885c919d6441`). Lokal körning
-  (SQLite) 16 av 16. Belägget gäller D3-grenen; efter merge till main gäller
-  det main-läget med samma kontrollsumma.
-- **Kvarstår att förnya senare:** belägget måste köras om om D3 mergas efter en
-  annan ändring av `ecosystem.yaml`, `access_register.yaml` eller `agent_roles.py`
-  (till exempel C2). Skillkatalogen och beslutsrätten är förnyade i D3-grenen.
-- Integration: D3 får inte mergas före Karls OK. C2 (`codex/mission-roles-c2`)
-  rör roller och anslutningar, inte filerna i D3. Gemensamma filer är
-  `tests/suites.toml` (behåll `test_team_results.py` bland orchestration-proven)
-  och eventuellt `ecosystem.yaml`. `TeamResults` använder uppdragslagringens
-  anslutning, inte en teamroll; C2:s roller påverkar den först vid aktiveringen i E.
+  temporärt schema (kontrollerat borttaget), kodläge `7081b85`, 16 av 16 nekade.
+  Kontrollsummor: `access_register` `298dfb8b4ede`, `ecosystem` `97de59ea6ee2`,
+  `agent_roles` `85ed7ffb7da2`. Ingen rättighet ändrades och förhandsmiljön
+  återställdes inte. Guardrailkontrollen kördes separat i svc_test, medan det
+  lokala testurvalet inte körde Postgres. C2b (`ed04a16`) ändrade ingen av de
+  tre policyfilerna, så belägget gäller fortfarande. Det måste köras om vid nästa
+  ändring av `ecosystem.yaml`, `access_register.yaml` eller `agent_roles.py`.
+- Samordning: `TeamResults` använder uppdragslagringens anslutning, inte en
+  teamroll. C2:s roller påverkar den först vid aktiveringen i E. C2:s eget
+  kortstatus (rad C2) och AP1:s text är Codex och rörs inte här.
 - Kapitalförvaltningen ansluts till `read_team_result` först genom ett separat beslut.
 
 ## Kalender

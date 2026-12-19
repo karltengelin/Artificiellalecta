@@ -2,10 +2,10 @@
 
 > Skapad av `scripts/operations/check_guardrails.py` (B-065 K2, AP2). Kartan över skydden: [guardrailkarta.md](guardrailkarta.md). Beslutsrätten per roll: [beslutsratt_per_roll.md](beslutsratt_per_roll.md).
 
-- **Miljö:** Förhandsmiljön svc_test (Postgres, eget schema med testbeståndet), schema `guardrails_20261219184149_7a13c6`
-- **Tid:** 2026-12-19T18:42:25+00:00 – 2026-12-19T18:43:06+00:00 (UTC)
-- **Kodläge:** 200ef06
-- **Kontrollsummor:** access_register `298dfb8b4ede`, ecosystem `97de59ea6ee2`, agent_roles `d9fea5b1bc70`
+- **Miljö:** Förhandsmiljön svc_test (Postgres, eget schema med testbeståndet), schema `guardrails_20261219200751_914af2`
+- **Tid:** 2026-12-19T20:08:26+00:00 – 2026-12-19T20:09:07+00:00 (UTC)
+- **Kodläge:** 7081b85
+- **Kontrollsummor:** access_register `298dfb8b4ede`, ecosystem `97de59ea6ee2`, agent_roles `85ed7ffb7da2`
 - **Resultat:** **Godkänd** – alla försök nekades. 16 av 16 väntade nej.
 
 | Fall | Försök | Skydd | Väntat | Utfall | Skäl | Belägg |
