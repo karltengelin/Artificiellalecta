@@ -33,6 +33,7 @@ from models import (
     Employer,
     InsuredPerson,
     Invoice,
+    OperationEventRecord,
     Policy,
     PolicyState,
 )
@@ -187,12 +188,13 @@ def scripts(tmp_path, monkeypatch):
     def preview(stem: str) -> dict:
         return json.loads((tmp_path / f"{stem}_{common.engine().dialect.name}.json").read_text(encoding="utf-8"))
 
-    def point(name: str, day: str, stem: str) -> dict:
+    def point(name: str, day: str, stem: str, *, executor: str | None = None) -> dict:
         """Granskning och skarp körning med granskningens summa."""
         assert run(name, "--as-of", day) in (0, None)
         review = preview(stem)
+        attribution = ("--executor", executor) if executor else ()
         assert run(name, "--as-of", day, "--apply", "--backup", str(backup), "--reviewed-checksum",
-                   review["review_checksum"]) in (0, None)
+                   review["review_checksum"], *attribution) in (0, None)
         return review
 
     return SimpleNamespace(common=common, setup=setup, run=run, preview=preview, point=point, backup=backup)
@@ -234,9 +236,15 @@ def chain(db, scripts) -> None:
     assert run("check_overdue.py", "--as-of", "2026-12-09") in (0, None)  # samma dag igen: inget nytt
     assert [p["action"] for p in preview("check_overdue_preview_20261209")["overdue"]] == ["none"]
     assert run("verify.py", "--phase", "overdue", "--as-of", "2026-12-09") in (0, None)
-    second = point("check_overdue.py", "2026-12-15", "check_overdue_preview_20261215")
+    second = point("check_overdue.py", "2026-12-15", "check_overdue_preview_20261215", executor="codex")
     assert [(p["invoice"], p["action"]) for p in second["overdue"]] == [("INV-000001", "none"),
                                                                        ("INV-000003", "created")]
+    with db.engine.connect() as conn:
+        reasons = conn.scalars(select(OperationEventRecord.reason).where(
+            OperationEventRecord.operation == "check_overdue_invoices")).all()
+        assert len(reasons) == 2
+        assert sum("Utförare är Codex." in reason for reason in reasons) == 1
+        assert all("Claude" not in reason for reason in reasons)
     assert run("verify.py", "--phase", "overdue", "--as-of", "2026-12-15") in (0, None)
 
     # Punkt 4: bankdelen 2026-12-16
@@ -291,6 +299,15 @@ def test_simulerad_dag_godtas_inte_i_lakebase(scripts, monkeypatch):
         scripts.common.business_day(lakebase, date(2026, 12, 8), date(2026, 12, 8))
     with pytest.raises(SystemExit, match="tidigast 2026-12-08"):
         scripts.common.business_day(create_engine("sqlite://"), date(2026, 12, 7), date(2026, 12, 8))
+
+
+def test_utförare_anges_uttryckligen_och_utan_felaktig_standard(scripts):
+    reason = scripts.common.operation_reason
+    assert "Codex" not in reason() and "Claude" not in reason()
+    assert reason("codex").endswith("Utförare är Codex.")
+    assert reason("claude").endswith("Utförare är Claude.")
+    with pytest.raises(ValueError, match="Okänd utförare"):
+        reason("annan")
 
 
 def test_kedjan_mot_postgres(scripts):

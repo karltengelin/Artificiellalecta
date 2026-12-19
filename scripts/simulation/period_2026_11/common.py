@@ -71,8 +71,17 @@ SUSPENSE_SEK = Decimal("36261.66")
 #: Allokerat på fakturarader med mottagningsdag i november (fall 37, novembers premier)
 NOVEMBER_ALLOCATED = Decimal("51623.90")
 
-REASON = ("Paket A period 2026-11 (B-046, P1-PREMIE-001): novemberlönerna med simulerade motparter, "
-          "körd av Claude efter Karls OK")
+REASON = "Paket A period 2026-11 (B-046, P1-PREMIE-001), efter Karls godkännande."
+EXECUTORS = {"codex": "Codex", "claude": "Claude"}
+
+
+def operation_reason(executor: str | None = None) -> str:
+    """Ange utförare uttryckligen när den är känd. Utelämnad uppgift ger ingen namngiven utförare."""
+    if executor is None:
+        return REASON
+    if executor not in EXECUTORS:
+        raise ValueError(f"Okänd utförare {executor!r}")
+    return f"{REASON} Utförare är {EXECUTORS[executor]}."
 
 
 def salary_scenarios():
@@ -177,11 +186,11 @@ def require_reviewed(review: dict, reviewed: str | None) -> None:
                          "granska igen")
 
 
-def call(eng, day: date, operation: str, data: dict, case_id: str | None = None):
+def call(eng, day: date, operation: str, data: dict, case_id: str | None = None, *, executor: str | None = None):
     from services import Actor, OperationContext, ProductRuleCatalog, ServiceLayer
     from services.db import session_factory_for
 
-    ctx = OperationContext(actor=Actor.human("karl"), reason=REASON, case_id=case_id)
+    ctx = OperationContext(actor=Actor.human("karl"), reason=operation_reason(executor), case_id=case_id)
     service = ServiceLayer(session_factory=session_factory_for(eng), rules=ProductRuleCatalog(today=day))
     with at(day):
         return service.execute(operation, ctx, data).output
