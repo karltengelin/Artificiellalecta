@@ -186,6 +186,20 @@ egen kontroll. Leverera provmatrisen för [klassning och modellval](idelista.md#
 med förväntat antal externa anrop, inklusive noll vid lokal spärr. Ingen installation.
 
 **J · Claude Code · Sonnet · medium · separat dokumentationspass.**
+
+**Idéregister – inventering och utformning.** Utgå från [idélistan](idelista.md),
+backloggen och projektplanerna. Föreslå ett gemensamt Markdown-register med
+stabilt idé-ID, kort titel, ansvarigt projekt, prioritet, beroenden, status
+och länkar till ursprung, eventuella beslut, arbetskort och belägg. Låt
+detaljerna ligga kvar vid källan. Redovisa dubbletter och oklarheter.
+
+Beskriv vem som uppdaterar registret och vilka belägg som krävs för varje
+steg från idé via utredning, beslutsförslag, beslutad, under utveckling och
+verifierad till i drift. Bevara även parkerade och avvisade idéer med skäl.
+Lämna ett registerutkast till K och visa med verkliga exempel hur man hittar
+alla idéer om agenternas självförbättring som ännu väntar på beslut.
+
+**Dokumentationsgenomgång.**
 Inventera konkurrerande nästa steg i MASTER_CONTEXT, ATT_GORA, agentkartan
 och projektplanerna. Redovisa ändringsförslag med källa och rad. Behåll
 historiska beslut, prov och arkiv om flödesmotorn. Skilj dem från aktuella
@@ -194,6 +208,17 @@ med ansvarig, miljö, version, datum, belägg och nästa lucka. Samordna
 redigering av delade dokument enligt AGENTS.md.
 
 **K · Codex · GPT-6 Luna · high · efter J och godkänt val av statuskälla.**
+
+**Idéregister – införande och automatisk kontroll.** Inför J:s överenskomna
+register i `02_system/` och länka det från idélistan och ATT_GORA så att
+både Claude Code och Codex hittar det. Stäm av att varje inventerad idé
+går att följa till sin post, även efter sammanslagning av dubbletter.
+Prova unika ID:n, giltiga statusar, kända beroenden och fungerande länkar.
+Visa att kontrollen upptäcker ett dubbelt ID, en bruten källänk och saknat
+beslutsbelägg för en beslutad idé. En ny idé utan beslut ska godtas.
+Kontrollen ska bara rapportera avvikelser. Verifiera även J:s exempelfråga.
+
+**Kontroll av verksamhetsstatus.**
 Bygg en liten läsande kontroll för ett enda område, exempelvis teamens
 ingångar. Jämför angivna profiler, roller och länkar i vald statuskälla
 med befintliga register. Ge fil och rad vid avvikelse. Prova saknad profil,
