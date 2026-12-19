@@ -1,12 +1,16 @@
 """SQLite-kompatibilitet och versionshanterat JSON i uppdragslagret."""
 
+from contextlib import contextmanager
+from types import SimpleNamespace
+
 import pytest
 from sqlalchemy import create_engine
 
+from agents.company_connections import COMPANY_CONNECTIONS, company_session_factory
 from agents.company_store import MissionStore
 from services import Actor
 from services.db import session_factory_for
-from services.errors import AccessDeniedError, ConflictError, NotFoundError
+from services.errors import AccessDeniedError, ConflictError, NotFoundError, ServiceConfigError
 
 OWNER = Actor.human("karl")
 OTHER = Actor.human("annan")
@@ -79,3 +83,28 @@ def test_generellt_json_med_valbar_bestallningsidentitet(store):
     with general.edit("general", OWNER, revision=1) as state:
         state["answers"].append({"schema": "future", "evidence": {"refs": ["källa"]}})
     assert general.create("general", OWNER, initial)["state"]["answers"][0]["schema"] == "future"
+
+
+@pytest.mark.parametrize("name", ["missions", "aggregates"])
+@pytest.mark.parametrize("failure", ["login", "current", "elevated", "member", "temporary", "dialect"])
+def test_bolagsanslutningar_nekar_osaker_identitet_och_temp(name, failure):
+    role = COMPANY_CONNECTIONS[name][0]
+    identity = [role, role, False, False, False]
+    index = {"login": 0, "current": 1, "elevated": 2, "member": 3, "temporary": 4}
+    if failure in index:
+        identity[index[failure]] = "annan" if failure in ("login", "current") else True
+    session = SimpleNamespace(
+        get_bind=lambda: SimpleNamespace(
+            dialect=SimpleNamespace(name="sqlite" if failure == "dialect" else "postgresql")
+        ),
+        execute=lambda _: SimpleNamespace(one=lambda: tuple(identity)),
+    )
+
+    @contextmanager
+    def factory():
+        yield session
+
+    message = ("TEMP-rättighet" if failure == "temporary" else
+               "kräver Postgres" if failure == "dialect" else "begränsad Postgres-inloggning")
+    with pytest.raises(ServiceConfigError, match=message), company_session_factory(name, factory=factory)():
+        pass
