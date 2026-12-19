@@ -30,7 +30,6 @@ from tests.test_services_postgres import TEST_URL, isolated_schema
 from utils.agent_roles import AKTUARIE, FORSAKRING
 from utils.backup import backup_database, restore_database
 from utils.migration_change_requests import TABLES, compile_ddl, migrate_change_requests
-from utils.preview_environment import sync_sequences
 
 needs_postgres = pytest.mark.skipif(not TEST_URL, reason="SERVICES_TEST_POSTGRES_URL saknas – ingen isolerad Postgres")
 OPERATOR = Actor.human("karl")
@@ -136,8 +135,8 @@ def test_samtidiga_ansprak_ger_en_korning_i_postgres(monkeypatch):
 def test_arendena_foljer_med_i_backup_och_aterstallning(tmp_path):
     """Förhandsmiljöns kopia återställs från Lakebase-backupen; ärendena ska med och få typerna tillbaka.
 
-    Återställningen flyttar inte löpnumrens sekvenser. Förhandsmiljöns återställning ställer dem efteråt
-    (`sync_sequences`); utan det krockar den första nya händelsen med en återställd rad.
+    Återställningen ställer löpnumrens sekvenser; utan det krockar den första nya händelsen med en
+    återställd rad.
     """
     with isolated_schema() as source, isolated_schema() as copy:
         Base.metadata.create_all(source.engine)
@@ -148,9 +147,6 @@ def test_arendena_foljer_med_i_backup_och_aterstallning(tmp_path):
         backup = backup_database(source.engine, tmp_path)
         restored = restore_database(copy.engine, backup)
         assert restored["change_requests"] == 1 and restored["change_request_events"] >= 2
-        with copy.engine.begin() as conn:
-            synced = sync_sequences(conn, copy.name)
-        assert synced["change_request_events_id_seq"] == restored["change_request_events"] + 1
         copied = ChangeRequests(copy.session_factory).get(OPERATOR, case_id)
         original = store.get(OPERATOR, case_id)
         assert copied == original and copied.draft == DRAFT

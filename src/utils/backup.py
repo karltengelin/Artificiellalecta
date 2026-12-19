@@ -10,7 +10,8 @@ databasen, t.ex. inför en migration.
 
 Återställning görs bara till tomma tabeller, så att inget skrivs över. Rader
 som pekar på en annan rad i samma tabell (rättelser, nya versioner) läses in
-efter den rad de pekar på.
+efter den rad de pekar på. I Postgres ställs löpnumrens sekvenser efter de
+återställda raderna, så att nästa insert får nästa lediga id.
 Manifestet har en kontrollsumma (SHA-256) per fil, så att en trasig eller avkortad backup upptäcks
 innan någon behöver den. `run_scheduled_backup` tar en backup, kontrollerar den, kopierar den till en
 valfri andra plats och gallrar bara de backuper som schemat själv har tagit (manuella rörs aldrig).
@@ -317,8 +318,32 @@ def _self_reference_order(table: Table, rows: list[dict[str, Any]]) -> list[list
     return batches
 
 
+def sync_sequences(conn, tables) -> dict[str, int]:
+    """Ställer löpnumrens sekvenser (Postgres) efter det högsta id:t i varje tabell.
+
+    Återställningen skriver id:n ur backupen, vilket inte flyttar sekvensen. Utan det här får den
+    första nya raden id 1 och krockar med en återställd rad (ändringsärendenas händelser). Returnerar
+    nästa värde per sekvens. Gör ingenting i andra databaser.
+    """
+    if conn.dialect.name != "postgresql":
+        return {}
+    quote = conn.dialect.identifier_preparer.quote
+    synced: dict[str, int] = {}
+    for table in tables:
+        for col in table.primary_key.columns:
+            sequence = conn.exec_driver_sql("SELECT pg_get_serial_sequence(%(t)s, %(c)s)",
+                                            {"t": quote(table.name), "c": col.name}).scalar()
+            if sequence is None:
+                continue
+            next_value = conn.execute(select(func.coalesce(func.max(col), 0) + 1)).scalar_one()
+            conn.exec_driver_sql("SELECT setval(%(s)s, %(v)s, false)", {"s": sequence, "v": next_value})
+            synced[sequence] = next_value
+    return synced
+
+
 def restore_database(engine: Engine, source: Path) -> dict[str, int]:
-    """Läser in en backup till en databas där tabellerna är tomma. Skapar saknade tabeller."""
+    """Läser in en backup till en databas där tabellerna är tomma. Skapar saknade tabeller och
+    ställer löpnumrens sekvenser efter de återställda raderna."""
     manifest = json.loads((source / MANIFEST).read_text(encoding="utf-8"))
     Base.metadata.create_all(engine)
     tables = {t.name: t for t in Base.metadata.sorted_tables}
@@ -345,4 +370,5 @@ def restore_database(engine: Engine, source: Path) -> dict[str, int]:
             for batch in _self_reference_order(table, rows):
                 conn.execute(insert(table), batch)
             restored[name] = len(rows)
+        sync_sequences(conn, [tables[name] for name in restored])
     return restored

@@ -205,36 +205,6 @@ def latest_backup(root: Path) -> Path:
     return found[-1]
 
 
-_OWNED_SEQUENCES = """
-SELECT s.relname AS sequence, t.relname AS tab, a.attname AS col
-FROM pg_class s
-JOIN pg_namespace n ON n.oid = s.relnamespace
-JOIN pg_depend d ON d.objid = s.oid AND d.deptype IN ('a', 'i')
-JOIN pg_class t ON t.oid = d.refobjid
-JOIN pg_attribute a ON a.attrelid = t.oid AND a.attnum = d.refobjsubid
-WHERE s.relkind = 'S' AND n.nspname = %(schema)s
-ORDER BY 1
-"""
-
-
-def sync_sequences(conn, schema: str) -> dict[str, int]:
-    """Ställer varje sekvens i `schema` efter det högsta återställda värdet i sin kolumn.
-
-    Återställningen skriver id:n ur backupen men flyttar inte sekvenserna, så den första nya raden i en
-    tabell med löpnummer (ändringsärendenas händelser) skulle annars krocka med en återställd rad.
-    Returnerar nästa värde per sekvens.
-    """
-    _check_schema(schema)
-    synced = {}
-    for sequence, tab, col in conn.exec_driver_sql(_OWNED_SEQUENCES, {"schema": schema}).all():
-        target = f'"{schema}"."{tab}"'
-        next_value = conn.exec_driver_sql(f'SELECT COALESCE(MAX("{col}"), 0) + 1 FROM {target}').scalar_one()
-        conn.exec_driver_sql("SELECT setval(%(seq)s::regclass, %(value)s, false)",
-                             {"seq": f'"{schema}"."{sequence}"', "value": next_value})
-        synced[sequence] = next_value
-    return synced
-
-
 def reset_copy(url: str, backup: Path, *, schema: str = SCHEMA, now: datetime | None = None) -> CopyInfo:
     """Läser in `backup` som ny kopia i `schema`. Den förra kopian byts ut i ett steg och tas sedan bort.
 
@@ -258,9 +228,7 @@ def reset_copy(url: str, backup: Path, *, schema: str = SCHEMA, now: datetime | 
             conn.exec_driver_sql(f'CREATE SCHEMA "{staging}"')
         engine = create_engine(url, connect_args={"options": f"-csearch_path={staging}"})
         try:
-            restored = restore_database(engine, backup)
-            with engine.begin() as conn:
-                sync_sequences(conn, staging)
+            restored = restore_database(engine, backup)  # ställer också sekvenserna
         except BaseException:
             with admin.begin() as conn:
                 conn.exec_driver_sql(f'DROP SCHEMA IF EXISTS "{staging}" CASCADE')

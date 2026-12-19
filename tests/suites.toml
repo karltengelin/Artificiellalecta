@@ -166,6 +166,7 @@ postgres = [
   "tests/test_migration_flow_exception.py::test_saknad_a8_stoppar",
   "tests/test_migration_flow_exception.py::test_varvet_mot_postgres_torrkorning_las_och_skarpt",
   "tests/test_migration_team_conversations.py::test_migrationen_mot_postgres_ar_idempotent_och_rubbar_inga_rader",
+  "tests/test_backup.py::test_insert_efter_återställning_får_nästa_lediga_id_i_postgres",
   "tests/test_migration_change_requests.py::test_migrationen_mot_postgres_ar_idempotent_och_rubbar_inga_rader",
   "tests/test_migration_change_requests.py::test_delvis_inford_migration_stoppar",
   "tests/test_migration_change_requests.py::test_arendets_flode_och_omforsok_i_postgres",

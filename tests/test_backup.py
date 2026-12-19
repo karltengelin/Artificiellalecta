@@ -1,6 +1,7 @@
 """Backup och återställning: allt som skrivs ut ska kunna läsas in igen oförändrat."""
 
 import json
+import os
 
 import pytest
 from sqlalchemy import create_engine, func, select
@@ -268,3 +269,46 @@ def test_avbruten_backup_lämnar_ingen_halv_mapp(insurance_db, tmp_path, monkeyp
     with pytest.raises(OSError):
         backup_database(insurance_db.engine, tmp_path)
     assert list(tmp_path.iterdir()) == []
+
+
+def test_sekvenserna_ställs_bara_i_postgres(insurance_db):
+    from utils.backup import sync_sequences
+
+    with insurance_db.engine.begin() as conn:
+        assert sync_sequences(conn, Base.metadata.sorted_tables) == {}
+
+
+@pytest.mark.skipif(not os.environ.get("SERVICES_TEST_POSTGRES_URL"),
+                    reason="SERVICES_TEST_POSTGRES_URL saknas – ingen isolerad Postgres")
+def test_insert_efter_återställning_får_nästa_lediga_id_i_postgres(tmp_path):
+    """AP6: återställningen skriver id:n ur backupen och ställer sedan sekvensen efter dem."""
+    from uuid import uuid4
+
+    from models.change_request import (
+        change_release_events,
+        change_request_events,
+        change_requests_table,
+    )
+    from tests.test_services_postgres import isolated_schema
+
+    with isolated_schema() as source, isolated_schema() as target:
+        Base.metadata.create_all(source.engine)
+        case_id = str(uuid4())
+        with source.engine.begin() as conn:
+            conn.execute(change_requests_table.insert().values(
+                id=case_id, requested_by="karl", status="new", created_at="2026-12-19T10:00:00+00:00",
+                draft={"kind": "defect"}))
+            for action in ("status", "github", "status"):
+                conn.execute(change_request_events.insert().values(
+                    request_id=case_id, actor_id="karl", occurred_at="2026-12-19T10:00:00+00:00", action=action))
+        restored = restore_database(target.engine, backup_database(source.engine, tmp_path))
+        assert restored["change_request_events"] == 3 and restored["change_release_events"] == 0
+        with target.engine.begin() as conn:
+            new_id = conn.execute(change_request_events.insert().values(
+                request_id=case_id, actor_id="karl", occurred_at="2026-12-19T11:00:00+00:00", action="status",
+            ).returning(change_request_events.c.id)).scalar_one()
+            first_release = conn.execute(change_release_events.insert().values(
+                request_id=case_id, actor_id="karl", occurred_at="2026-12-19T11:00:00+00:00", action="approved",
+                payload={},
+            ).returning(change_release_events.c.id)).scalar_one()
+        assert (new_id, first_release) == (4, 1)
