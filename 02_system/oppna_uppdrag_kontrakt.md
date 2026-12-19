@@ -146,35 +146,61 @@ att perioden i texten är uppgiftens och att enheten stämmer. Ett värde utan v
 Börja avgränsat med läsningarna som redan har fasta fält (`get_company_metrics`, `get_premium_flows`) och bygg
 ingen allmän faktamodell förrän den prövats där.
 
-## Designförslag för D3: kontrollerad åtkomst till andra teams resultat
+## D3: kontrollerad åtkomst till andra teams resultat (B-066)
 
-Beslutsförslag för podd och mandat: [oppna_uppdrag_d3_beslutsforslag.md](oppna_uppdrag_d3_beslutsforslag.md).
+Byggt på grenen `claude/d3-team-results`, ännu inte mergat och inte aktiverat. Beslut och motivering:
+[B-066](../BESLUTSLOGG.md) och [beslutsförslaget](oppna_uppdrag_d3_beslutsforslag.md). Koden:
+[`team_result_contract.py`](../src/agents/team_result_contract.py) (gränser och kontrakt),
+[`team_results.py`](../src/agents/team_results.py) (betrodd kontroll vid varje läsning),
+podden `team_results` i [`ecosystem.yaml`](../src/agents/ecosystem.yaml) och talkontrollen i
+[`results.py`](../src/agents/results.py). Proven: `tests/test_team_results.py`.
 
-Inriktning: ett team ska kunna få relevanta delar av andra teams verifierade resultat via referenser. Behörighet,
-version, aktualitet och ursprung kontrolleras av betrodd kod. Ingen konversation skickas vidare.
+**Fem slags innehåll hålls isär.** Det ersätter den tidigare listan `summary`, `limitations`, `readings`, `sources`, som
+blandade fakta och text, och förtydligar vad beslutsförslaget menar med att modelltext inte ingår: agentens text kan
+läsas, men den är aldrig verifierat faktum.
 
-1. **Referens.** `depends_on` får formen `{id, part}`. `part` är ett namn ur en fast lista per resultattyp:
-   för ett öppet svar `summary`, `limitations`, `readings`, `sources`; för en tolkning
-   `parameter_changes` och `effective_on`. Utkast, körjournal, modellens text och frågor ingår aldrig.
-2. **Hämtning vid användning.** Ett nytt skrivskyddat gatewayverktyg, `read_team_result`, returnerar den
-   begärda delen. Dispatchern kontrollerar vid varje anrop (inte bara vid beställning) att
-   referensen står i uppdragets `depends_on`, att deluppdraget hör till samma uppdrag och operatör och
-   aktuell beställningsversion, att resultatets kontrollsumma fortfarande stämmer med den sparade, att resultatet
-   inte är inaktuellt enligt `stale_reasons`, att mottagarteamet får ta emot just den delen och att
-   delen ryms i storleksgränsen (till exempel 1 500 tecken per referens och högst fyra referenser).
-3. **Ursprung i svaret.** Utdraget bär producerande team, deluppdrag, körning, version, kontrollsumma och tidpunkt. Mottagarens
-   evidens listar de utdrag som lästs, så att varje tal går att följa till det ursprungliga resultatet.
-4. **Talkontroll utan ny regel.** Eftersom utdraget läses med ett verktyg är det en läsning i körningen och räknas som
-   underlag med samma kontroller som andra läsningar. `verify()` behöver inget undantag, och en tolkning
-   eller fri text kommer med bara om dess del står i listan i punkt 1.
-5. **Mandat.** Verktyget är `read` utan personuppgifter och kräver en podd i `ecosystem.yaml` monterad på de två
-   teamen. Det är en ändring av körpolicyn och därmed ett beslut för operatören före D3. Utan beslut kan förslaget
-   inte aktiveras. Typade åtgärder får inte byggas på ett utdrag: de bygger kvar på sina egna hashbundna underlag.
-6. **Aktualitet över tid.** Ett resultat som byggts på ett utdrag får `depends_on` med utdragets kontrollsumma, så att
-   `stale_reasons` fångar att källan ändrats. Slutsvar som hänvisar till ett inaktuellt resultat nekas (D3).
-7. **Prov.** Främmande uppdrag, annan operatör, gammal beställningsversion, ändrad kontrollsumma, ersatt resultat,
-   ej listad del, för stort utdrag och team utan rätt ska nekas. Ett utdrag ska ge stöd åt ett tal i mottagarens svar
-   men inte åt ett tal i en fråga eller i fri text.
+| Del (`part`) | Art (`kind`) | Vad det är | Styrker tal i mottagarens svar? |
+|---|---|---|---|
+| `facts` | `verified_facts` | Läsningar och beräkningar som producentens körning gjorde, med kontrollsumma | **Ja**, och bara i ett teamsvar |
+| `sources` | `source_references` | Handtag, slag, titel, version och kontrollsumma. Ingen text | Nej. Mottagaren läser källan själv |
+| `analysis` | `agent_analysis` | Producentens slutsats (`summary`) | Nej |
+| `limitations` | `agent_limitations` | Producentens begränsningar | Nej |
+| `questions` | `agent_questions` | Producentens frågor | Nej |
+
+Ett agentsvar blir därför aldrig ett verifierat faktum genom att föras över: ett tal i `analysis` är hos producenten
+kontrollerat mot producentens läsningar, men hos mottagaren är det text. Vill mottagaren använda talet läser den
+`facts`. Mottagarens egna `evidence.facts` innehåller inte vidareförda läsningar (märkta `relayed`), så fakta förs
+inte vidare i led.
+
+**Talkontrollen.** Verktygssvaret i sin helhet räknas aldrig som läsning. Bara innehållet i `facts` läggs till som
+läsningar, med en strängare tolkning än för teamets egna: tekniska nycklar (`sha256`, `version`, `run`, `id`, `handle`
+m.fl.) räknas inte, och siffror plockas inte ur fri text. Ursprung (team, deluppdrag, körning, kontrollsumma), versioner
+och kontrollsummor ger därmed aldrig stöd för ett verksamhetspåstående. Prov: positivt (facts styrker talet),
+negativt (analysis, limitations, questions, ursprung, version, kontrollsumma och identifierare i fakta styrker inget).
+
+**Kontroll vid varje läsning** (betrodd kod, `TeamResults.read`): anropet kommer från det läsande deluppdragets pågående
+körning och rätt team; uppdraget finns för operatören i den här miljön och det här datasetet; `ref` är ett uttryckligt,
+direkt beroende; beroendet är ett färdigt, besvarat, öppet teamsvar i aktuell beställningsversion med oförändrad
+kontrollsumma; det är inte ersatt eller inaktuellt (även indirekt, och inte genom ändrad källa); kedjan är högst
+tre led; inga personnummer; utdraget ryms i gränsen. Ett för stort utdrag nekas med besked och kortas aldrig; `index`
+läser en enskild läsning ur `facts`.
+
+**Gränser.** `LIMITS` i `team_result_contract.py` är enda platsen: 1 500 tecken, fyra referenser, tre led (B-066).
+`OpenBrief`, beställningskontrollen och läsningen använder samma värden. En ändring är en granskad kodändring med nytt
+beslut och ändrat prov, inte en körningsinställning.
+
+**Underlag, aldrig instruktion.** Utdraget lämnas som data i verktygssvaret med noten att det inte är instruktioner.
+Verktyg, mandat, åtkomst och tillåtna referenser räknas ut ur körpolicyn före körningen och ändras aldrig av innehållet.
+Verktyget visas bara i uppdrag med uttryckliga beroenden (`open_request`).
+
+**Ersatta och inaktuella resultat.** `stale_reasons` följer redan kedjan (indirekta beroenden, ersatta resultat,
+ändrade källor). Läsning av ett inaktuellt resultat nekas med koden `stale` och skälet. Det finns ingen undantagsväg:
+resultatet måste omprövas och verifieras på nytt (ett nytt uppdrag som `replaces` det gamla) före fortsatt användning.
+
+**Begränsningar kvar.** Bara öppna teamsvar (`answer_open_task`) kan läsas; tolkningar och aktuariefrågor ingår inte.
+Verktyget är inte kopplat till `CompanyMissions`: `TeamResults` binds per deluppdrag först vid aktivering i E.
+Kapitalförvaltningen ansluts genom ett separat beslut. Att ett tal står i underlaget men används för fel mått, period
+eller enhet fångas fortfarande inte (se strukturerade fakta ovan).
 
 ## Ändrat utanför de nya filerna
 

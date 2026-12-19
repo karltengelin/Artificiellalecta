@@ -37,6 +37,8 @@ from agents.profile import Outcome, compile_profile
 from agents.results import OPEN_TASK, READ_DOCUMENT
 from agents.run import RunRequest
 from agents.skills import SkillRegistry
+from agents.team_result_contract import LIMITS
+from agents.team_result_contract import SKILL as TEAM_RESULT_SKILL
 from services import OperationKind, ServiceLayer
 from services.errors import ConflictError, InvalidInputError
 
@@ -45,7 +47,7 @@ SCHEMA = "TeamAnswer"
 OPEN_EFFECTS = frozenset({OperationKind.READ, OperationKind.COMPUTE})
 ITEM_ID = r"^[a-f0-9]{32}$"
 MAX_REFERENCES = 6
-MAX_DEPENDENCIES = 4
+MAX_DEPENDENCIES = LIMITS.max_references  # B-066: definieras i agents/team_result_contract.py
 
 
 @dataclass(frozen=True)
@@ -134,7 +136,9 @@ def open_request(item: dict, limits: Limits, *, ecosystem: Ecosystem, skills: Sk
         constraints=(*TRUSTED_CONSTRAINTS, *(f"Beställarens avgränsning: {c}" for c in inputs["constraints"])),
         expected_output=inputs["expected_output"], result_schema=SCHEMA,
         references=tuple(r["handle"] for r in inputs["references"]),
-        only_skills=open_skills(ecosystem, skills, service, team), allowed_effects=OPEN_EFFECTS, **links,
+        only_skills=tuple(skill for skill in open_skills(ecosystem, skills, service, team)
+                          if skill != TEAM_RESULT_SKILL or inputs.get("depends_on")),
+        allowed_effects=OPEN_EFFECTS, **links,
     )
 
 
@@ -180,6 +184,14 @@ def stale_reasons(state: dict, regulatory=None) -> dict[str, str]:
                 changed = True
                 break
     return {ident: why for ident, why in reasons.items() if ident in items}
+
+
+def dependency_depth(items: Mapping[str, dict], item: dict, _seen: frozenset[str] = frozenset()) -> int:
+    """Antal beroendeled under uppdraget: 0 utan beroenden, annars 1 + djupet hos det djupaste beroendet."""
+    if item["id"] in _seen:
+        return LIMITS.max_depth + 1  # en cykel räknas som för djup
+    deps = [items[d["id"]] for d in item["inputs"].get("depends_on", []) if d["id"] in items]
+    return 1 + max(dependency_depth(items, d, _seen | {item["id"]}) for d in deps) if deps else 0
 
 
 def _check_texts(brief: OpenBrief) -> None:
@@ -241,4 +253,6 @@ def _dependencies(state: dict, items: dict, brief: OpenBrief) -> list[dict]:
         if ident in stale:
             raise ConflictError(f"Beroendet är inaktuellt: {stale[ident]}")
         result.append({"id": ident, "result_hash": item["result_hash"]})
+    if result and 1 + max(dependency_depth(items, items[d["id"]]) for d in result) > LIMITS.max_depth:
+        raise InvalidInputError(f"Beroendekedjan överskrider gränsen på {LIMITS.max_depth} led")
     return result

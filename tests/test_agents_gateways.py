@@ -293,6 +293,7 @@ class TestVerktyg:
             ("preview_capital_order", "portfolj", "read", False),
             ("search_capital_news", "marknadsdata", "read", False),
             ("read_regulatory_document", "regelverk", "read", False),
+            ("read_team_result", "team_results", "read", False),
             ("save_equity_draft", "bolagsanalys", "write", False),
             ("save_portfolio_draft", "portfolj", "write", False),
             ("start_case_work", "arbetslistor", "write", True),

@@ -27,9 +27,9 @@ och vilka förslag varje roll når.
 |---|---|---|---|---|
 | Operatör | `operator_central` (Bolagsorkestratör) | 13 | 0 | alla |
 | Handläggare | `forsakring` (Handläggaragent) | 13 | 1 | `enroll_insured_person`, `receive_premium_payment`, `register_salary_report`, `set_policy_paid_up` |
-| Aktuarie | `aktuarie` (Aktuarieagent) | 19 | 0 | inga – kräver operatören |
+| Aktuarie | `aktuarie` (Aktuarieagent) | 20 | 0 | inga – kräver operatören |
 | Kapitalförvaltare | `kapital` (Portföljförvaltningsagent) | 10 | 0 | `approve_capital_order` |
-| Compliance¹ | `compliance` (Compliance-agent) | 9 | 0 | inga – kräver operatören |
+| Compliance¹ | `compliance` (Compliance-agent) | 10 | 0 | inga – kräver operatören |
 | Utvecklare | – | – | – | inga – kräver operatören |
 
 ¹ Compliance: Compliance får en första arbetsyta i ett senare byggsteg.
@@ -161,6 +161,7 @@ Tak: 12 modellsteg, 16 verktygsanrop, 1,00 USD och 480 s per körning.
 | `list_valuation_bases` | `read` | – |
 | `list_valuation_runs` | `read` | – |
 | `read_regulatory_document` | `read` | gatewayverktyg utan nivå i tjänstelagret |
+| `read_team_result` | `read` | gatewayverktyg utan nivå i tjänstelagret |
 | `write_draft` | `write` | gatewayverktyg utan nivå i tjänstelagret |
 
 | Agenten föreslår | Typ | Godkänns av |
@@ -191,6 +192,7 @@ Tak: 16 modellsteg, 30 verktygsanrop, 1,50 USD och 600 s per körning.
 | `get_product_parameters` | `read` | – |
 | `list_regulatory_documents` | `read` | gatewayverktyg utan nivå i tjänstelagret |
 | `read_regulatory_document` | `read` | gatewayverktyg utan nivå i tjänstelagret |
+| `read_team_result` | `read` | gatewayverktyg utan nivå i tjänstelagret |
 | `write_draft` | `write` | gatewayverktyg utan nivå i tjänstelagret |
 
 | Agenten föreslår | Typ | Godkänns av |

@@ -247,6 +247,7 @@ Befintliga skillen `calculate_itp1_premium` är ren beräkning (`compute`, ingen
 | `kommunikation` | `skriv-kundmail` | Ja | `external` | kommunikation | kommunikation |
 | `dokument` | Läsa/skriva Markdown i bolagsmappen, avgränsat per team | Nej | `write` | utveckling | Alla (med mappavgränsning) |
 | `delegering` | `delegate_to_team` (§6.1) | Nej | `read` | utveckling | Ledande agenter |
+| `team_results` | `read_team_result`: delar av ett annat teams verifierade resultat via uttryckliga beroenden (B-066) | Nej | `read` | operator_central | aktuarie, compliance |
 
 **Byggt i 3c-1 (B-039):** `delegering` med `delegate_to_team`, monterad på compliance.
 Kapitalets ledare använder samma delegering med `delegate_to_specialist` i ett låst uppdrag.

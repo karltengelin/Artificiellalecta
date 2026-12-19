@@ -66,6 +66,7 @@ Skills som agenter kan få som verktyg, enligt `src/agents/ecosystem.yaml`. Varj
 | `read_capital_portfolio` | `portfolj` | gateway `read_capital_portfolio` | read | Nej | – (gatewayens policy) | portfolio_manager_agent (Portföljförvaltningsagent) |
 | `read_capital_watch` | `portfolj` | gateway `read_capital_watch` | read | Nej | – (gatewayens policy) | portfolio_manager_agent (Portföljförvaltningsagent) |
 | `read_regulatory_document` | `regelverk` | gateway `read_regulatory_document` | read | Nej | – (gatewayens policy) | actuary_agent (Aktuarieagent), case_handler (Handläggaragent), company_orchestrator (Bolagsorkestratör), compliance_agent (Compliance-agent) |
+| `read_team_result` | `team_results` | gateway `read_team_result` | read | Nej | – (gatewayens policy) | actuary_agent (Aktuarieagent), compliance_agent (Compliance-agent) |
 | `register_salary_report` | `kunddata` | `register_salary_report` | write | Ja | APPROVAL | case_handler (Handläggaragent) |
 | `save_equity_draft` | `bolagsanalys` | gateway `save_equity_draft` | write | Nej | – (gatewayens policy) | equity_analyst_agent (Aktieanalytikeragent) |
 | `save_portfolio_draft` | `portfolj` | gateway `save_portfolio_draft` | write | Nej | – (gatewayens policy) | portfolio_manager_agent (Portföljförvaltningsagent) |
