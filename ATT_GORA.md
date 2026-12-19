@@ -4,6 +4,11 @@
 >
 > **Format:** Markera klart med ✅. Lägg till datum och kort kommentar när något genomförs. Saker som inte längre är aktuella stryks ej – arkiveras längst ned.
 
+> **Läsordning 2026-12-19.** [Driftplanen §4–5](02_system/driftstart_beslutsforslag.md)
+> enligt B-065 styr prioritet och beroenden. Börja med driftstart och standardflödet
+> under Hög prioritet. Äldre rubriker om nästa uppdrag beskriver läget vid
+> respektive planering. Öppna punkter där behöver jämföras med senare belägg.
+
 ---
 
 ## 🗂️ Program & delprojekt (B-024)
@@ -14,7 +19,7 @@ Hela programmet (visionen om ett AI-native tjänstepensionsbolag) är strukturer
 - Fas 2 (paper trading) → **Delprojekt 5: Kapitalförvaltning**
 - Fas 4/5 (handläggar-UI + handläggaragent) → **Delprojekt 1: Ärendehantering**
 - Operatörscentral på VD-nivå → **Delprojekt 10**, plan och skiss 2026-10-25; samordnar BI (projekt 2) och harness utan att flytta detaljarbetet från specialistgränssnitten
-- [ ] **Delprojekt 11 – Utveckling och ändringshantering.** U1–U6 är byggda för lokal demo: egna ändringsärenden, board med skrivskyddad GitHub-status, utvecklaragent med mänskligt övertagande, överlämning från bolaget, granskad merge med verifierat införande och avgränsad autonomi i en sandlåda. Kvar: skarp GitHub-läsning efter att operatören konfigurerat en läsnyckel, och utvecklaragentens modellkörning med externa behörigheter. Se [projektets backlog](projekt/11_utveckling_och_andringshantering/PROJEKTPLAN.md#backlog-och-byggordning).
+- [ ] **Delprojekt 11 – Utveckling och ändringshantering.** U1–U6 byggda för lokal demo. GitHub-läsning och ett ClaudeCli-anrop verifierade. Ändringsärendenas tabeller införda i Lakebase 2026-12-19. Kvar är bland annat K13, K14 och valet om utvecklingsytan i drift. Se AP9 nedan och [projektets backlog](projekt/11_utveckling_och_andringshantering/PROJEKTPLAN.md#backlog-och-byggordning).
 - [ ] **Delprojekt 12 – Arbetsytor och gränssnitt** *(planerat 2026-12-06 på Karls begäran)*. Rollmodell och navigering där varje roll bara ser det den får använda, operatörens dialogyta mot bolagsorkestratören (Fråga bolaget bakom kulisserna) och en översyn av alla arbetsytor i Digital klarhet. Projektet inrättades och OC-8 flyttades från projekt 10 genom B-061 (2026-12-06). Inventeringen av sidor, roller och orkestratorns källor är klar 2026-12-06 ([INVENTERING.md](projekt/12_arbetsytor_och_granssnitt/INVENTERING.md)); intervjun är genomförd och bekräftad ([INTERVJU.md](projekt/12_arbetsytor_och_granssnitt/INTERVJU.md)); skisserna är godkända ([SKISSER.md](projekt/12_arbetsytor_och_granssnitt/SKISSER.md)), och designstoppet ([DESIGNSTOPP.md](projekt/12_arbetsytor_och_granssnitt/DESIGNSTOPP.md)) är godkänt som B-062. Bygget steg 1, roller och skal, är mergat 2026-12-07 (main 96b5560). Steg 2, operatörens dialogyta på `/samtal`, är mergat 2026-12-07 (main be20683). Steg 3, förmågorna bakom dialogen (G13–G14), är mergat 2026-12-07 (main ee6962b). Steg 4, aktuariens yta (G9, G12), är mergat 2026-12-07 (main c8a6a69). Steg 5, handläggarens yta, är byggt 2026-12-08 efter beslutet om handläggaragentens mandat (B-063) och mergat 2026-12-09 (main 7ff8eff). Migrationen av samtalstabellerna är införd i Lakebase 2026-12-09 efter backup `backups/20261209T052212Z` och Karls OK; läsrätten för arbetslistorna är satt 2026-12-10 efter backup `backups/20261210T200656Z` och Karls OK; policybytet för H9 (`review_required: false`) är gjort 2026-12-11 efter Karls OK. Se [projektplanen](projekt/12_arbetsytor_och_granssnitt/PROJEKTPLAN.md#arbetsgång).
   - [ ] **Kapitalförvaltningens ytor** (`/team/kapital`, bevakningen och orderna) anpassas till det nya skalet och rollmodellen efter samordning med Codex, som driver projekt 5 (AGENTS.md). Claude ändrar inte de mallarna på egen hand.
 
@@ -24,7 +29,7 @@ Delprojekt 2 (BI & insikter) och 9 (Processkartor) är påbörjade. Delprojekt 8
 
 ## 📋 Fasplan (beslutad 2026-07-12)
 
-Övergripande ordning för de kommande byggfaserna. Detaljuppgifter ligger under respektive prioritetsrubrik nedan.
+Ursprunglig byggordning och fasernas beroenden. B-065 styr den aktuella driftplaneringen.
 
 **Styrande förtydligande (B-037, godkänt 2026-10-25):** vi bygger ett artificiellt men
 hypotetiskt fungerande, AI-native tjänstepensionsföretag. Verksamhetsbehov och faktiska
@@ -52,6 +57,13 @@ Se [MASTER_CONTEXT §1](MASTER_CONTEXT.md#1-vision-och-syfte) och
 *2026-12-12, på Karls begäran, reviderat samma dag efter Karls besked:* [beslutsförslaget](02_system/driftstart_beslutsforslag.md) föreslår att bolaget går från uppbyggnad till drift med en genomgång av verksamheten vecka 8 (2027-02-22–26) i de ordinarie arbetsytorna mot Lakebase. Omfånget är hela visionen, även kundportal, kundchattbot, utskick, standardflödets etapp 2 och ALM med solvens. Driftstarten bedöms med kriterierna K1–K22. Datumet är ett mål: vid kontrollpunkten 2027-02-08 beslutar Karl om det håller, och hellre flyttas datumet än omfånget. Kodfrys 2027-02-15. Fjorton arbetspaket (AP1–AP14). Miljöerna blir drift (Lakebase), förhandsmiljö (`svc_test`) och lokal testmiljö (SQLite), och en förmåga är klar först mot Postgres. Beslutat som B-065 2026-12-12. Arbetet följer ordningen i förslagets §5.
 
 - [x] **Beslutet loggat** som B-065 (2026-12-12).
+- [ ] **AP1 och AP7 · bolagsuppdrag i Postgres.** Börja med [arbetskort A och B](02_system/oppna_bolagsuppdrag.md#första-paret)
+  parallellt med kalenderbundet arbete. Skilj lagring, roller och återstart från
+  förmågan att själv välja team och omplanera. Följ upp med K1 och K15.
+  Korten är förslag på genomförande inom driftplanen.
+- [ ] **AP4 · kostnader före fler betalda jämförelser.** Stäm av token, kostnad,
+  täckning och D10:s gemensamma tak enligt [kort G](02_system/oppna_bolagsuppdrag.md#uppföljning).
+  AR:s utvärdering och mognadsstaplar är förslag för fortsatt utveckling.
 - [x] **AP2 Guardrail-kontroll (K2)** 2026-12-12: `scripts/operations/check_guardrails.py` försöker sexton saker agenterna inte får göra (G01–G16). Alla nekas med skäl, lokalt och i `svc_test`, där teamens databasroller verkställer G10–G11. Belägget ligger i [guardrailkontroll_belagg.md](02_system/guardrailkontroll_belagg.md), och skydden och fallen beskrivs i [guardrailkartan](02_system/guardrailkarta.md).
 - [x] **AP2 Beslutsrätt per roll (K11)** 2026-12-12: [beslutsratt_per_roll.md](02_system/beslutsratt_per_roll.md) genereras ur registret med `list_decision_rights.py`, och ett test fallerar om den är inaktuell. Läsvyn finns på `/central/beslutsratt` i Bolaget.
 - [x] **AP9 Förhandsmiljön** 2026-12-13: `svc_test` är förhandsmiljön, en återställbar kopia av Lakebase i schemat `forhandsmiljo`, inläst från en backup på disk med januarirepetitionens metod (`scripts/preview/reset_preview.py`). Webben startas ur en worktree på port 8766 (`scripts/preview/start_preview.py`) med miljönotis om kopians backup och koden som körs, och med förseglad miljö: driftens adresser spärras och nycklarna är förhandsmiljöns egna (`FORHANDSMILJO_<namn>`). Beskrivet i AGENTS.md §4.5 och MASTER_CONTEXT §5. En färskare kopia kräver en ny backup av Lakebase med Karls OK.
@@ -601,6 +613,13 @@ inom planen. B-029:s BI-inriktning består.
 ---
 
 ## 💭 Att utreda / oklart
+
+- [ ] **Öppna uppdrag och teamens egna ingångar** (2026-12-19). Följ upp
+  [roller, vykontext, sammansättning av verktyg och varierade regeländringsprov](02_system/oppna_bolagsuppdrag.md)
+  i projekt 12 och B-037. Samordna dokumentationsgenomgången enligt kort J.
+- [ ] **Modellval och lärande** (2026-12-19). Utred [lokal behandling efter informationsklass](02_system/idelista.md#modellval-efter-informationsklass-och-uppgift)
+  och [återkommande arbete som förslag till förbättring](02_system/idelista.md#från-upprepat-arbete-till-förbättringsförslag).
+  Inga nya driftkrav eller mandat är beslutade.
 
 - [x] **2026-10-11** **Git branch-strategi** – en namngiven branch per uppgift och AI-verktyg, merge till main efter operatörens OK (B-023, `AGENTS.md` §4)
 - [ ] Hur ska godkännandeflöden fungera (mail till kund ska godkännas innan utskick)? *(ramverk beslutat i B-026: sidoeffektsklasser, `02_system/agentekosystem.md` §5.3. Godkännandekön och flaggan* endast handläggare *finns i tjänstelagret sedan Fas 1f T3 – tabellen `approval_requests`, `02_system/tjänstelager.md` §4 och §6, B-028. Gränssnittet för kön finns i handläggar-UI:t sedan Fas 4 (`/godkannanden`). Kvar: externa handlingar som utskick)*

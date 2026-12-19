@@ -84,6 +84,25 @@ risk kan på sikt få lättare granskning, till exempel ändrad formulering i en
 skills beskrivning som en granskningsagent godkänner. Ändringar av mandat,
 behörigheter och beräkningar kräver alltid operatörens beslut.
 
+### Från upprepat arbete till förbättringsförslag
+
+Förslag från Karl 2026-12-19. När en medarbetare eller agent för andra
+gången löser samma delproblem kan den nominera arbetssättet. AR jämför
+två verifierade exempel och ett fall där metoden vore fel. Spara hänvisningar
+till körningarna och utelämna kundinnehåll. Gruppera dubbletter.
+
+Välj minsta användbara ändring. En bättre beskrivning av ett befintligt
+verktyg kan räcka. Om ordningen varierar passar ett frivilligt arbetsexempel.
+En stabil delberäkning kan bli en återanvändbar skill. En helt regelstyrd
+rutin kan höra hemma i standardflödet. Avstå om vinsten är liten.
+Andra gången utlöser en prövning. Ändringar går genom den vanliga granskningen
+ovan. Följ upp kvalitet, total kostnad och mänsklig tid före och efter.
+
+AR kan också förvalta jämförelseproven för modeller, verktyg och agentloopar.
+Verksamhetsteamet äger facit och godkänner resultatet. Operatören ser utfallet
+i centralen och Compliance kan granska det oberoende. Se
+[arbetskorten för AR och FinOps](oppna_bolagsuppdrag.md#uppföljning).
+
 ### Öppna frågor
 
 - Hur ofta bevakningen körs och vilka källor som räknas.
@@ -442,6 +461,32 @@ behöver en tydlig struktur för vilka dataklasser som får skickas vart. Utform
 syntetiskt, publikt, bolagsintern, personuppgift, särskilda kategorier) och koppla varje klass till
 tillåten leverantörstyp, avtal (biträdesavtal enligt B-006) och region. Gatewayen ska kunna neka ett anrop
 vars indata saknar tillåten klass. Löses inte nu, utan när första verkliga leverantör blir aktuell.
+
+### Modellval efter informationsklass och uppgift
+
+Förslag från Karl 2026-12-19. Koppla ihop [lokal modell](#lokal-modell-för-bolagets-agenter)
+och [dataklasser](#dataklasser-som-får-lämna-bolaget). Harnessen känner
+uppdraget och mandatet. AI-lagret verkställer leverantörsvalet före varje
+anrop, även vid reservmodell, återupptag och delegering.
+
+1. Betrodd kod fastställer tillåten behandling innan något skickas ut.
+   Kontrollera fråga, historik, bilagor, vyval och verktygssvar tillsammans.
+   Oklar klass stoppar extern överföring. Skicka aldrig material till en
+   extern modell för att avgöra om det får lämna bolaget.
+2. Vid krav på lokal behandling gäller det hela den berörda körkedjan.
+   Tillåt bara godkända lokala mål, även för verktyg, loggar och telemetri.
+   Saknas en godkänd lokal modell med rätt förmåga, stoppa och lämna över
+   till behörig människa. Inga externa reserver eller manuella genvägar.
+3. Välj inom den tillåtna mängden efter verktygsstöd, språk, provad kvalitet,
+   svarstid och kostnad per godkänd leverans. Använd en enkel tabell från
+   AR:s prov innan en extra modell får göra urval. Bevara samma mandat.
+4. Journalför klass, policyversion, vald modellversion och skäl utan att
+   kopiera känsligt material. Prova särskilt en ofarlig startfråga som får
+   ett skyddat verktygssvar, lokal driftstörning och försök till extern reserv.
+
+Gäller som idé även för separata körvägar som utvecklarens CLI. Kartlägg
+vilka vägar som faktiskt går via AI-lagret före en pilot. Inga dataklasser,
+leverantörer eller nya behörigheter godkänns genom detta förslag.
 
 ## Certa som möjligt namn för bolaget och projektet
 
