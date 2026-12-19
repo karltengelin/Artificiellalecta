@@ -16,6 +16,8 @@ from pydantic import ValidationError
 
 from agents import compile_profile
 from agents.assignments import run_assignment
+from agents.company_capabilities import interpretation_for
+from agents.company_coordination import Coordination
 from agents.company_open_tasks import (
     OPEN_EFFECTS,
     OPEN_INTAKE,
@@ -25,6 +27,7 @@ from agents.company_open_tasks import (
     open_skills,
     stale_reasons,
 )
+from agents.company_tools import CoordinationInput
 from agents.ecosystem import Limits
 from agents.gateways import ReadRegulatoryDocumentInput
 from agents.loop import MAX_RESULT_CORRECTIONS
@@ -147,6 +150,20 @@ def test_samma_ingang_for_okanda_fragestallningar_utan_ny_uppdragstyp(demo):
     found = {check(demo, state_of(), brief(team, goal=goal))[1:] for team, texts in goals.items() for goal in texts}
     assert found == {(OPEN_TASK, "TeamAnswer")}
     assert "TeamAnswer" in RESULT_SCHEMAS
+
+
+def test_skrivning_nekas_och_oppet_svar_ar_aldrig_beslutsgrund_for_verkstallighet(demo, tmp_path):
+    write = call("write_draft", {"name": "utkast.md", "title": "Utkast", "content": "# Utkast"}, 1, "Försök")
+    outcome = run_open(demo, tmp_path, "compliance", [write, team_answer("declined", "Nej.", limitations=["x"])])
+    assert outcome.result.status != RunStatus.COMPLETED and not outcome.result.output
+    assert not list((tmp_path / "runs").rglob("utkast.md"))
+    done = entry("oppet", team="compliance", result_hash="h")
+    state = state_of(done)
+    with pytest.raises(InvalidInputError, match="färdigt tolkningsunderlag"):
+        interpretation_for(state, ident("oppet"))
+    with pytest.raises(InvalidInputError):
+        Coordination(None, demo.pilot.gateways, "x", Actor.human("karl"), "run", teams=demo.pilot.teams).review(
+            state, CoordinationInput(action="review", review_kind="prepare_parameter_activation", basis=ident("oppet")))
 
 
 def test_beställningen_kan_inte_bära_mandat_verktyg_eller_schema():

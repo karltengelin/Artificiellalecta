@@ -18,7 +18,7 @@ inget betalt modellanrop har skett.
 | Körning | `company_open_tasks.open_request` | Bygger körningsbeställningen. Mandat, verktyg, effekter och tak sätts av betrodd kod. |
 | Inaktuella resultat | `company_open_tasks.stale_reasons` | Läser vilka resultat som blivit inaktuella. Ändrar inget. |
 | Talkontroll | `results.verify` | Se nedan. |
-| Prov | [`test_company_open_tasks.py`](../tests/test_company_open_tasks.py) | 41 prov i gruppen `orchestration`. |
+| Prov | [`test_company_open_tasks.py`](../tests/test_company_open_tasks.py) | 42 prov i gruppen `orchestration`. |
 
 En ny fråga till aktuarie eller compliance kräver ingen ny uppdragstyp: förmågan är alltid `answer_open_task`
 och schemat alltid `TeamAnswer`. Typade åtgärder (tolkning, premieeffekt, granskning, aktivering, utvecklingsärende)
@@ -95,7 +95,14 @@ och mot de källtexter det läste, och dokumenttext räknas bara som exakta tal.
 - Kontrollprovet med tal ur båda teamens svar godtas före och efter.
 - Negativa prov för `TeamAnswer`: påhittat tal, svar utan läst underlag, avstående utan skäl, fråga utan fråga,
   okänt eller eget team som rekommendation.
+- Skrivförsök med `write_draft` i ett öppet uppdrag blir inget godkänt resultat, och ett öppet svar kan inte vara
+  `basis` för granskning eller aktivering.
 - Hela gruppen `orchestration` (14 befintliga prov) går igenom oförändrad.
+
+**Förhållande till D2 i [arbetskortsplanen](oppna_bolagsuppdrag.md).** Grenen i `verify()` och det negativa provet för
+två team gjordes redan här, eftersom D1 skulle åtgärda luckan före aktivering. Kvar för D2 är att kontrollera
+rapporter från flera team med eget prov. Rapporternas talkontroll använder nu samma källtexter, och de befintliga
+rapportproven är oförändrade, men något nytt flerteamsprov för rapporter har inte lagts till.
 
 **Risk.** Kontrollen är strängare än förut för tolkningar. En riktig modell kan behöva ett rättningsvarv oftare när
 den omformulerar tal i en tolkning (till exempel 5 procent för 0,05). Det mäts i det senare modellprovet, inte här.
