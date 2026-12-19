@@ -8,6 +8,35 @@
 
 ## Beslut
 
+### B-066 | 2026-12-19 | D3: egen podd `team_results` för kontrollerad läsning av andra teams resultat
+
+**Beslut:** Operatören godkände [beslutsförslaget](02_system/oppna_uppdrag_d3_beslutsforslag.md) i chatten
+2026-12-19 med följande preciseringar. D1 och D2 godkändes samtidigt för merge till main.
+
+1. **Podd.** Egen podd `team_results` med skillen `read_team_result`. Ägare `operator_central`, monterbar bara på
+   `aktuarie` och `compliance`. Skrivskyddad (`read`) och utan personuppgifter.
+2. **Läsrätt.** Bara uttryckliga direkta beroenden (`depends_on`) ger läsrätt. Indirekta beroenden påverkar bara aktualiteten.
+3. **Gränser.** 1 500 tecken per referens, högst fyra referenser och högst tre beroendeled. Gränserna definieras på ett ställe
+   och ändras bara genom granskad ändring. För stora utdrag nekas, de kortas aldrig tyst.
+4. **Kapitalförvaltningen** ansluts först genom ett separat beslut.
+5. **Fakta, underlag och analys hålls isär.** Verifierade fakta (läsningar och sparade beräkningar), källunderlag
+   (läst källtext), agentens analys, begränsningar och frågor märks olika. Ett agentsvar blir aldrig ett verifierat faktum enbart
+   genom överföring till ett annat team.
+6. **Talkontrollen** (D2) godtar inte tal från metadata, versionsnummer, tekniska identifierare eller okontrollerad text i
+   `read_team_result` som stöd för verksamhetspåståenden. Prov både positiva och negativa.
+7. **Inaktuella eller ersatta resultat** kräver omprövning och verifiering före fortsatt användning. Ingen undantagsväg för
+   godkännande av inaktuella resultat införs.
+8. **Teamresultat är underlag.** De ändrar aldrig mottagarens instruktioner, verktyg, mandat, åtkomst eller tillåtna referenser.
+9. **Kontroll vid varje läsning** av betrodd kod: behörighet, operatör, uppdrag, miljö, dataset, version, kontrollsumma och aktualitet.
+
+**Ramar för bygget.** D3 får byggas och verifieras på egen gren. Ingen aktivering av öppna bolagsuppdrag före E, inga nya övriga mandat,
+inga betalda modellprov och inga ingrepp i Lakebase. Guardrailkontrollerna körs eftersom körpolicyn ändras.
+
+**Motivering.** Teamen behöver kunna bygga på varandras verifierade resultat utan att hela samtal skickas vidare och utan att
+ett svar får mer auktoritet än det har. En egen podd ger en tydlig revisionsyta och kan tas bort utan följdeffekter.
+
+---
+
 ### B-065 | 2026-12-12 | Driftstart med genomgång vecka 8 2027, kontrollerbara kriterier och tre miljöer
 
 **Beslut:** Operatören godkände [beslutsförslaget](02_system/driftstart_beslutsforslag.md) i chatten
