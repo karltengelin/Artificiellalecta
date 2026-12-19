@@ -172,6 +172,11 @@ och faktisk Lakebase-verifiering separat inom beslutade mandat och budget.
 
 #### D1–D3 · Claude Code · Sonnet · medium
 
+**Status 2026-12-19.** D1 är byggt och lokalt verifierat på
+`claude/bolagsorkestrator-generell-assistent-349c1e`, ännu inte mergat och inte
+aktiverat. D2 är delvis genomfört på samma gren. D3 är inte påbörjat; ett designförslag
+finns i [kontraktsdokumentet](oppna_uppdrag_kontrakt.md). Ingen ny lagring.
+
 **D1 · Isolerat kontrakt.** Prova flera nya mål genom samma öppna ingång
 för aktuarie och Compliance med skriptade svar. Återanvänd teamregister,
 poddar och körprofil. Begränsa eventuell `OPEN_INTAKE` till uppgifter som
