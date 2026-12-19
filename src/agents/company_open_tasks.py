@@ -25,19 +25,19 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from agents.company_capabilities import current_items
-from agents.delegation import PERSONAL_NUMBER
 from agents.ecosystem import Ecosystem, Limits
 from agents.gateways import GatewayError, ReadRegulatoryDocumentInput
 from agents.gateways.drafts import _check_content
 from agents.gateways.regulatory import HANDLE_PATTERN
+from agents.personal_data import personal_data_findings
 from agents.profile import Outcome, compile_profile
 from agents.results import OPEN_TASK, READ_DOCUMENT
 from agents.run import RunRequest
 from agents.skills import SkillRegistry
-from agents.team_result_contract import LIMITS
+from agents.team_result_contract import DEFAULT_PARTS, LIMITS, DependencyRef
 from agents.team_result_contract import SKILL as TEAM_RESULT_SKILL
 from services import OperationKind, ServiceLayer
 from services.errors import ConflictError, InvalidInputError
@@ -86,7 +86,13 @@ class OpenBrief(BaseModel):
         default_factory=list, max_length=4)
     expected_output: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)] | None = None
     replaces: str | None = Field(default=None, pattern=ITEM_ID)
-    depends_on: list[Annotated[str, Field(pattern=ITEM_ID)]] = Field(default_factory=list, max_length=MAX_DEPENDENCIES)
+    #: Uttryckliga direkta beroenden. Ett id utan delar får DEFAULT_PARTS; `{id, allowed_parts}` anger delarna.
+    depends_on: list[DependencyRef] = Field(default_factory=list, max_length=MAX_DEPENDENCIES)
+
+    @field_validator("depends_on", mode="before")
+    @classmethod
+    def _plain_ids(cls, value: Any) -> Any:
+        return [{"id": v} if isinstance(v, str) else v for v in value] if isinstance(value, list) else value
 
 
 def open_skills(ecosystem: Ecosystem, skills: SkillRegistry, service: ServiceLayer, team: str) -> tuple[str, ...]:
@@ -132,7 +138,11 @@ def open_request(item: dict, limits: Limits, *, ecosystem: Ecosystem, skills: Sk
     sources = ", ".join(r["handle"] for r in inputs["references"])
     return RunRequest(
         task_id=item["id"], target_team=team, limits=limits, goal=inputs["goal"],
-        background="Beställarens källhänvisningar: " + sources if sources else "",
+        background="\n".join(filter(None, (
+            "Beställarens källhänvisningar: " + sources if sources else "",
+            "Resultat du får läsa med read_team_result (id: delar): " + "; ".join(
+                f"{d['id']}: {', '.join(allowed_parts_of(d))}" for d in inputs["depends_on"]) if inputs["depends_on"] else "",
+        ))),
         constraints=(*TRUSTED_CONSTRAINTS, *(f"Beställarens avgränsning: {c}" for c in inputs["constraints"])),
         expected_output=inputs["expected_output"], result_schema=SCHEMA,
         references=tuple(r["handle"] for r in inputs["references"]),
@@ -201,8 +211,9 @@ def _check_texts(brief: OpenBrief) -> None:
             _check_content(text)
     except GatewayError as exc:
         raise InvalidInputError(str(exc)) from exc
-    if any(PERSONAL_NUMBER.search(text) for text in texts):
-        raise InvalidInputError("Beställningen ser ut att innehålla ett personnummer. Öppna uppdrag är utan personuppgifter.")
+    if found := personal_data_findings(texts):
+        raise InvalidInputError(f"Beställningen ser ut att innehålla personuppgifter ({', '.join(found)}). "
+                                "Öppna uppdrag är utan personuppgifter.")
 
 
 def _references(brief: OpenBrief, gateways, visible: tuple[str, ...]) -> list[dict]:
@@ -237,22 +248,30 @@ def _check_replaced(state: dict, items: dict, brief: OpenBrief) -> None:
     if (any(d["basis"] == brief.replaces for d in state["decisions"])
             or any(r["basis"] == brief.replaces for r in state["reviews"])):
         raise ConflictError("Ett beslut eller en granskning bygger på det deluppdraget")
-    if brief.replaces in brief.depends_on:
+    if brief.replaces in {d.id for d in brief.depends_on}:
         raise InvalidInputError("Ett uppdrag kan inte bero på det det ersätter")
 
 
 def _dependencies(state: dict, items: dict, brief: OpenBrief) -> list[dict]:
     stale = stale_reasons(state)
     result = []
-    for ident in dict.fromkeys(brief.depends_on):
-        item = items.get(ident)
+    ids = [d.id for d in brief.depends_on]
+    if len(set(ids)) != len(ids):
+        raise InvalidInputError("Samma beroende får anges en gång, med alla delar som ska få läsas")
+    for dep in brief.depends_on:
+        item = items.get(dep.id)
         if item is None:
             raise InvalidInputError("Beroendet finns inte i den aktuella beställningsversionen")
         if item["status"] != "completed" or not item["result_hash"]:
             raise InvalidInputError("Beroendet är inte färdigt")
-        if ident in stale:
-            raise ConflictError(f"Beroendet är inaktuellt: {stale[ident]}")
-        result.append({"id": ident, "result_hash": item["result_hash"]})
+        if dep.id in stale:
+            raise ConflictError(f"Beroendet är inaktuellt: {stale[dep.id]}")
+        result.append({"id": dep.id, "result_hash": item["result_hash"], "allowed_parts": list(dep.allowed_parts)})
     if result and 1 + max(dependency_depth(items, items[d["id"]]) for d in result) > LIMITS.max_depth:
         raise InvalidInputError(f"Beroendekedjan överskrider gränsen på {LIMITS.max_depth} led")
     return result
+
+
+def allowed_parts_of(dependency: dict) -> tuple[str, ...]:
+    """Delarna ett sparat beroende ger läsrätt till. Saknas listan (äldre post) gäller minsta mängden."""
+    return tuple(dependency.get("allowed_parts") or DEFAULT_PARTS)

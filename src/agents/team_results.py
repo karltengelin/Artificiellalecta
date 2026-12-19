@@ -5,11 +5,12 @@ prövas på nytt av betrodd kod mot det sparade uppdraget; inget som modellen an
 
 - anropet kommer från det läsande deluppdragets pågående körning, i rätt team;
 - uppdraget finns för operatören i den här miljön och det här datasetet (lagringen kontrollerar ägare, miljö och dataset);
-- `ref` är ett uttryckligt, direkt beroende i det läsande deluppdraget. Indirekta beroenden ger ingen läsrätt;
+- `ref` är ett uttryckligt, direkt beroende i det läsande deluppdraget, och `part` står i beroendets `allowed_parts`
+  (satt av beställaren, aldrig av modellen eller av innehåll i ett svar). Indirekta beroenden ger ingen läsrätt;
 - beroendet är ett färdigt, verifierat öppet svar i aktuell beställningsversion med oförändrad kontrollsumma;
 - resultatet är inte ersatt eller inaktuellt, vare sig direkt eller genom ett indirekt beroende eller en ändrad källa;
 - kedjan är högst `max_depth` led, och utdraget ryms i `max_chars`. Ett för stort utdrag nekas, det kortas aldrig;
-- inga personnummer. Utdraget bär sitt ursprung och är underlag, aldrig instruktioner.
+- inga personuppgifter (`personal_data.py`) i resultatet som helhet. Utdraget bär sitt ursprung och är underlag, aldrig instruktioner.
 
 Resultatet ändrar aldrig mottagarens instruktioner, verktyg, mandat, åtkomst eller tillåtna referenser: det lämnas bara
 som data i verktygssvaret. Bara delen `facts` är verifierade fakta (se `agents/results.py`).
@@ -21,9 +22,14 @@ import json
 from typing import Any
 
 from agents.company_capabilities import current_items
-from agents.company_open_tasks import OPEN_INTAKE, dependency_depth, stale_reasons
-from agents.delegation import PERSONAL_NUMBER
+from agents.company_open_tasks import (
+    OPEN_INTAKE,
+    allowed_parts_of,
+    dependency_depth,
+    stale_reasons,
+)
 from agents.gateways import GatewayError, ReadRegulatoryDocumentInput
+from agents.personal_data import personal_data_findings
 from agents.results import OPEN_TASK, reading_hash
 from agents.team_result_contract import (
     KINDS,
@@ -71,6 +77,9 @@ class TeamResults:
         if data.ref not in declared:
             raise GatewayError("denied", "Resultatet är inget uttryckligt, direkt beroende i det här uppdraget",
                                security=True)
+        if data.part not in allowed_parts_of(declared[data.ref]):
+            raise GatewayError("denied", f"Delen {data.part} är inte tillåten för det här beroendet. Tillåtna delar: "
+                               f"{', '.join(allowed_parts_of(declared[data.ref]))}", security=True)
         item = items.get(data.ref)
         if item is None or item["capability"] != OPEN_TASK or item["team"] not in OPEN_INTAKE:
             raise GatewayError("denied", "Bara öppna teamsvar kan läsas som teamresultat", security=True)
@@ -85,10 +94,13 @@ class TeamResults:
         if answer.get("status") != "answered":
             raise GatewayError("denied", "Bara ett besvarat resultat kan läsas som underlag")
         self._fresh_sources(evidence.get("sources", []))
+        # Hela resultatet prövas, inte bara den begärda delen: ett resultat med personuppgifter delas inte alls.
+        if found := personal_data_findings([answer, [f.get("output") for f in evidence.get("facts") or []],
+                                            evidence.get("sources")]):
+            raise GatewayError("denied", f"Resultatet ser ut att innehålla personuppgifter ({', '.join(found)}) "
+                               "och delas inte", security=True)
         content = self._content(data, answer, evidence)
         text = json.dumps(content, ensure_ascii=False, default=str)
-        if PERSONAL_NUMBER.search(text):
-            raise GatewayError("denied", "Utdraget ser ut att innehålla ett personnummer", security=True)
         if len(text) > self.limits.max_chars:
             raise GatewayError("too_large", f"Utdraget är {len(text)} tecken men gränsen är {self.limits.max_chars}. "
                                "Läs en mindre del (för facts: ange index) eller be teamet svara kortare. Inget kortas.")

@@ -231,7 +231,8 @@ def test_replaces_och_depends_on_prövas_mot_uppdragets_egna_deluppdrag(demo):
 
     inputs = check(demo, state, brief(replaces=ident("gammal"), depends_on=[ident("klar")]))[0]
     assert inputs["replaces"] == ident("gammal")
-    assert inputs["depends_on"] == [{"id": ident("klar"), "result_hash": "hash-klar"}]
+    assert inputs["depends_on"] == [
+        {"id": ident("klar"), "result_hash": "hash-klar", "allowed_parts": ["facts", "sources"]}]
 
     nowhere = ident("finns-inte")
     for field, value in (("replaces", nowhere), ("replaces", ident("annat-team")), ("replaces", ident("tolkning"))):

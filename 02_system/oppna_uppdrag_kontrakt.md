@@ -185,6 +185,32 @@ kontrollsumma; det är inte ersatt eller inaktuellt (även indirekt, och inte ge
 tre led; inga personnummer; utdraget ryms i gränsen. Ett för stort utdrag nekas med besked och kortas aldrig; `index`
 läser en enskild läsning ur `facts`.
 
+**Tillåtna delar per beroende (`allowed_parts`).** Ett direkt beroende kan begränsas till vissa delar:
+
+```yaml
+depends_on:
+  - id: <deluppdragets id>
+    allowed_parts: [facts, sources]
+```
+
+Tekniskt är det `DependencyRef` i `team_result_contract.py`; `OpenBrief.depends_on` tar även ett enkelt id, som då får
+minsta mängden `DEFAULT_PARTS` (`facts`, `sources`). Beställaren anger delarna, `open_inputs` sparar dem i uppdragsposten
+tillsammans med resultatets kontrollsumma, och `TeamResults` läser listan därifrån vid varje läsning: en del utanför
+listan nekas som säkerhetsbrott med besked om vilka delar som är tillåtna. Verktygets indata (`ReadTeamResultInput`) har
+inget fält för delar och nekar okända fält, och innehåll i ett teamsvar läses aldrig som behörighet, så en modell kan
+inte utöka listan. Samma verktyg `read_team_result` används. En tillåten del som inte är `facts` ger fortfarande inget
+stöd åt verksamhetstal. Mottagarens bakgrund visar vilka delar som får läsas.
+
+**Personuppgifter.** Skyddet bygger på tre lager. (1) Vad uppdragen kan läsa: bara verktyg utan `pii`, ingen arbetslista eller
+ärendedata, och tjänstelagrets aggregat (`open_skills` räknar fram verktygen ur profilen). (2) Innehållskontroll i
+`agents/personal_data.py`, vid beställning och vid varje läsning: personnummer och samordningsnummer, e-post, svenska
+telefonnummer, IBAN, ärendenummer (`CASE-…`) och fält vars namn anger en person (personnummer, för- och efternamn, telefon,
+adress, kontonummer, person-, försäkrad-, kund- eller medlems-id, födelsedatum). Hela resultatet prövas, inte bara den
+begärda delen: ett resultat med personuppgifter delas inte alls. (3) Delningen är skrivskyddad och skriver aldrig tillbaka.
+**Kvarstående begränsning:** ett namn, en adress eller en uppgift i löpande text utan känt mönster eller fältnamn kan inte
+hittas av mönster. Det som egentligen hindrar det är att öppna uppdrag saknar personkällor (lager 1); lager 2 är ett skydd mot
+slarv och ersätter inte det. En framtida läsning som returnerar personnära text måste därför markeras `pii` i registret.
+
 **Gränser.** `LIMITS` i `team_result_contract.py` är enda platsen: 1 500 tecken, fyra referenser, tre led (B-066).
 `OpenBrief`, beställningskontrollen och läsningen använder samma värden. En ändring är en granskad kodändring med nytt
 beslut och ändrat prov, inte en körningsinställning.
