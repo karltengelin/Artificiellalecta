@@ -6,7 +6,50 @@ eller beslut av Karl. Kontrollpunkt 8 februari 2027, kodfrys 15 februari
 och planerad genomgång 22–26 februari. Enligt B-065 flyttas hellre datumet
 än att omfattningen minskas.
 
-[Arbetspaket](#arbetspaket) · [Kriterier](#kriterier) · [Arbetskort](#arbetskort) · [Kalender](#kalender) · [Karl](#karls-beslut-och-kontroller) · [Uppdatering](#uppdatering)
+[Återstart](#återstart-efter-uppehåll) · [Arbetspaket](#arbetspaket) · [Kriterier](#kriterier) · [Arbetskort](#arbetskort) · [Kalender](#kalender) · [Karl](#karls-beslut-och-kontroller) · [Uppdatering](#uppdatering)
+
+## Återstart efter uppehåll
+
+> **Startmeddelande till Codex eller Claude Code**
+>
+> Gör en skrivskyddad återstartsavstämning enligt programstatus. Börja med
+> verksamhetsdriften. Redovisa vad som har hänt, vad som saknar belägg,
+> vilka beslut jag behöver fatta och vilka uppdrag som kan köras parallellt.
+> Invänta min avstämning före verksamhetsändringar.
+
+1. **00 · Fastställ nuläget.** Ange dagens affärsdag och senaste verifierade
+   revision på `main`. Jämför [arbetskorten](#arbetskort) med grenarna och
+   tillgängliga slutrapporter från 01, 02, 03 och Claude. Skilj på pushat,
+   mergat och verifierat i drift. Kontrollera särskilt utförarattributionen,
+   C3, E1 och G2. Uppdatera respektive statusrad vid nästa avstämning.
+2. **02 · Stäm av driften först.** Gå från senaste kvitto till dagens datum
+   i [kalendern](#kalender). Kontrollera loggar, schemalagda körningar och
+   eventuell `drift/PAUS`. Statusen `Ready` bevisar ingen körning utan inloggning.
+   Markera uteblivna eller osäkra steg. Kör inte om gamla steg på antagande.
+   Om nya Lakebase-läsningar behövs, stäm av åtkomsten först.
+3. **Karl · Prioritera passerade datum.** Kontrollera novemberperiodens bankdel
+   före decemberstängningen. De fyra händelserna på totalt 87 089,63 kr är
+   [repetitionsutfall](../scripts/simulation/januari_repetition/RAPPORT.md).
+   Matcha mot faktiska bankkvitton och håll CASE-000011 separat. Vid ny
+   affärsdag eller ändrat underlag krävs ny granskning. Manuell tillämpning
+   kräver separat godkännande, samordnad paus och verifierad färsk backup.
+   Följ sedan upp AVK, stängning, A8, utbetalning och löneleverans i datumordning.
+   Kontrollera kalender B:s införande, migration och en hel belagd SF10-vecka
+   före skarp standarddrift.
+4. **00 · Lägg om planen.** Samla [Karls beslut](#karls-beslut-och-kontroller)
+   i prioritetsordning. Bedöm om två premieperioder, stängningar och övriga
+   [kritiska beroenden](#kritiska-beroenden) ryms före kontrollpunkten.
+   Föreslå vid behov ett nytt datum enligt B-065.
+
+**Fördela kvarvarande arbete efter avstämningen.** Hoppa över redan
+verifierade steg. Följ [byggordningen](oppna_bolagsuppdrag.md#integration).
+
+| Ansvarig | Nästa arbete att pröva |
+|---|---|
+| 01 · AP1/AP7 | Granska C3, TEMP och teamrollernas replikeringsattribut. Verifiera aggregatläsning via skyddad vy. Samordna E3 med Claude efter E2 och rollproven, sedan E4 och C4–C5. |
+| Claude Code | Följ upp E1 och fortsätt med E2 parallellt med oberoende C3-arbete. Prova ersatta resultat, beroenden, versionsbindning och omstart. |
+| 03 · AP4 | Granska G2. När anropskostnader kan följas, prioritera G4 före G3 och därefter G5. Samla månadsunderlag för G6. Stäm av faktisk debitering och D10 före nya betalda prov. |
+| 00 · Övriga spår | Se [kompletterande uppdrag](#förslag-till-kompletterande-uppdrag). Prioritera register och styrning i AP5/AP6/AP8, två AP9-ärenden, kundidentitet och inkorg samt ALM-metod inför 31 januari. Ta AP10-beslut efter januarikvitton. Följ upp medarbetarvyer i F och dokumentation och idéregister i J–K. |
 
 ## Närmast
 
@@ -69,7 +112,7 @@ K3, K4, K17 · B-064 etapp 1, migration, torrkörningsvecka, schemaläggning uta
 - **Återstår.** Bankdelen och efterkontrollen följer med egna godkännanden. Migration, kalenderns driftinförande, SF10 och stegvis skarp aktivering återstår. Vid ändrat underlag eller ny affärsdag krävs ny granskning inför kommande manuella steg.
 - **Ansvar och tid.** Karl godkänner manuella punkter med färsk backup och `drift/PAUS` samt ställer in Windows-uppgiften. Den är interaktiv och kör endast ärendearbetaren. Senaste registrerade start 18 december slutade med `0xC000013A`. Schemaläggarhistoriken är avstängd, så orsaken till loggstoppet är okänd.
 - **Kalender.** B ingår i denna källkod med de två operativa arbetsgivarna, dag 8 och en månads eftersläpning. Versionsbundna prov bevarar historiska facit. Driftinförande och aktivering återstår. Se [beslutsunderlaget](motpartskalender_beslutsunderlag.md). Inför representativ SF10 behöver kalendern och beståndet vara avstämda.
-- **Nästa steg.** Förbered bankdelen för separat OK, följd av efterkontroll, migration, dokumenterad torrkörningsvecka och skarpa steg efter respektive godkännande. Kodrättelsen för utförarattribution användes vid bevakningen från `codex/period-2026-11-utforare` vid `5d41044` och har inget separat mergegodkännande. Tidigaste datum beror på godkännanden och genomförda varv.
+- **Nästa steg.** Förbered bankdelen för separat OK, följd av efterkontroll, migration, dokumenterad torrkörningsvecka och skarpa steg efter respektive godkännande. Kodrättelsen för utförarattribution vid `5d41044` användes vid bevakningen och ingår nu i källkoden efter Karls mergegodkännande. Tidigaste datum beror på godkännanden och genomförda varv.
 - **Underlag.** [Novemberperioden](../scripts/simulation/period_2026_11/RAPPORT.md), [januarirepetitionen](../scripts/simulation/januari_repetition/RAPPORT.md), `migrate_flow_exception.py`, `standard_flow.py`, föregående driftavstämning i chatten 19 december.
 
 ### AP4 Finops
@@ -243,7 +286,7 @@ Kortens verifiering gäller respektive revision. De ändrar ingen K-bedömning a
 | D2 | AP1 | K1, K15 | Mergat i main `c111ca0` 2026-12-19. Talkontroll: bara kontrollerad text, hela tal, mått före fasta tal, ingen enhetsomvandling. |
 | D3 | AP1 | K1, K15 | Mergat i main `7081b85` 2026-12-19 (B-066): podden `team_results`, `read_team_result`, `allowed_parts`, personuppgiftskontroll. Inte kopplat till `CompanyMissions` och inte aktiverat. Omplanering i uppdragsflödet ingår i E. |
 | E | AP1, AP7 | K1, K9, K15 | Integration av öppna läsbeställningar med befintliga kontroller. |
-| E1 | AP1 | K1, K15 | Delkort av E. Lokalt verifierat på `claude/e1-oppna-uppdrag`: `order_open`, `TeamResults` bundet per deluppdrag, avstängd flagga som standard. Urval mot main: 1 165 godkända, 92 bortvalda, 0 överhoppade (lokalt, utan Postgres). Inte mergat, inte aktiverat. E2 (`replaces`, aktualitet, omstart) och C3 återstår. Se [kontraktsdokumentet](oppna_uppdrag_kontrakt.md#e1-öppna-uppdrag-i-uppdragsflödet-bakom-en-avstängd-flagga). |
+| E1 | AP1 | K1, K15 | Integrerat i main `f84aa59`. Funktionen är avstängd som standard och inte aktiverad i drift. `order_open` och `TeamResults` per deluppdrag verifierades lokalt på `claude/e1-oppna-uppdrag` med 1 165 godkända, 92 bortvalda och 0 överhoppade prov utan Postgres. Följ [E2 och C3](oppna_bolagsuppdrag.md#integration) inför E3. Se [kontraktsdokumentet](oppna_uppdrag_kontrakt.md#e1-öppna-uppdrag-i-uppdragsflödet-bakom-en-avstängd-flagga). |
 | F | Projekt 12, AP5, AP12 | Indirekt K6, K20, K21 | Oberoende vy- och rollinventering. Ger inget komplett kund- eller compliancebygge. |
 | G | AP4 | K5 | Kostnadsavstämning före fler betalda jämförelser. |
 | H | AP4, projekt 11/12 | Stöd för K1, K5 | Prov- och utvärderingsmall. Förslag, ingen modellkörning. |
