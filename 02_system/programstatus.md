@@ -250,19 +250,21 @@ Kortens verifiering gäller respektive revision. De ändrar ingen K-bedömning a
   1 076 godkända, 85 bortvalda, 0 överhoppade, 0 fel (52 testfiler, lokalt,
   Postgres-prov bortvalda). Öppna uppdrag är inte aktiverade. Talkontrollen
   bevisar ännu inte att rätt mått, period och enhet kopplats till ett tal.
-- D3, `claude/d3-team-results`, kodläge efter `5c29428`: 1 099 godkända,
-  85 bortvalda, 0 överhoppade, 0 fel (53 testfiler, urval agents, orchestration,
-  tooling och web, lokalt). `tests/test_team_results.py` har 23 prov. Ingen
-  Postgres- eller Lakebase-körning och inga modellanrop. Guardrailkontrollen
-  lokalt (SQLite, skriptad modell) 16 av 16 nekade.
-- **Belägg som behöver förnyas efter D3 (körpolicyn ändrades, kontrollsumma för
-  `ecosystem.yaml`):** [guardrailkontroll_belagg.md](guardrailkontroll_belagg.md)
-  gäller kodläge `e64f972` från 2026-12-12 i svc_test och bör köras om
-  (`check_guardrails.py --miljo svc_test --belagg`) efter merge. Generade
-  [beslutsratt_per_roll.md](beslutsratt_per_roll.md) och
-  [skillkatalog.md](../03_skills/skillkatalog.md) är förnyade i D3-grenen.
-  Agentprofilkörningar mot riktig modell (AP4) och operatörens genomgång av
-  beslutsrätten bör bekräfta att `read_team_result` syns hos aktuarie och compliance.
+- D3, `claude/d3-team-results` (B-066 med tillägget allowed_parts): resultat
+  av slutkörningen på kodläget nedan. Läsdelen har tillåtna delar per beroende,
+  personuppgiftskontroll utöver personnummer och 61 prov i
+  `tests/test_team_results.py`. Ingen Postgres- eller Lakebase-körning och
+  inga modellanrop.
+- **Guardrailbelägget förnyat 2026-12-19** efter D3:s ändring av körpolicyn:
+  [guardrailkontroll_belagg.md](guardrailkontroll_belagg.md), svc_test med eget
+  temporärt schema som togs bort efteråt, kodläge `200ef06`, 16 av 16 nekade.
+  Ingen rättighet ändrades och förhandsmiljön återställdes inte. Kontrollsumman
+  för `ecosystem.yaml` är `97de59ea6ee2` (förut `885c919d6441`). Lokal körning
+  (SQLite) 16 av 16. Belägget gäller D3-grenen; efter merge till main gäller
+  det main-läget med samma kontrollsumma.
+- **Kvarstår att förnya senare:** belägget måste köras om om D3 mergas efter en
+  annan ändring av `ecosystem.yaml`, `access_register.yaml` eller `agent_roles.py`
+  (till exempel C2). Skillkatalogen och beslutsrätten är förnyade i D3-grenen.
 - Integration: D3 får inte mergas före Karls OK. C2 (`codex/mission-roles-c2`)
   rör roller och anslutningar, inte filerna i D3. Gemensamma filer är
   `tests/suites.toml` (behåll `test_team_results.py` bland orchestration-proven)
