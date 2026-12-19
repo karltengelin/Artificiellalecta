@@ -40,6 +40,8 @@ DRIFT_URLS = (
     "AGENT_FORSAKRING_DATABASE_URL",
     "AGENT_AKTUARIE_DATABASE_URL",
     "AGENT_COMPLIANCE_DATABASE_URL",
+    "COMPANY_MISSIONS_DATABASE_URL",
+    "COMPANY_AGGREGATES_DATABASE_URL",
     "KAPITAL_DRIFTLASARE_DATABASE_URL",
 )
 #: Driftens övriga hemligheter, som förhandsmiljön inte har någon användning för.

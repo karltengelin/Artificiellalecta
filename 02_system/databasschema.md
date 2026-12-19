@@ -34,7 +34,7 @@
 | `product_parameters` | Versionerade premieåldrar, premiesatser och brytpunkter, samt kapitalavgift och skattebelastning per år (§9h) | 🟢 Skapad och seedad i Lakebase 2026-10-25; agentrollens läsrätt satt. Förändringsoperationer finns; komplett flödesverifiering återstår i 3c-V. 🟢 Kapitalets nycklar (A5) införda i Lakebase 2026-10-31 efter backup `backups/20261031T172901Z` och operatörens OK |
 | `portfolios` / `portfolio_holdings` / `trades` | Fristående paper trading-scenarier, instrument och affärsförslag/kvittenser (§9d–9f) | 🟢 Införda tomma i Lakebase 2026-12-07 efter verifierad backup och operatörens OK. `kapital_driftlasare` har verifierad `SELECT` på statusvyn `kapital_driftstatus`, som visar tabellernas radantal. [Paket D steg 7](../projekt/05_kapitalförvaltning/KAPITALPAKET_STEG_7.md#verifierad-läsbehörighet-2026-12-07) |
 | `flows` / `flow_steps` / `flow_gate_decisions` | Uppdragsarkiv för den avvecklade flödesmotorns uppdrag, steg och grindbeslut (§9i) | Skrivskyddad historik i befintliga databaser. Skapades tomma i Lakebase 2026-10-26 efter backup `backups/20261026T200423Z` och operatörens OK. Agentrollerna fick inga rättigheter. Tabellerna ligger utanför schemat för nya databaser |
-| `company_missions` | Fråga bolaget: versionerade uppdrag, deluppdrag, granskningar och kvitton | Lokal SQLite-demo. Skapas när bolagsorkestratörens pilot aktiveras. [Pilotens uppdragskontrakt](bolagsorkestrator_pilot.md#uppdragskontrakt-och-gränser) |
+| `company_missions` | Fråga bolaget: versionerade uppdrag, deluppdrag, granskningar och kvitton | SQLite skapar tabellen vid pilotstart. Postgres-migration och separata roller är förberedda och provade lokalt. Lakebase är oförändrad. [Pilotens uppdragskontrakt](bolagsorkestrator_pilot.md#uppdragskontrakt-och-gränser) |
 | `valuation_bases` | Antagandebiblioteket: aktuariella grunder och diskonteringskurvor med oföränderligt innehåll (§9j) | 🟡 A4 (B-042): modell, operationer, startgrunder och tester; 🟢 skapad och seedad i Lakebase 2026-10-31 efter backup `backups/20261031T124616Z` och operatörens OK; läsrätt för `agent_aktuarie` satt |
 | `valuation_extracts` / `valuation_runs` / `valuation_results` | Värderingsmotorn: sparade datautdrag S-04, värderingskörningar med FTA, villkorad återbäring och underskott, och resultat per segment (§9k) | 🟡 A6 (B-042): modeller, operationer, migration och tester; verifierade mot isolerad Postgres. 🟢 Skapade tomma i Lakebase 2026-10-31 efter backup `backups/20261031T173353Z` och operatörens OK; läsrätt för `agent_aktuarie` på körningar och resultat |
 | `actuarial_checks` | Aktuariens månadskontroller; först kapitalbufferten E_min (PR-ITP1-028) per stängt månadsslut, med aggregat och granskning G1 (§9m) | 🟡 A8 steg b (B-059): modell, operationer, migration och tester; verifierade mot isolerad Postgres 2026-12-01. Införd i Lakebase 2026-12-06. Första E_min finns som utkast och `agent_aktuarie` har verifierad läsrätt |
@@ -1203,9 +1203,20 @@ Unikt på `(key, valid_from)`, index på `key`. Två giltiga versioner av samma 
 
 **Domän:** sparad beställning, resultat, rapportkvitton, agenternas körjournaler och operatörens beslut. `flow_steps.run_id` pekar till JSONL-journalen i `logs/agent_runs/` och `flow_steps.approval_id` till tjänstelagrets godkännandekö.
 
-Nya uppdrag i Fråga bolaget sparas av bolagsorkestratören i
-`company_missions` i den lokala SQLite-demon. Varje rad har en beställare,
-miljö, dataset och revision samt ett JSON-dokument med uppdragets tillstånd.
+Nya uppdrag i Fråga bolaget sparas i `company_missions`. Varje rad har en
+beställare, miljö, dataset och revision samt ett versionshanterat JSON-dokument
+med uppdragets tillstånd. SQLite skapar tabellen vid pilotstart. I Postgres
+skapas den av migreringsrollen med `scripts/migrations/migrate_company_missions.py`.
+`company_missions` får SELECT, INSERT och UPDATE på tabellen. Teamrollerna
+saknar åtkomst till den. Ägar-, miljö- och datasetkontroll görs i lagringen.
+
+`company_aggregates` får SELECT på säkerhetsvyn
+`company_metrics_aggregate`, som följer småcellsskyddet i
+`get_company_metrics`. Rollen saknar direktåtkomst till individdata och
+uppdrag samt skrivrättigheter. Övriga ledningsaggregat använder tills vidare
+befintliga betrodda läsvägar. Migreringsrollen är den befintliga ägaren
+`app_backend`. Roller och anslutningar skapas separat av operatören.
+Migration och rättigheter kräver backup och operatörens OK enligt AGENTS.md §4.5.
 [Pilotens uppdragskontrakt](bolagsorkestrator_pilot.md#uppdragskontrakt-och-gränser)
 
 ### `flows`
