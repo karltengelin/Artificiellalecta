@@ -143,5 +143,6 @@ spärrar fortsätta neka dem. Återstart av anslutningspooler och eventuell
 ## Underlag
 
 - [C2:s roller och befintliga spärrar](bolagsroller_c2.md)
+- [TEMP-inventering och konkret förslag](bolagsroller_c2b_temp_inventering.md)
 - [PostgreSQL 16 om rättigheter](https://www.postgresql.org/docs/16/ddl-priv.html)
 - [PostgreSQL 16 om REVOKE](https://www.postgresql.org/docs/16/sql-revoke.html)

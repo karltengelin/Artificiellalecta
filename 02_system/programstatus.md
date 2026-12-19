@@ -235,7 +235,7 @@ Kortens verifiering gäller respektive revision. De ändrar ingen K-bedömning a
 | B | AP1 | K1, K15 | Genomförd utredning. Fasta pilotvägar och begränsat teamval identifierade. |
 | C1 | AP1 | K1, K15 | Postgres-verifierad lagring i isolerat schema. |
 | C2 | AP1 | K1, K15 | Integrerad i main `4c60530`. Separata identiteter och negativa rättighetsprov lokalt i Postgres. |
-| C2b | AP1 | K1, K15 | Beslutsunderlag om PUBLIC TEMP. Inga gemensamma rättigheter ändrade. |
+| C2b | AP1 | K1, K15 | Beslutsunderlag mergat i main `ed04a16`. [TEMP-inventering](bolagsroller_c2b_temp_inventering.md) klar. Faktiska klientbehov och undantagslista kräver besked. Inga gemensamma rättigheter ändrade. |
 | C3 | AP1 | K1, K15 | Förberedelse klar. Webbaktivering, operatörsidentitet, isolering och arkiv återstår. |
 | C4 | AP1, AP7 | K1, K9, K15 | Återstart, beslut, färskt underlag och journal. Planen placerar kortet efter E. |
 | C5 | AP1, AP7 | K1, K9, K15 | Riktiga verksamhetsprov efter C4 och G. Två månader för K15. |
