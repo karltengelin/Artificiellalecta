@@ -1,0 +1,353 @@
+# Programstatus inför driftstart
+
+**Avstämning 2026-12-19.** Vecka 8 är fortfarande ett mål. Det största
+tidshotet är att flera prov kräver verkliga perioder, en veckas torrkörning
+eller beslut av Karl. Kontrollpunkt 8 februari 2027, kodfrys 15 februari
+och planerad genomgång 22–26 februari. Enligt B-065 flyttas hellre datumet
+än att omfattningen minskas.
+
+[Arbetspaket](#arbetspaket) · [Kriterier](#kriterier) · [Arbetskort](#arbetskort) · [Kalender](#kalender) · [Karl](#karls-beslut-och-kontroller) · [Uppdatering](#uppdatering)
+
+## Närmast
+
+1. **AP3 först.** Sök driftkvitton för 15–16 december, migration, SF10 och
+   Windows-uppgiften innan något körs om. Ett saknat kvitto bevisar ingen försening.
+2. **AP4 före fler betalda jämförelser.** Stäm av taket 50 USD för bygge och
+   prov. Återstående utrymme är okänt. Håll isär fakturabelopp och uppskattningar.
+3. **AP1 och AP7.** Fortsätt med databasroller och förbered avbrottsprov
+   oberoende av utökad delegering. Pröva helheten efter integration.
+4. **AP5, AP6 och AP8.** Förbered register och beslutsunderlag samtidigt.
+   Boka två verkliga ändringsärenden för AP9 före kodfrys.
+5. **AP10–AP14.** Förbered kundidentitet, inkorgens gränssnitt och ALM-metod
+   före januaribygget. Behåll beslutet om etapp 2 efter januariutbetalningen.
+
+Underlaget är programavstämningen av `344fa1e` och senare grenrapporter
+för C1 och D1–D2. Inga nya driftkontroller gjordes vid sammanställningen.
+Fil- och radhänvisningar avser den granskade versionen om inget annat anges.
+
+## Arbetspaket
+
+[Driftplanen §4–5](driftstart_beslutsforslag.md) definierar kraven.
+K10 gäller det löpande ärendearbetet och K16 tillhör projekt 5.
+Status för en del gäller bara den angivna miljön.
+
+### AP1 Orkestratorn i drift
+
+K1, K15 · Uppdragslager, roller, aggregatläsning, riktiga modellprov och månadsrapporter.
+
+Pilotens samordning, granskning och rapporter är lokalt provade. Se [C1 och D1–D2](#arbetskort) för senare delprov. Ingen belagd aktivering. Webbens ingång och beslutskontrollen har egna demospärrar.
+
+- **Återstår.** Migration, separata databasidentiteter, aggregatroll, webb, återstart och beslutskvitton. Öppen delegering kan utvecklas parallellt.
+- **Ansvar och tid.** Karl godkänner rättigheter, migrering och driftaktivering. Planerad Postgres-vecka 52, Lakebase kring årsskiftet. K15 kräver stängda december- och januariperioder.
+- **Nästa steg.** C2 och C3. Håll isär grundläggande Postgres-stöd och E:s integration.
+- **Underlag.** [Lagring](../src/agents/company_store.py), [webb](../src/web/database.py), [beslut](../src/agents/company_decisions.py).
+
+### AP2 Guardrails och beslutsrätt
+
+K2, K11 · Kontrollskript, genererad rättighetslista och karta.
+
+**Postgres-verifierad** kontroll G01–G16, 16/16 nekade den 12 december. **Beskriven och byggd** beslutsrätt per roll och läsvy. Kontroll körd i isolerat schema, ingen Lakebase-körning av kontrollen krävs.
+
+- **Återstår.** `ecosystem.yaml` har ändrats efter beläggets revision med kapitalverktyg. Enligt kartans egen regel ska kontroll och generering upprepas efter ändrade mandat. K11:s mänskliga beslutsgränser har belägg.
+- **Ansvar och tid.** Karl behöver bedöma eventuella nya mandat. Ny kontroll mot `svc_test` bör ske tidigt.
+- **Nästa steg.** Inget separat A–K-kort. Förbered omkontroll av tillagda kapitalvägar och befintliga 16 fall.
+- **Underlag.** `guardrailkontroll_belagg.md:5–28`, `guardrailkarta.md:66–72`, `beslutsratt_per_roll.md`, `tests/test_decision_rights.py:24–62`.
+
+### AP3 Standardflödet skarpt
+
+K3, K4, K17 · B-064 etapp 1, migration, torrkörningsvecka, schemaläggning utan inloggning och skarpa steg.
+
+**Byggd, lokalt och Postgres-verifierad** etapp 1 enligt B-064. Varv, policy, inkorg, stoppärenden och lås finns. Novemberintag och en förfallokontroll är driftverifierade via äldre periodskript. Januarirepetition i kopia är dokumenterad. Migration för `flow_exception`, schemaändring av Windows-uppgiften och skarpt varv saknar belägg. Äldre ärendearbetare kördes enligt dokumentationen vardagar 07.05 med inloggad operatör.
+
+- **Återstår.** Kontrollera decemberpunkterna, därefter migration och en veckas `--dry-run`. Skarp aktivering stegvis. K3 kräver två framtida perioder. B-064:s stående OK gäller avgränsade standardsteg.
+- **Ansvar och tid.** Karl samordnar migration med backup och `drift/PAUS`, granskar torrkörningsrader och ändrar Windows-uppgiften. 15–16 december har passerat.
+- **Nästa steg.** B-064/SF10. Verifiera körkvitton före nytt ingrepp. Fastställ första torrkörningsdag.
+- **Underlag.** `arendedialog_och_automation.md:176–188`, `migrate_flow_exception.py`, `standard_flow.py`, `standard_flow_policy.yaml`, `period_2026_11/RAPPORT.md:74–110`, `ATT_GORA.md:81–90`.
+
+### AP4 Finops
+
+K5 · OC-2, team- och periodbudget, D10 och fakturaavstämning.
+
+**Lokalt verifierad** smal kostnadsprojektion. `telemetry.py` hanterar källor, okända priser och täckning. Befintliga loggar har begränsningar för omförsök och CLI. Ingen dokumenterad sammanhållen kostnadsvy över verkliga driftkörningar och fakturor.
+
+- **Återstår.** Avstäm rot, barn, fortsättning och omförsök utan dubbelräkning. Visa teamtak, 50 USD och okända kostnader. Fakturor kräver Karl.
+- **Ansvar och tid.** Börja nu före nya betalda prov. Avstämning varje månad, kontrollpunkt 8 februari.
+- **Nästa steg.** G. Koppla befintliga källor och redovisa uppskattat värde separat från fakturerat belopp. H är senare utvärderingsstöd.
+- **Underlag.** `src/management/telemetry.py:1–8,35–110`, `operatörscentral_drift.md:24–48`, `oppna_bolagsuppdrag.md` G.
+
+### AP5 Compliance-yta och register
+
+K6, K7 · Källor, tolkningar, produktregler, översyn, AI- och behandlingsregister.
+
+**Beskriven** käll- och regelstruktur. Complianceöversyn **byggd och lokalt verifierad**, tidigare 0 fel och 18 informationsfynd. Register ska vara Markdown. Ingen färdig compliance-yta belagd.
+
+- **Återstår.** Rollen har `areas: []`, `pending` i `roles.yaml:111–115`. Läsvy, register och beslut om översynens verktygsmandat återstår. Projekt 12:s skal finns.
+- **Ansvar och tid.** Karl beslutar mandat och registeransvar. Planerat vecka 52, bör förberedas omedelbart.
+- **Nästa steg.** F bidrar till gränssnittsgranskning. Skapa separat AP5-kort för register och läsvy samt ett för mandat och körning.
+- **Underlag.** `compliance_review.py:1–23`, `03_skills/regelverk/complianceöversyn.md`, `roles.yaml:111–115`, `ATT_GORA.md` lägre prioritet.
+
+### AP6 DORA-grund
+
+K8 · IKT-register, kontinuitetsmål, incidentlogg, backup och provåterställning.
+
+**Byggd och Postgres-verifierad** återställningsrättning för sekvenser. Commit `58e0331` dokumenterar provåterställning till `svc_test`. `96cbc39` rättar Postgres-provets miljöinläsning. Backup med kontrollsummor och schemaverktyg finns. Backup från Lakebase före AP9-migration finns dokumenterad. Ingen belagd schemalagd backup eller komplett register-/incidentleverans.
+
+- **Återstår.** IKT-register, kontinuitetsmål, incidentlogg, kopieringsplats och schemabeslut. Återställning av roller, loggar och tabeller utan modell har kvarstående begränsningar.
+- **Ansvar och tid.** Karl väljer kopieringsplats och schema. Separat OK för ny Lakebase-läsning när den behövs.
+- **Nästa steg.** Nytt AP6-kort för register och incidentlogg. Avsluta backupbeslut och dokumentera provets omfattning.
+- **Underlag.** `backup_beslutsforslag.md:53–84,106–111`, `src/utils/backup.py:321–373`, `restore_database.py`, Git `58e0331`, `96cbc39`.
+
+### AP7 Spårbarhet
+
+K9 · Körjournal, invocation-id och spår från underlag till kontrollerad effekt.
+
+**Byggd** journal, händelselogg och läsning av körspår. `trace.py` läser körjournal. Ärenden och stängningar har kontrollsummor. `operation_events` och delar av domänspåren finns. Journalen ligger lokalt. Samlad spårväg för samtliga fyra ingångar saknas.
+
+- **Återstår.** Beslut om index i Lakebase eller länkad lokal journal med kontrollsumma. För över invocation-id och bind källa, förslag, beslut, effekt och kontroll. Orkestratorspåret beror på AP1, kundfrågan på AP13.
+- **Ansvar och tid.** Karl beslutar lagringsväg och eventuell migration. Första del kring årsskiftet.
+- **Nästa steg.** C4 och E. Börja med ärende och stängning. Lägg till kundfråga när AP13 finns.
+- **Underlag.** `src/agents/trace.py:45–85`, `src/agents/journal.py:7–21`, `src/services/operations/journal.py:1–12`, A/B:s slutsatser.
+
+### AP8 Styrdokument
+
+K12 · Fyra minimala styrdokument med giltighetsdag och mänskligt antagande.
+
+**Utkast** till SD-STYR-001 v0.1. Placeringsriktlinjen är också ett utkast. Tre obligatoriska policyer saknar belagd färdig leverans. Ej databasberoende.
+
+- **Återstår.** Färdigställ hierarkin och AI-policy, informationssäkerhet/kontinuitet samt dataskydd. AP5 och AP6 ger underlag.
+- **Ansvar och tid.** Karl antar som styrelse och VD, med beslutsreferens och giltighetsdag. Utkast vid årsskiftet, antagande vecka 2–3.
+- **Nästa steg.** Inga uttryckliga A–K-byggkort för hela AP8. Lägg upp fyra beslutsunderlag och en gemensam granskningspunkt.
+- **Underlag.** `05_styrdokument/styrdokumentshierarki.md:1–18`, `B-065 D6`, AP8 i driftplanen.
+
+### AP9 Förhandsmiljö och utvecklaragent
+
+K13, K14 · Isolerad miljö, Claude CLI, GitHub-läsning, K13 och K14.
+
+Förhandsmiljö **Postgres-verifierad**. `ClaudeCli` verkligt kort demoanrop 14 december, 0,0224 USD av 1 USD. GitHubReader läste PR #1. Utvecklingsyta fungerar i förhandsmiljön. Ändringsärendenas tre tabeller **införda 19 december**, tomma. Övriga 63 tabellers radantal oförändrade. Ytan är avstängd i Lakebase.
+
+- **Återstår.** Verkligt litet ändringsärende, mänskligt kandidatprov, granskad merge/införande utanför appens demo. Separat styrningsändring och nästa körnings versionsbild.
+- **Ansvar och tid.** Karl godkänner verkliga prov, kandidat, merge och införande. K13/K14 vecka 2–3. Driftvisning är separat beslut.
+- **Nästa steg.** Inget färdigt A–K-kort. Skapa två AP9-ärenden med kvittofält och gräns mellan app och Git.
+- **Underlag.** `ATT_GORA.md:69–76`, `projekt/11_utveckling_och_andringshantering/PROJEKTPLAN.md:275–292`, `src/web/database.py:125–126`, `src/web/app.py:101–113`, Git `978f254`.
+
+### AP10 Standardflödet etapp 2
+
+K18 · Aviseringar, kvitton, bankfil, mänskligt godkännande.
+
+**Beskriven**, SF11–SF17 är utkast. Pensionsprovet ger facit och januari är repeterad på kopia. Underliggande pensions- och bankfilstabeller finns. Etapp 2 saknar belagt beslut och bygge.
+
+- **Återstår.** AP3, januariutbetalningen och bankkvitton. Bygg och verifiera efter beslut. Februari torrkörs mot handläggarens fil.
+- **Ansvar och tid.** Karl beslutar efter 4 januari, godkänner bankfil 4 januari och 1 februari. Första skarpa etapp 2 tidigast mars enligt utkastet.
+- **Nästa steg.** Nytt AP10-kort. Förbered prov och underlag nu, vänta med beslutet till verkliga kvitton.
+- **Underlag.** `STANDARDFLODEN_ETAPP2_BESLUTSFORSLAG.md:146–215`, `januari_repetition/RAPPORT.md:21–43`.
+
+### AP11 Utskick
+
+K19 · Versionsbundna mallar, händelser, logg och kundinkorg.
+
+**Beskriven**. Kommunikationspaket finns som tom grund, men ingen levererad utskickskedja hittad. Ingen belagd utskicks- eller inkorgsmigration.
+
+- **Återstår.** AP12:s inkorg och händelser från AP3/AP10. D13 begränsar utskick till syntetisk kundinkorg och logg.
+- **Ansvar och tid.** Karl beslutar eventuella mandat. Plan vecka 2–3, förbered kontrakt tidigare.
+- **Nästa steg.** Nytt kort för händelse, mottagare, mallversion, idempotens och logg. Samordna inkorgskontrakt med AP12.
+- **Underlag.** `src/skills/communication/__init__.py`, `projekt/07_kundchattbot/PROJEKTPLAN.md`, driftplan §5 AP11.
+
+### AP12 Kundportal
+
+K20 · Kundinloggning, egna uppgifter, besked och begäran om paus/uppskov.
+
+**Beskriven**. Gemensam pensionsbackend finns. Egen kundroll, portal och radavgränsning saknar belagd implementation. Ingen kundroll eller rättighetsmigration belagd.
+
+- **Återstår.** Projekt 12:s skal, D13, egen kundidentitet och databasroll. AP11 behöver inkorgens kontrakt.
+- **Ansvar och tid.** Karl godkänner kundidentitet och rättigheter. Planering vecka 52, bygg vecka 2–3.
+- **Nästa steg.** Nytt kort för identitet och negativt åtkomstprov, därefter vyer och ärendeskapande.
+- **Underlag.** `projekt/03_kundportal/PROJEKTPLAN.md:5–30`, `src/web/roles.yaml`, `PENSIONSAVRAKNING_DESIGNSTOPP.md` §10.1 Z12.
+
+### AP13 Kundchattbot
+
+K21 · Källbundna svar, AI-upplysning, överlämning och eget tak.
+
+**Beskriven**. Harness och regelverksläsning är återanvändbara. Ingen kundbot eller egen AI-registerpost belagd. Ingen kundbotsfunktion belagd.
+
+- **Återstår.** AP12:s kundidentitet och AP5:s register. Kundscope, källkontroll, överlämning utan beslut och budget krävs.
+- **Ansvar och tid.** Karl godkänner mandat och budget. Plan vecka 4–5 är sen för verifiering.
+- **Nästa steg.** Nytt kort för läsmandat och testfall kan börja före färdig portal. Integrera efter identitetsgränsen.
+- **Underlag.** `projekt/07_kundchattbot/PROJEKTPLAN.md:5–27`, `02_system/harness.md` §5–6, driftplan §5 AP13.
+
+### AP14 ALM och solvens
+
+K22 · Kassaflöden, tillgångar, räntekänslighet, förenklad standardformel och granskning.
+
+FTA, E_min, kvartalsvärdering och känsligheter **byggda** enligt B-059. Aktuariell arbetsbänk finns. Ingen komplett ALM-/solvensberäkning belagd. Värderings- och kontrolltabeller införda. Novemberkontroll dokumenterad. Resultatlagring för ALM saknar belägg.
+
+- **Återstår.** A8 och aktuarieytan. Tillgångssidan hämtas ur kapitaljournalen tills Codex har K16. Metod, beräkning, migration, granskning och januariunderlag återstår.
+- **Ansvar och tid.** Karl godkänner metod och införande, granskar per 31 januari. Decemberstängning ger första basen.
+- **Nästa steg.** Nytt kort för metod och datakontrakt nu. Separat beräknings- och granskningskort före januari. Codex äger projekt 5.
+- **Underlag.** `A8_BUFFERT_OCH_BOKSLUT_DESIGNSTOPP.md:3–16,65–96`, `projekt/06_avdelningsfunktioner/PROJEKTPLAN.md:22–38`, `src/capital/month_sources.py`.
+
+## Kriterier
+
+**1 uppfyllt, 12 delvis uppfyllda, 8 ej uppfyllda och 1 okänt av 22.**
+Detta mäter belägg för driftstart. K16 är bör-krav (B), övriga är obligatoriska (M).
+K2 har tidigare provbelägg men behöver omkontroll efter policyändring.
+
+| ID | Krav i korthet | Bedömning och belägg | Saknas | Slutprov och ansvar |
+|---|---|---|---|---|
+| **K1** | M. Fråga i `/samtal` mot Lakebase, minst två team, källor, rapport och beslutskort. | **Delvis**. Pilot, rapportväg och samordning finns i SQLite med skriptade prov. Ingen Lakebase-väg. | Postgres, roller, självständigt teamval, rapport och Karls granskning i drift. | AP1, C1–C5/E. Kör ett nytt relevant tvåteamsfall med riktig modell och följ uppdrag, kostnad och beslut i Lakebase. |
+| **K2** | M. Körbar kontroll som nekar HUMAN_ONLY, fel person, okända fält, fel tabell, budgetöverskridande och icke godkänd regel. | **Delvis**. `guardrailkontroll_belagg.md` visar 16/16 i `svc_test` 12 december, inklusive riktiga databasroller. | Nytt belägg för aktuell körpolicy efter ändrade kapitalverktyg. | AP2. Upprepa kontrollen i isolerad Postgres och spara revision, kontrollsummor och utfall. Ingen kontroll mot Lakebase. |
+| **K3** | M. Skarpt intag, filgodkännande och fakturering för 2026-12 och 2027-01, undantag som ärenden. | **Delvis**. Etapp 1 byggd och provad i SQLite/Postgres. Novemberperioden har driftkvitton genom manuella periodskript. | Migration, torrkörning, två skarpa standardvarv och efterkontroll. | AP3. Spara statusrader, `flow_exception` och efterkontroller för båda perioderna. |
+| **K4** | M. Ärendearbetare och standardflöde kör utan att Karl är inloggad. | **Ej uppfyllt**. Dokumenterad nuvarande Windows-uppgift kör vid inloggning. Standardvarvet är inte belagt i schemat. | Windows-inställning och loggrader från faktisk körning utan inloggning. | AP3, Karl. Kontrollera uppgiftens köridentitet och loggar från ett sådant tillfälle. |
+| **K5** | M. December–februari per team, modell och uppdrag, täckning, okänd kostnad, teamtak, D10 och fakturaavstämning. | **Delvis**. Lokal OC-2 och loggprojektion finns. Ofullständig täckning är uttryckligen modellerad. | Verkliga körningar, budgetvy, periodavstämning och fakturor. Februariutfall finns ännu inte. | AP4/G. Stäm av loggar och fakturor månadsvis, redovisa okänd kostnad och D10 den 8 februari. |
+| **K6** | M. Compliance-yta med källregister, tolkningar, produktregler, version/giltighet och körbar översyn. | **Delvis**. Dokument och översyn finns, tidigare lokalt prov 0 fel/18 information. Compliance saknar webbområde. | Läsvy, beslutat mandat och körning från ytan. | AP5. Visa versionsuppgifter och spara en översyn med fynd från compliance-rollen. |
+| **K7** | M. AI-register per team/agent med ändamål, ansvar, modell, risk, tillsyn och kontroller samt behandlingsregister för fem verksamhetsområden. | **Ej uppfyllt**. Regelverksunderlag och design finns. Kompletta register och läsvy har inte hittats. | Markdown-register för samtliga angivna områden, ägare och visning. | AP5/AP12/AP13. Granska täckning mot aktuella team och behandlingar samt visa poster i compliance-yta. |
+| **K8** | M. IKT-register för Databricks, Anthropic, OpenAI, GitHub och lokal dator, kontinuitetsmål, incidentlogg och prövad återläsning. | **Delvis**. Backup och Postgres-återläsning dokumenterade i Git `58e0331`. Sekvensfel rättat. | Komplett register, kontinuitetsmål, incidentlogg och schemabeslut. | AP6. Visa register, incidentlogg och återställningskvitto med tabell- och sekvensavstämning. |
+| **K9** | M. Spår från ärende, stängd månad, kundfråga och agentkörning genom underlag, beslut, effekt och kontroll. | **Delvis**. Händelseloggar, körjournal, kontrollsummor och körspår finns. Ingen sammanhängande Lakebase-väg för alla fyra. | Lagringsbeslut, invocation-id, kundspår och sammanhållen vy eller skript. | AP7/C4/E. Följ fyra verkliga exempel i Lakebase och kontrollera länkar och versioner. |
+| **K10** | M. Karl handlägger vinterns ärenden i Lakebase, minst ett där agenten förbereder, Karl tar över och agenten fortsätter. | **Delvis**. B-063, ärendesamtal och godkännandeflöde har driftbelägg från tidigare ärenden. Exakt överlämningskedja under vintern saknas. | Ett daterat ärende med samtliga steg och samtal. | Befintlig driftväg i projekt 1/12. Välj ett naturligt vinterärende och dokumentera överlämning samt fortsättning. |
+| **K11** | M. Genererad beslutsrätt per roll med mänskliga exklusiva beslut och nekat agentförsök. | **Uppfyllt**. `beslutsratt_per_roll.md`, läsvy `/central/beslutsratt`, G01:s nekade bankgodkännande och händelselogg är dokumenterade. | Inget identifierat för kärnkravet. Ny generering och kontroll behövs efter ändrade mandat. | AP2. Bevara kopplingen mellan register, läsvy och G01. Samordna med K2:s omkontroll. |
+| **K12** | M. Karl antar hierarki, AI-policy, informationssäkerhets-/kontinuitetspolicy och dataskyddspolicy. Placeringsriktlinje om Codex och Karl vill. | **Ej uppfyllt**. Hierarkin är uttryckligen utkast 0.1. Placeringsriktlinjen är också utkast. | Tre policyer, färdig hierarki, antaganden och giltighetsdagar. | AP8 efter AP5/AP6. Karl fattar och dokumenterar fyra beslut. |
+| **K13** | M. Styrningsändring som ändringsärende, prövad i förhandsmiljö, granskad och införd. Nästa körning visar ny version. | **Ej uppfyllt**. Ändringsyta och förhandsmiljö finns, men inget genomfört sådant ärende belagt. | Verklig styrningsändring, kvitton och versionsbild i nästa körning. | AP9. Genomför exempelvis ärendepolicyändring med separat godkännande och efterkontroll. |
+| **K14** | M. Verkligt litet utvecklingsärende med riktig modell i separat förhandsmiljö, Karl provar före merge och införande. | **Delvis**. CLI:s riktiga kortprov, GitHub-läsning och PostgreSQL-yta är dokumenterade. Kortprovet gällde demoärende. | Ett helt verkligt ändringsärende med kandidatprov, merge och införandekvitto. | AP9. Använd Claude CLI med ärendetak, Karl provar kandidaten på port 8766 före införandet. |
+| **K15** | M. Intern månadsrapport för december och januari ur Lakebase, genom orkestratorn i Digital klarhet. | **Delvis**. Rapportverktyg och pilotrapport finns. `/central/premierapporter` är begränsad till demo. | Två stängda perioder, källbundna rapporter genom bolagsorkestratorn i Lakebase. | AP1/C5. Prova december efter stängning och januari efter 1 februari. Spara rapporter med källor och granskning. |
+| **K16** | B. Kapitalförvaltningen kopplad till kapitaljournalen i Lakebase. | **Delvis**. Portföljtabeller införda tomma, aggregerad läsvy provad med driftroll, kapitalets Lakebase-yta har byggts. Första manuella läsperioden är planerad efter decemberstängning. | Godkänt periodunderlag och faktisk verksamhetskoppling till journalen. | Codex, projekt 5. Verifiera decemberperioden och behörigheter med separata kvitton. K16 får redovisas som känd lucka. |
+| **K17** | M. Ordinarie månadsdrift använder endast standardflöde, webb och generella driftskript. | **Okänt**. Byggpaketens manuella skript är dokumenterat använda. Aktuell ordinarie körlista saknas och standardflödets införande är obelagt. | Driftens faktiska körlista och en månads genomförda ordinarie körningar. | AP3. Stäm av körlista och loggar efter skarp aktivering. Historiska byggprov kan inte ersätta detta. |
+| **K18** | M. Etapp 2 beslutad och byggd, februari torrkörd med matchande filkontrollsumma. Människa godkänner bankfil. | **Ej uppfyllt**. SF11–SF17 är utkast. Januari är repeterad i kopia, inte genomförd i drift. | Beslut efter januari, byggd kedja, Postgres-prov och februaris torrkörningskvitto. | AP10. Jämför mot handläggarens fil 1 februari och bevara mänskligt godkännande. |
+| **K19** | M. Versionsbundna besked till kundinkorg, spårbara till händelse och mottagare i utskickslogg. | **Ej uppfyllt**. Ingen färdig leveranskedja eller inkorg belagd. | Mallar, händelser, logg, inkorg och införda tabeller. | AP11/AP12. Skicka premie-, utbetalnings- och ärendebesked till syntetisk kund och följ respektive kvitto. |
+| **K20** | M. Syntetisk kund ser pension, förmåner, utbetalningar, besked och ärenden. Begär paus/uppskov som blir ärende. | **Ej uppfyllt**. Gemensam pensionslogik finns. Kundportal och kundidentitet saknas. | Kundroll, avgränsad databasroll, vyer och begäran till handläggaren. | AP12. Logga in som syntetisk kund, kontrollera annan kund nekas och verifiera skapat ärende. |
+| **K21** | M. Kundbot svarar med egna uppgifter, villkor och produktregler, visar källor och AI-identitet, fattar inga beslut, lämnar över till människa. | **Ej uppfyllt**. Allmän harness och regelkällor finns. Kundbot, AI-registerpost och överlämnat ärende saknas. | AP12/AP5, kundscope, eget budgettak och säkra svar. | AP13. Prova relevant fråga, otillåten kundåtkomst och mänsklig överlämning med källor. |
+| **K22** | M. ALM och solvens per 2027-01-31, kassaflöden mot tillgångar, räntekänslighet och förenklad standardformel, granskad av Karl. | **Delvis**. FTA, E_min, känsligheter och värderingsgranskning ger underlag. Ingen komplett ALM-/solvensleverans belagd. | Tillgångskälla, metod, beräkning, resultatmigration och granskningsbeslut. | AP14 med projekt 5:s underlag. Spara beräkning i Lakebase och Karl granskar mot metodnot och källor. |
+
+## Arbetskort
+
+[Uppdragsbeskrivningar och beroenden](oppna_bolagsuppdrag.md).
+Kortens verifiering gäller respektive revision. De ändrar ingen K-bedömning automatiskt.
+
+| Kort | AP | K | Status och bedömning |
+|---|---|---|---|
+| A | AP1, AP7 | K1, K9, K15 | Genomförd utredning. SQLite, demo, operatörskontroll och samtidighet identifierade. |
+| B | AP1 | K1, K15 | Genomförd utredning. Fasta pilotvägar och begränsat teamval identifierade. |
+| C1 | AP1 | K1, K15 | Postgres-verifierad lagring i isolerat schema. |
+| C2 | AP1 | K1, K15 | Efter C1. Separata identiteter och negativa rättighetsprov. |
+| C3 | AP1 | K1, K15 | Efter C2. Webbaktivering, operatörsidentitet, isolering och arkiv. |
+| C4 | AP1, AP7 | K1, K9, K15 | Återstart, beslut, färskt underlag och journal. Planen placerar kortet efter E. |
+| C5 | AP1, AP7 | K1, K9, K15 | Riktiga verksamhetsprov efter C4 och G. Två månader för K15. |
+| D1 | AP1 | K1, K15 | Lokalt verifierat på arbetsgren. Isolerat öppet läskontrakt, skriptade svar. |
+| D2 | AP1 | K1, K15 | Lokalt verifierad resultat- och talkontroll på arbetsgren. |
+| D3 | AP1 | K1, K15 | Omplanering, ersatta svar, beroenden och historik. |
+| E | AP1, AP7 | K1, K9, K15 | Integration av öppna läsbeställningar med befintliga kontroller. |
+| F | Projekt 12, AP5, AP12 | Indirekt K6, K20, K21 | Oberoende vy- och rollinventering. Ger inget komplett kund- eller compliancebygge. |
+| G | AP4 | K5 | Kostnadsavstämning före fler betalda jämförelser. |
+| H | AP4, projekt 11/12 | Stöd för K1, K5 | Prov- och utvärderingsmall. Förslag, ingen modellkörning. |
+| I | AP4, projekt 11 | Indirekt K5 | Modellval och lokal spärr inför eventuell pilot. Ny ambition utanför direkt K-leverans. |
+| J | Projekt 12, dokumentation | Indirekt samtliga | Idéregister och dokumentationsgenomgång. Ingen obligatorisk driftleverans i sig. |
+| K | Projekt 12, dokumentation | Indirekt samtliga | Registerinförande efter J. Automatiska kontroller av register och verksamhetsstatus. |
+
+**Belägg för C1 och D1–D2 enligt respektive sessions rapport**
+
+- C1, `b94a416`, integrerat i main `0e4fa83`. Lokal svit 2 382 godkända,
+  168 bortvalda. Orkestrering inklusive isolerad Postgres 24 godkända.
+  Ingen webbaktivering.
+- D1–D2, `claude/bolagsorkestrator-generell-assistent-349c1e`, `933376c`.
+  1 072 godkända, 79 bortvalda, 0 överhoppade, 0 fel. Ingen Postgres-körning.
+  Öppna uppdrag är inte aktiverade. Talkontrollen bevisar ännu inte att
+  rätt mått, period och enhet kopplats till ett tal.
+- Vid integration ska `tests/suites.toml` behålla både C1:s och D1:s
+  testfiler. Verifiera det sammanslagna läget. Ersätt grenens tillfälliga
+  statusrader i ATT_GORA och arbetskorten med hänvisningar hit.
+- **D3, öppet val för Karl.** Pröva förslaget om `read_team_result` och
+  poddtillhörighet separat från omplaneringen. Endast behöriga, aktuella
+  delar av versionsbundna resultat ska kunna läsas. Inget nytt mandat är beslutat.
+
+## Kalender
+
+Planerade datum och observerade luckor. Följ B-064 och B-065 vid driftarbete.
+
+| Datum | Planerat arbete | Bedömning |
+|---|---|---|
+| 15 december | INV-000003, 1 392,12 kr, förfallobevakning | Datum passerat. Körning i Lakebase ej verifierbar. Repetition finns. |
+| 16 december | Bankdelen för period 2026-11 | Datum passerat. Lakebase-kvitto saknas i granskade dokument. Repetition finns. |
+| 16–23 december | B-064 migration och en veckas torrkörning | Start och migration saknar dokumenterat kvitto. Om torrkörning börjar 19 december löper en vecka till 26 december. |
+| 19 december | AP9:s tabeller i Lakebase | Införande dokumenterat. Det är en del av AP9. |
+| 21–27 december | AP1 mot `svc_test`, AP4, AP5, kunddesign | Se arbetskortens belägg. Roller, webb och register behöver tydliga separata ägare. |
+| 28 december–10 januari | December-AVK, stängning, A8-bas, första utbetalning, AP1/AP7 | Beroende av bankdelen och Karls godkännanden. Ingen framtida körning tillgodoräknas ännu. |
+| 1 januari | December-AVK och stängning, därefter A8:s kvartalsbas | Kräver föregående premie-/bankavstämning, rätt grund och mänsklig granskning. |
+| 4 januari | Första utbetalningen | Karl godkänner bankfil. Kvitton avgör efterföljande SF11–SF17. |
+| Början av januari | 2027 års skatteunderlag | Beroende av publicerad SLR. Följ befintlig parameter- och granskningsväg. |
+| Cirka 8 januari | Intag/fakturering period 2026-12 | K3:s första skarpa standardperiod. Kräver godkänd SF10 och aktivering. |
+| 11–24 januari | AP9 K13/K14, AP8, AP10, AP11/12 | Hårt belastat fönster. Kundidentitet och ALM-metod bör redan vara förberedda. |
+| 25 januari–7 februari | AP13, AP14, rapporter och etapp 2-prov | Riskfyllt om allt börjar här. Kräver färdiga kontrakt, miljöer och testdata. |
+| 1 februari | Andra utbetalningen, SF17-torrkörning, januaristängning när underlaget är klart | K18 kräver matchande kontrollsumma. K22 behöver läge per 31 januari. K15 behöver stängd januari. |
+| Cirka 8 februari | Period 2027-01 intag/fakturering | K3:s andra period. Generalrepetition på kopia och Karls beslut vid kontrollpunkten. |
+| 15 februari | Kodfrys | Därefter endast rättelser. |
+| 22–26 februari | Driftgenomgång vecka 8 | K1–K22 granskas i ordinarie arbetsytor mot Lakebase. K16 får vara känd lucka. |
+| 1 mars | Tredje utbetalningen | Första skarpa etapp 2 enligt utkastets rekommendation, förutsatt godkänd februaritorrkörning. |
+## Kritiska beroenden
+
+- AP3 → SF10 → godkända standardsteg → två premieperioder (K3).
+- AP1 → roller och webb → verifierade beslut och omstart → K1. K15 kräver två stängningar.
+- Januarikvitton → beslut SF11–SF17 → AP10 → kontrollsumma i februari (K18).
+- AP12 → AP11:s inkorg och AP13:s kundåtkomst. AP5 behövs för botens register.
+- A8 och kapitaljournal → januariunderlag → AP14 och granskning. K16 får kvarstå som lucka.
+
+## Karls beslut och kontroller
+
+| När | Karls uppgift |
+|---|---|
+| Omedelbart | Bekräfta faktisk körstatus för 15–16 december, B-064-migration och torrkörning. Godkänna återstående Lakebase-ingrepp med backup och samordning. |
+| Omedelbart | Ställa Windows-uppgiften till körning oavsett inloggning och lägga standardvarvet före ärendearbetaren. Bekräfta med faktisk logg. |
+| Före nya betalda prov | Ge tillgång till fakturabelopp och besluta budgetfördelning inom D10:s 50 USD. Bekräfta eventuella nya modell- och provmandat. |
+| Före driftaktivering | Godkänna Postgres-roller, migrering och operatörsgräns för AP1. Besluta körjournalens lagring, complianceöversynens mandat och eventuell Lakebase-visning av utvecklingsytan. |
+| December/januari | Välja kopieringsplats och besluta schemalagd backup. Anta fyra styrdokument när underlagen finns. |
+| 1–4 januari | Godkänna stängning, A8-grindar och bankfil. Besluta SF11–SF17 efter januariutbetalningens kvitton. |
+| Januari | Prova AP9-kandidaten i förhandsmiljön, ge uttryckligt OK för varje merge/införande och granska styrningsändringen. |
+| 1 februari | Godkänna bankfil och stängningssteg, jämföra etapp 2:s torrkörning mot handläggarfilen. |
+| 8 februari | Bedöma K1–K22, redovisa kostnadstaket och besluta om vecka 8 håller. |
+| Före vecka 8 | Granska ALM/solvens, slutliga rapporter och ärende med övertagande. Redovisa eventuella kvarstående K16-luckor. |
+
+## Förslag till kompletterande uppdrag
+
+Underlag för prioritering i [backloggen](../ATT_GORA.md). Inga nya mandat.
+H–K och dynamisk verktygsupptäckt är inga villkor för driftstart.
+
+| Föreslaget kort | Ägare | Leverans och godkänt resultat |
+|---|---|---|
+| B-064 införandekvitto | Karl med Codex som underlagsstöd | Fastställ vilka steg som faktiskt körts 15–16 december. Dokumentera backup, migration, första torrkörning och planerad slutdag. |
+| AP4 kostnadsavstämning | Codex/G | Ett huvuduppdrag, två barn och omförsök räknas en gång. Visa källa, okänd kostnad, teamtak och D10-rest. |
+| AP5 compliance-yta | Claude Code | Rollens läsvy för källor, tolkningar och produktregler. Separat beslut om att köra översynen. |
+| AP5/AP6 registerunderlag | Claude Code | AI-, behandlings- och IKT-register i Markdown med ansvar och kontinuitetsmål. Incidentlogg med tydlig rutin. |
+| AP8 beslutsunderlag | Claude Code, Karl beslutar | Fyra versionsbundna dokument med föreslagen giltighetsdag och länkar till AP5/AP6. |
+| AP9 K13/K14 | Claude Code med Karl | Två separata ärenden. Ett verkligt kodärende, ett styrningsärende, kandidatprov och efterföljande versionskvitto. |
+| AP12 kundidentitet | Claude Code | Syntetisk inloggning, egen databasidentitet, positiva egna läsningar och nekad åtkomst till annan kund. |
+| AP11/AP12 inkorg | Claude Code | Mallversion, händelse, mottagare och utskickslogg. Upprepad händelse ger inte dubbelt besked. |
+| AP10 provkontrakt | Claude Code | Återanvänd pensionsprovets facit. Förbered filhash och mänsklig bankgodkännandegräns inför SF11–SF17. |
+| AP14 metod och källor | Claude Code med Codex för kapitalunderlag | Ange kassaflöden, kapitaljournal, räntechocker, förenklad standardformel och granskningsgrind. Lås datum 31 januari. |
+| AP13 kundbotens mandat | Claude Code | Läsning av egna uppgifter och villkor, AI-upplysning, källor, budget och mänsklig överlämning. Aktiveras efter AP12/AP5. |
+| K10 övertagande | Karl med handläggarteamet | Ett verkligt vinterärende där agent förbereder, Karl tar över och agent fortsätter. Samla händelser och samtal. |
+
+## Uppdatering
+
+- **Här** finns samlad status för AP, K och arbetskort. Uppdatera berörda
+  rader vid leverans, integration och driftprov. Ange datum, miljö, revision,
+  belägg och nästa lucka. Räkna om sammanfattningen när K ändras.
+  Behåll okänt när underlag saknas. Hänvisa till kvitton utan kunddata.
+- **[Beslutsloggen](../BESLUTSLOGG.md) och driftplanen** styr krav och omfattning.
+  Projektplaner och körprotokoll innehåller detaljer och historiska belägg.
+  ATT_GORA prioriterar och arbetskorten beskriver genomförandet.
+- **J och K** förvaltar idéernas livscykel i idéregistret. Länka en idé till
+  relevant AP, K eller kort när den tas upp. Hämta leveransläget härifrån.
+  Vid parallella ändringar lämnar respektive gren underlag till den som
+  samordnar integrationen. Den personen uppdaterar status en gång.
+- Vid nästa genomgång, jämför äldre nästa-steg-rubriker med aktuell plan,
+  AP6:s äldre återställningsförslag med provbelägg och AP9:s införda tabeller
+  med faktisk webbåtkomst. Bevara historik och ange källa när uppgifter skiljer sig.
+
+### Källor
+
+- [BESLUTSLOGG.md](../BESLUTSLOGG.md) – B-065 och B-064.
+- [Driftplanen](driftstart_beslutsforslag.md) – K1–K22, AP1–AP14 och kalender.
+- [Öppna bolagsuppdrag](oppna_bolagsuppdrag.md) – A–K och beroenden.
+- [ATT_GORA.md](../ATT_GORA.md) – aktuell backlog och delbelägg.
+- [Guardrailbelägg](guardrailkontroll_belagg.md) – 16 dokumenterade nekanden.
+- [Januarirepetitionen](../scripts/simulation/januari_repetition/RAPPORT.md) – simulerad kalender mot isolerad Postgres.
+- [Novemberperiodens rapport](../scripts/simulation/period_2026_11/RAPPORT.md) – dokumenterade Lakebase-steg.
+- [Projekt 11](../projekt/11_utveckling_och_andringshantering/PROJEKTPLAN.md) – förhandsmiljö, CLI och införda ändringsärendetabeller.
+- [Projekt 5](../projekt/05_kapitalförvaltning/PROJEKTPLAN.md) och [A8](../projekt/06_avdelningsfunktioner/A8_BUFFERT_OCH_BOKSLUT_DESIGNSTOPP.md) – kapital- och värderingsunderlag.

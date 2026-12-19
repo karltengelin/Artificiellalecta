@@ -1,5 +1,8 @@
 # Öppna bolagsuppdrag och teamens egna arbetsytor
 
+[Programstatus](programstatus.md#arbetskort) är gemensam källa för kortens
+läge och verifieringsbelägg. Här beskrivs uppdragen och deras acceptansprov.
+
 Planeringsunderlag 2026-12-19, granskat mot lokala main `978f254`. Karl har
 förtydligat målbilden. Korten är förslag till arbetsfördelning. [B-065](../BESLUTSLOGG.md)
 och [driftplanens kriterier och kalender](driftstart_beslutsforslag.md) gäller.
@@ -270,9 +273,11 @@ stabilt idé-ID, kort titel, ansvarigt projekt, prioritet, beroenden, status
 och länkar till ursprung, eventuella beslut, arbetskort och belägg. Låt
 detaljerna ligga kvar vid källan. Redovisa dubbletter och oklarheter.
 
-Beskriv vem som uppdaterar registret och vilka belägg som krävs för varje
-steg från idé via utredning, beslutsförslag, beslutad, under utveckling och
-verifierad till i drift. Bevara även parkerade och avvisade idéer med skäl.
+Beskriv vem som uppdaterar idéstadierna idé, utredning, beslutsförslag och
+beslutad. Bevara parkerade och avvisade idéer med skäl. Koppla genomförandet
+till AP, kriterium eller arbetskort i [programstatus](programstatus.md).
+Visa bygg-, verifierings- och driftläge genom hänvisning eller härledd vy.
+För en idé utan koppling ska det framgå att leveransläget är okänt.
 Lämna ett registerutkast till K och visa med verkliga exempel hur man hittar
 alla idéer om agenternas självförbättring som ännu väntar på beslut.
 
@@ -280,11 +285,12 @@ alla idéer om agenternas självförbättring som ännu väntar på beslut.
 Inventera konkurrerande nästa steg i MASTER_CONTEXT, ATT_GORA, agentkartan
 och projektplanerna. Redovisa ändringsförslag med källa och rad. Behåll
 historiska beslut, prov och arkiv om flödesmotorn. Skilj dem från aktuella
-anvisningar. Föreslå en gemensam statusrad per större verksamhetsförlopp
-med ansvarig, miljö, version, datum, belägg och nästa lucka. Samordna
+anvisningar. Jämför varje nulägesuppgift med programstatus och ersätt
+parallella lägesrapporter med länkar. Föreslå kompletteringar där ansvarig,
+miljö, version, datum, belägg eller nästa lucka saknas. Samordna
 redigering av delade dokument enligt AGENTS.md.
 
-**K · Codex · GPT-6 Luna · high · efter J och godkänt val av statuskälla.**
+**K · Codex · GPT-6 Luna · high · efter J.**
 
 **Idéregister – införande och automatisk kontroll.** Inför J:s överenskomna
 register i `02_system/` och länka det från idélistan och ATT_GORA så att
@@ -296,8 +302,12 @@ beslutsbelägg för en beslutad idé. En ny idé utan beslut ska godtas.
 Kontrollen ska bara rapportera avvikelser. Verifiera även J:s exempelfråga.
 
 **Kontroll av verksamhetsstatus.**
+Läs programstatus direkt. Prova saknade och dubbla AP1–AP14 och K1–K22,
+att summeringen stämmer med kriterieraderna och att idéregistrets länkar
+till AP, kriterier och kort går att följa. Visa att en leveransuppdatering
+bara behöver göras i programstatus. Skapa ingen separat statusfil.
 Bygg en liten läsande kontroll för ett enda område, exempelvis teamens
-ingångar. Jämför angivna profiler, roller och länkar i vald statuskälla
+ingångar. Jämför angivna profiler, roller och länkar i programstatus
 med befintliga register. Ge fil och rad vid avvikelse. Prova saknad profil,
 bruten länk och en planerad roll utan arbetsyta. Det sista är ett giltigt
 läge om det är markerat som planerat. Låt kontrollen varna om belägg saknas,
