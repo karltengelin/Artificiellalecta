@@ -52,6 +52,42 @@ När kvittot kommer ska det gå att följa avvikelsen till verifierad effekt.
 Den löpande driftbilden hör hemma i bolaget. [Programstatus](programstatus.md)
 följer införandet av förmågan. Förslaget ändrar inga driftkrav eller mandat.
 
+## Omvärldssimulator för ett AI-drivet tjänstepensionsbolag
+
+Idé från Karl 2026-12-19. Låt en simulerad omvärld skapa händelser som
+bolagets människor och agenter får upptäcka och hantera genom sina vanliga
+arbetsytor. Då kan vi pröva hur organisationen reagerar på en ny situation
+utan att i förväg ange vilka team som ska agera eller i vilken ordning.
+
+Bygg vidare på [motpartskalendern](../src/simulation/counterparty_calendar.py),
+[dess konfiguration](../src/simulation/counterparty_calendar.yaml) och
+[befintliga simuleringar](../src/simulation/). Inventera först vilka
+händelser som redan går att leverera och vilka mottagare som saknas.
+
+| Simulerad avsändare | Exempel på händelser |
+|---|---|
+| Arbetsgivare | Nyanställning, avslutad anställning, löneändring, ny arbetsgivare eller utebliven lönefil |
+| Bank | Delbetalning, försenad betalning, dubbelbetalning eller kvitto som dröjer |
+| Kund eller annan uppgiftslämnare | Kundfråga, begäran om pensionsuttag eller dödsfallsbesked |
+| Marknad eller regelgivare | Marknadsrörelse eller ny fiktiv bestämmelse med framtida giltighetsdag |
+
+Simulatorn levererar syntetiska underlag genom ordinarie ingångar. Bolaget
+äger besluten och ändrar sitt tillstånd genom verksamhetstjänsterna.
+Håll facit utanför agenternas åtkomst. Spara startläge, slumpfrö, kalender,
+scenarioversion och faktiskt levererade händelser så att samma förlopp kan
+upprepas i en [isolerad förhandsmiljö](#digital-tvilling-för-förändringar-och-försök).
+Variera sedan en händelse i taget. Skilj fel i simulatorn från fel i bolaget.
+
+**Första prov.** Låt två kända arbetsgivare ha samma rapporteringsdag.
+En fil kommer i tid och en försenas. Kontrollera att
+[verksamhetsbevakningen](#operativ-verksamhetsbevakning) upptäcker rätt
+avvikelse, att normalfallet fortsätter och att den sena filen behandlas
+exakt en gång. Mät upptäcktstid, tid till verifierad rättelse, mänskliga
+ingripanden och modellkostnad. Bedöm utfallet oavsett vald arbetsordning.
+
+Håll isär försöken och ordinarie leveranser enligt B-064. Idén ändrar
+varken motpartskalendern, arbetsgivarunderlaget eller driftkraven i B-065.
+
 ## Chattrum för agenternas samarbete
 
 När agenter behöver samarbeta kan operatören öppna en chattvy för ärendet eller
