@@ -17,10 +17,13 @@ import pytest
 from sqlalchemy import select
 
 from models import (
+    BankEvent,
+    BaseAmount,
     Case,
     Employer,
     InsuredPerson,
     Invoice,
+    PaymentAllocation,
     Policy,
     PolicyState,
     SalaryFile,
@@ -37,6 +40,7 @@ from services import standard_flow as sf
 from services.operations import common
 from services.operations.payments import bank_file_checksum
 from services.operations.salary_files import file_checksum
+from simulation.counterparties import load_payload
 from simulation.counterparty_calendar import CounterpartyCalendar, deliver
 from tests.conftest import add_retirement_benefit
 
@@ -324,7 +328,93 @@ class TestMotpartskalendern:
 
     def test_standardkalendern_laddas(self):
         calendar = CounterpartyCalendar.load()
-        assert EMPLOYER in calendar.employers and calendar.employers[EMPLOYER].salary_day == 25
+        assert calendar.schema_version == 1 and calendar.seed == 64
+        assert set(calendar.employers) == {"5553972661", "5507466372"}
+        for entry in calendar.employers.values():
+            assert (entry.salary_day, entry.period_lag_months, entry.first_period) == (8, 1, DECEMBER)
+            assert (entry.payment.kind, entry.payment.days_after_invoice) == ("on_time", 5)
+            assert entry.salary.scenario().missing == entry.salary.scenario().zero == 0
+
+    def test_version_1_s64_tva_arbetsgivare_och_nya_perioder(self, db, inbox, tmp_path):
+        calendar = CounterpartyCalendar.load()
+        facit = tmp_path / "facit"
+        checksums = {
+            "SIM1-5507466372-202612-S64": "5c68e571b6c8e3278c143757e8ac8b7f1c19d9a00e81ac94f3700258871a6092",
+            "SIM1-5553972661-202612-S64": "4b265567176aa96534ef5d6a3e89f8112ae49a35677371ac8b081be44c2300d0",
+            "SIM1-5507466372-202701-S64": "284c5f2242f70efd05b1a912417d1a4bcf8a095c347bc883f7796b7a1a38684c",
+            "SIM1-5553972661-202701-S64": "aaa7c4a6b997fc96b6193f344ffa4194541654b0aa01b4c23b3b6758123bccec",
+        }
+        with db.session_factory() as s:
+            for org, pnr, policy in (
+                ("5553972661", "198403031234", "AL-000012"),
+                ("5507466372", "197402021234", "AL-000013"),
+            ):
+                employer = Employer(org_number=org, name="Provarbetsgivare", affiliation_date=date(2020, 1, 1))
+                s.add(employer)
+                s.flush()
+                _person(s, employer, pnr, policy)
+            s.commit()
+        with db.session_factory() as s:
+            assert deliver(s, inbox, facit, date(2027, 1, 7), calendar) == []
+            january = deliver(s, inbox, facit, date(2027, 1, 8), calendar)
+            assert [d.reference for d in january] == ["SIM1-5507466372-202612-S64", "SIM1-5553972661-202612-S64"]
+            for d in january:
+                payload = load_payload(d.path)
+                assert (payload["period_month"], payload["received_date"], len(payload["rows"])) == (
+                    "2026-12-01", "2027-01-08", 1)
+            assert deliver(s, inbox, facit, date(2027, 1, 9), calendar) == []
+            february = deliver(s, inbox, facit, date(2027, 2, 8), calendar)
+            assert [d.reference for d in february] == ["SIM1-5507466372-202701-S64", "SIM1-5553972661-202701-S64"]
+            assert all(load_payload(d.path)["period_month"] == "2027-01-01" for d in february)
+            assert {d.reference: load_payload(d.path)["checksum"] for d in january + february} == checksums
+        assert len(list(facit.rglob("*.facit.json"))) == 4
+        assert not list(inbox.root.rglob("*.facit.json"))
+
+    def test_bankfiler_hamtar_inte_perioder_fore_for_forsta_period(self, db, inbox, clock, tmp_path):
+        human(db, "import_salary_file", salary_payload(OCTOBER, date(2026, 11, 5), SALARIES))
+        approve_by_hand(db, "LON-2026-10")
+        human(db, "create_invoice", {"employer_org_number": EMPLOYER, "period_month": OCTOBER})
+        clock.today = date(2026, 12, 5)
+        human(db, "import_salary_file", salary_payload(NOVEMBER, clock.today, SALARIES))
+        approve_by_hand(db, "LON-2026-11")
+        human(db, "create_invoice", {"employer_org_number": EMPLOYER, "period_month": NOVEMBER})
+        calendar = CounterpartyCalendar.model_validate({
+            "schema_version": 1, "seed": 64,
+            "employers": {EMPLOYER: {"salary_day": 8, "first_period": "2026-11-01"}},
+        })
+        with db.session_factory() as s:
+            [bank] = deliver(s, inbox, tmp_path / "facit", date(2026, 12, 10), calendar)
+        assert bank.kind == "bank" and "P202611" in bank.reference
+        assert len(load_payload(bank.path)["events"]) == 1
+
+    def test_fakturor_och_inbetalningar_foljer_nya_kalendern(self, db, inbox, clock, tmp_path):
+        calendar = CounterpartyCalendar.model_validate({
+            "schema_version": 1, "seed": 64,
+            "employers": {EMPLOYER: {"salary_day": 8, "first_period": "2026-12-01"}},
+        })
+        with db.session_factory() as s:
+            s.add(BaseAmount(year=2027, income_base_amount_sek=Decimal("85000")))
+            s.commit()
+        for period, invoice_day, due, payment_day in (
+            (DECEMBER, date(2027, 1, 8), date(2027, 2, 8), date(2027, 1, 13)),
+            (date(2027, 1, 1), date(2027, 2, 8), date(2027, 3, 10), date(2027, 2, 15)),
+        ):
+            clock.today = invoice_day
+            human(db, "import_salary_file", salary_payload(period, invoice_day, SALARIES))
+            approve_by_hand(db, f"LON-{period:%Y-%m}")
+            human(db, "create_invoice", {"employer_org_number": EMPLOYER, "period_month": period})
+            with db.session_factory() as s:
+                invoice = s.scalar(select(Invoice).where(Invoice.period_month == period))
+                assert (invoice.invoice_date, invoice.due_date) == (invoice_day, due)
+                assert deliver(s, inbox, tmp_path / "facit", payment_day.replace(day=payment_day.day - 1), calendar) == []
+                [bank] = deliver(s, inbox, tmp_path / "facit", payment_day, calendar)
+            payload = load_payload(bank.path)
+            assert bank.kind == "bank" and [e["received_date"] for e in payload["events"]] == [payment_day.isoformat()]
+            clock.today = payment_day
+            human(db, "import_bank_file", payload)
+        with db.session_factory() as s:
+            assert sorted(s.scalars(select(BankEvent.received_date)).all()) == [date(2027, 1, 13), date(2027, 2, 15)]
+            assert len(s.scalars(select(PaymentAllocation)).all()) == 4
 
 
 def test_salary_report_finns_for_historiken(db):
