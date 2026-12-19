@@ -251,7 +251,8 @@ Kortens verifiering gäller respektive revision. De ändrar ingen K-bedömning a
   Postgres-prov bortvalda). Öppna uppdrag är inte aktiverade. Talkontrollen
   bevisar ännu inte att rätt mått, period och enhet kopplats till ett tal.
 - D3, `claude/d3-team-results` (B-066 med tillägget allowed_parts): resultat
-  av slutkörningen på kodläget nedan. Läsdelen har tillåtna delar per beroende,
+  1 137 godkända, 85 bortvalda, 0 överhoppade, 0 fel (53 testfiler, urval
+  agents, orchestration, tooling och web, lokalt). Läsdelen har tillåtna delar per beroende,
   personuppgiftskontroll utöver personnummer och 61 prov i
   `tests/test_team_results.py`. Ingen Postgres- eller Lakebase-körning och
   inga modellanrop.
