@@ -198,6 +198,16 @@ pods:
       get_receivables_overview: {service_operation: get_receivables_overview}
       get_pension_overview: {service_operation: get_pension_overview}
 
+  # Läsning av delar av ett annat teams verifierade resultat i samma bolagsuppdrag (D3, B-066). Monteringen ger
+  # ingen behörighet i sig: betrodd kod prövar varje läsning mot uppdragets uttryckliga beroenden.
+  team_results:
+    owner_team: operator_central
+    mountable_by: [aktuarie, compliance]
+    pii: false
+    allowed_effects: [read]
+    skills:
+      read_team_result: {gateway_tool: read_team_result}
+
   # Delegering till ett annat teams ledande agent (3c-1, B-039). Harness kör barnet med egen profil
   # och gemensam rotbudget; verktyget visas bara när uppdraget anger delegation_targets.
   delegering:
@@ -247,7 +257,7 @@ teams:
   compliance:
     lead: compliance_agent
     mandate: Tolka regelverksändringar till produktregler och parametrar med källor, konsekvenser och osäkerheter.
-    pods: [regelverk, dokument, berakning, delegering]
+    pods: [regelverk, dokument, berakning, delegering, team_results]
     allowed_effects: [read, compute, write]
     delegates_to: [aktuarie]
     limits:
@@ -264,7 +274,7 @@ teams:
       Utför aktuariella uppdrag i dialog: välj behörigt underlag och betrodda analysverktyg,
       pröva antaganden, förklara värderingar och leverera källbundna analyser och förslag.
       Samverka med compliance inom mandatet; fastställ aldrig grunder eller värderingar.
-    pods: [bestand, berakning, regelverk, dokument, antaganden, aktuariell, analys]
+    pods: [bestand, berakning, regelverk, dokument, antaganden, aktuariell, analys, team_results]
     allowed_effects: [read, compute, write]
     limits:
       max_steps: 12
@@ -339,7 +349,7 @@ agents:
     team: compliance
     instruction: 02_system/agenter/compliance-agent.md
     model_role: deep
-    pods: [regelverk, dokument, berakning, delegering]
+    pods: [regelverk, dokument, berakning, delegering, team_results]
     allowed_effects: [read, compute, write]
     delegates_to: [aktuarie]
 
@@ -353,7 +363,7 @@ agents:
     team: aktuarie
     instruction: 02_system/agenter/aktuarieagent.md
     model_role: deep
-    pods: [bestand, berakning, regelverk, dokument, antaganden, aktuariell, analys]
+    pods: [bestand, berakning, regelverk, dokument, antaganden, aktuariell, analys, team_results]
     allowed_effects: [read, compute, write]
 
 # Delegering mellan team (3c-1, B-039). Gränserna gäller en hel rotkörning (harness.md §6.3, §10.2).

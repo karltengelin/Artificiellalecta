@@ -239,9 +239,9 @@ Kortens verifiering gäller respektive revision. De ändrar ingen K-bedömning a
 | C3 | AP1 | K1, K15 | Förberedelse klar. Webbaktivering, operatörsidentitet, isolering och arkiv återstår. |
 | C4 | AP1, AP7 | K1, K9, K15 | Återstart, beslut, färskt underlag och journal. Planen placerar kortet efter E. |
 | C5 | AP1, AP7 | K1, K9, K15 | Riktiga verksamhetsprov efter C4 och G. Två månader för K15. |
-| D1 | AP1 | K1, K15 | Lokalt verifierat på arbetsgren. Isolerat öppet läskontrakt, skriptade svar. |
-| D2 | AP1 | K1, K15 | Lokalt verifierad resultat- och talkontroll på arbetsgren. |
-| D3 | AP1 | K1, K15 | Omplanering, ersatta svar, beroenden och historik. |
+| D1 | AP1 | K1, K15 | Mergat i main `c111ca0` 2026-12-19. Isolerat öppet läskontrakt, skriptade svar. Inte aktiverat. |
+| D2 | AP1 | K1, K15 | Mergat i main `c111ca0` 2026-12-19. Talkontroll: bara kontrollerad text, hela tal, mått före fasta tal, ingen enhetsomvandling. |
+| D3 | AP1 | K1, K15 | Läsdelen byggd på `claude/d3-team-results` (B-066): podden `team_results`, `read_team_result`, kontroll vid varje läsning. Inte mergat, inte aktiverat. Omplanering i uppdragsflödet (`replaces` och beroenden i `CompanyMissions`) ingår i E. |
 | E | AP1, AP7 | K1, K9, K15 | Integration av öppna läsbeställningar med befintliga kontroller. |
 | F | Projekt 12, AP5, AP12 | Indirekt K6, K20, K21 | Oberoende vy- och rollinventering. Ger inget komplett kund- eller compliancebygge. |
 | G | AP4 | K5 | Kostnadsavstämning före fler betalda jämförelser. |
@@ -266,16 +266,32 @@ Kortens verifiering gäller respektive revision. De ändrar ingen K-bedömning a
 - C1, `b94a416`, integrerat i main `0e4fa83`. Lokal svit 2 382 godkända,
   168 bortvalda. Orkestrering inklusive isolerad Postgres 24 godkända.
   Ingen webbaktivering.
-- D1–D2, `claude/bolagsorkestrator-generell-assistent-349c1e`, `933376c`.
-  1 072 godkända, 79 bortvalda, 0 överhoppade, 0 fel. Ingen Postgres-körning.
-  Öppna uppdrag är inte aktiverade. Talkontrollen bevisar ännu inte att
-  rätt mått, period och enhet kopplats till ett tal.
-- Vid integration ska `tests/suites.toml` behålla både C1:s och D1:s
-  testfiler. Verifiera det sammanslagna läget. Ersätt grenens tillfälliga
-  statusrader i ATT_GORA och arbetskorten med hänvisningar hit.
-- **D3, öppet val för Karl.** Pröva förslaget om `read_team_result` och
-  poddtillhörighet separat från omplaneringen. Endast behöriga, aktuella
-  delar av versionsbundna resultat ska kunna läsas. Inget nytt mandat är beslutat.
+- D1–D2, mergat i main `c111ca0` (2026-12-19, B-066 loggad). Före merge:
+  1 076 godkända, 85 bortvalda, 0 överhoppade, 0 fel (52 testfiler, lokalt,
+  Postgres-prov bortvalda). Öppna uppdrag är inte aktiverade. Talkontrollen
+  bevisar ännu inte att rätt mått, period och enhet kopplats till ett tal.
+- D3, `claude/d3-team-results` (B-066 med tillägget allowed_parts): resultat
+  1 137 godkända, 85 bortvalda, 0 överhoppade, 0 fel (53 testfiler, urval
+  agents, orchestration, tooling och web, lokalt). Läsdelen har tillåtna delar per beroende,
+  personuppgiftskontroll utöver personnummer och 61 prov i
+  `tests/test_team_results.py`. Ingen Postgres- eller Lakebase-körning och
+  inga modellanrop.
+- **Guardrailbelägget förnyat 2026-12-19** efter D3:s ändring av körpolicyn:
+  [guardrailkontroll_belagg.md](guardrailkontroll_belagg.md), svc_test med eget
+  temporärt schema som togs bort efteråt, kodläge `200ef06`, 16 av 16 nekade.
+  Ingen rättighet ändrades och förhandsmiljön återställdes inte. Kontrollsumman
+  för `ecosystem.yaml` är `97de59ea6ee2` (förut `885c919d6441`). Lokal körning
+  (SQLite) 16 av 16. Belägget gäller D3-grenen; efter merge till main gäller
+  det main-läget med samma kontrollsumma.
+- **Kvarstår att förnya senare:** belägget måste köras om om D3 mergas efter en
+  annan ändring av `ecosystem.yaml`, `access_register.yaml` eller `agent_roles.py`
+  (till exempel C2). Skillkatalogen och beslutsrätten är förnyade i D3-grenen.
+- Integration: D3 får inte mergas före Karls OK. C2 (`codex/mission-roles-c2`)
+  rör roller och anslutningar, inte filerna i D3. Gemensamma filer är
+  `tests/suites.toml` (behåll `test_team_results.py` bland orchestration-proven)
+  och eventuellt `ecosystem.yaml`. `TeamResults` använder uppdragslagringens
+  anslutning, inte en teamroll; C2:s roller påverkar den först vid aktiveringen i E.
+- Kapitalförvaltningen ansluts till `read_team_result` först genom ett separat beslut.
 
 ## Kalender
 

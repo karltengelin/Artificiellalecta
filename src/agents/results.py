@@ -30,9 +30,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from agents.dispatcher import CallStatus, DispatchOutcome
 from agents.profile import EffectiveProfile
+from agents.team_result_contract import KINDS, SUPPORTING_PARTS
 from services.operations.product_parameters import ParameterKey
 
 READ_DOCUMENT = "read_regulatory_document"
+READ_TEAM_RESULT = "read_team_result"
 WRITE_DRAFT = "write_draft"
 ESTIMATE = "estimate_parameter_change_impact"
 #: Bolagets aggregat som orkestratorn läser själv (B-062 G13b). Läsningen blir underlag i svaret.
@@ -247,12 +249,23 @@ def verify(
     readings: list[dict] = []
     documents: list[dict] = []
     outputs: list[dict] = []  # allt som lästes eller räknades, för teamens dokument
+    team_results: list[dict] = []
     for outcome in dispatches:
         for call in outcome.calls:
             if call.status != CallStatus.DONE:
                 continue
             output = json.loads(call.result.content).get("output") or {}
             operation = operation_of.get(call.skill)
+            if operation == READ_TEAM_RESULT:
+                # Ett annat teams resultat är underlag. Bara delen facts (verifierade läsningar) kan ge stöd åt tal, och
+                # då bara i ett TeamAnswer. Ursprung, versioner, kontrollsummor och agenttext räknas aldrig (B-066).
+                part = output.get("part")
+                team_results.append({k: output.get(k) for k in ("ref", "part", "kind", "origin")})
+                if (isinstance(result, TeamAnswer) and part in SUPPORTING_PARTS and output.get("kind") == KINDS[part]
+                        and isinstance(output.get("content"), list)):
+                    readings += [{"operation": f["operation"], "title": f["title"], "output": f["output"], "relayed": True}
+                                 for f in output["content"] if isinstance(f, dict) and "output" in f]
+                continue
             if operation in {"save_equity_draft", "save_portfolio_draft"} and output.get("draft_ref"):
                 capital_drafts.add(output["draft_ref"])
             if operation == "coordinate_company_work":
@@ -352,7 +365,9 @@ def verify(
         evidence["readings"] = [{"operation": r["operation"], "title": r["title"], "sha256": _sha(r["output"])}
                                 for r in readings]
     if isinstance(result, TeamAnswer):
-        values, dates = _values_and_dates([r["output"] for r in readings])
+        values, dates = _values_and_dates([r["output"] for r in readings if not r.get("relayed")])
+        relayed_values, relayed_dates = _values_and_dates([r["output"] for r in readings if r.get("relayed")], strict=True)
+        values, dates = values | relayed_values, dates | relayed_dates
         snippets = [text for texts in source_text.values() for text in texts]
         problems += [f"talet {n} i svaret finns varken i en läsning eller i ett läst källutdrag"
                      for n in _unsupported([result.summary, *result.limitations], values, dates, loose=_LOOSE_TEAM)
@@ -366,8 +381,17 @@ def verify(
         unknown = [t for t in result.suggest_teams if t not in profile.team_ids or t == profile.team]
         problems += [f"rekommenderat team {t} finns inte bland bolagets team eller är det egna teamet"
                      for t in unknown]
-        evidence["readings"] = [{"operation": r["operation"], "title": r["title"], "sha256": _sha(r["output"])}
-                                for r in readings]
+        evidence["readings"] = [{"operation": r["operation"], "title": r["title"], "sha256": _sha(r["output"]),
+                                 **({"relayed": True} if r.get("relayed") else {})} for r in readings]
+        # Teamets egna läsningar sparas så att ett annat team kan läsa dem som verifierade fakta (D3). Vidareförda
+        # läsningar sparas inte: ett resultat är bara fakta hos det team som själv läste eller räknade fram dem.
+        facts = [{"operation": r["operation"], "title": r["title"], "sha256": _sha(r["output"]), "output": r["output"]}
+                 for r in readings if not r.get("relayed")]
+        if len(json.dumps(facts, default=str)) <= MAX_STORED_FACT_BYTES:
+            evidence["facts"] = facts
+        else:
+            evidence["facts"], evidence["facts_omitted"] = [], len(facts)
+        evidence["team_results"] = team_results
         evidence["suggest_teams"] = list(dict.fromkeys(result.suggest_teams))
     if isinstance(result, ActuarialAnswer):
         problems += [f"analysen {ref} har inte lästs eller skapats i körningen"
@@ -420,6 +444,8 @@ def verify(
 #: Det handläggaren kan välja ur ett svar (B-063 H2): personnummer, försäkrings- eller ärendenummer
 _SUBJECT = re.compile(r"\d{12}|AL-\d{6}|CASE-\d{6}")
 #: Tal som får stå i texten utan att vara mätvärden: småcellsgränsen 1–9/10 och fönstret 11/12 månader
+#: Tak för vad ett resultat sparar av teamets egna läsningar som fakta åt andra team. Större mängd sparas inte alls.
+MAX_STORED_FACT_BYTES = 24_000
 _STRUCTURAL_NUMBERS = {Decimal(n) for n in (1, 9, 10, 11, 12)}
 #: Fasta tal som får stå utan stöd när de inte följs av ett mått (belopp, procent, antal). Per svarstyp.
 _LOOSE_TEAM = frozenset(Decimal(n) for n in (0, 1, 2, 100))
@@ -490,12 +516,29 @@ def _sha(value: Any) -> str:
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False, default=str).encode()).hexdigest()
 
 
-def _values_and_dates(outputs: Iterable[dict[str, Any]]) -> tuple[set[Decimal], set[date]]:
-    """Alla tal och datum i verktygssvaren – belopp exakt och avrundade till hela kronor."""
+#: Nycklar vars värden är teknik, inte verksamhet: versioner, kontrollsummor, identifierare och handtag.
+_TECHNICAL_KEYS = frozenset({
+    "sha256", "hash", "result_hash", "checksum", "version", "schema_version", "revision", "id", "run", "run_id",
+    "ref", "handle", "reference", "draft_ref", "delivery_id", "assignment", "origin", "policy", "contract",
+})
+
+
+def reading_hash(value: Any) -> str:
+    return _sha(value)
+
+
+def _values_and_dates(outputs: Iterable[dict[str, Any]], *, strict: bool = False) -> tuple[set[Decimal], set[date]]:
+    """Alla tal och datum i verktygssvaren – belopp exakt och avrundade till hela kronor.
+
+    `strict` gäller läsningar som kommer från ett annat team: tekniska nycklar (versioner, kontrollsummor,
+    identifierare) räknas inte, och siffror plockas inte ur fri text. Bara riktiga tal, decimalsträngar och datum.
+    """
     values: set[Decimal] = set()
     dates: set[date] = set()
 
     def walk(node: Any, key: str = "") -> None:
+        if strict and key in _TECHNICAL_KEYS:
+            return
         if isinstance(node, dict):
             for k, v in node.items():
                 walk(v, k)
@@ -518,6 +561,8 @@ def _values_and_dates(outputs: Iterable[dict[str, Any]]) -> tuple[set[Decimal], 
                 try:
                     value = Decimal(node)
                 except InvalidOperation:  # etiketter som 1960–1969: talen i etiketten får nämnas
+                    if strict:
+                        return
                     values.update(Decimal(n) for n in re.findall(r"\d+", node))
                     return
                 values.update({value, value.quantize(Decimal(1))})

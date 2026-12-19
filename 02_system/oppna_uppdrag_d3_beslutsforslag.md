@@ -1,7 +1,9 @@
 # D3 · Beslutsförslag: podd och mandat för `read_team_result`
 
 Status: **godkänt 2026-12-19 med preciseringar, loggat som B-066.** Preciseringarna (bland annat att modelltext aldrig är
-verifierat faktum) gäller före texten nedan. Bygget sker på egen gren. Bygger på designförslaget i
+verifierat faktum) gäller före texten nedan. Bygget sker på egen gren (`claude/d3-team-results`). Den byggda utformningen och tabellen över
+delarna står i [kontraktsdokumentet](oppna_uppdrag_kontrakt.md#d3-kontrollerad-åtkomst-till-andra-teams-resultat-b-066).
+Vid skillnad gäller kontraktsdokumentet: `part` är `facts`, `sources`, `analysis`, `limitations` eller `questions`. Bygger på designförslaget i
 [oppna_uppdrag_kontrakt.md](oppna_uppdrag_kontrakt.md#designförslag-för-d3-kontrollerad-åtkomst-till-andra-teams-resultat).
 Beslutet bör föras in i `BESLUTSLOGG.md` först när operatören godkänt det.
 
