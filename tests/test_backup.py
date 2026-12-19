@@ -1,13 +1,13 @@
 """Backup och återställning: allt som skrivs ut ska kunna läsas in igen oförändrat."""
 
 import json
-import os
 
 import pytest
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.pool import StaticPool
 
 from models import Base, PolicyState, PremiumTransaction
+from tests.test_services_postgres import TEST_URL, isolated_schema
 from utils.backup import backup_database, restore_database
 
 pytestmark = pytest.mark.filterwarnings("ignore:Dialect sqlite:sqlalchemy.exc.SAWarning")
@@ -278,7 +278,7 @@ def test_sekvenserna_ställs_bara_i_postgres(insurance_db):
         assert sync_sequences(conn, Base.metadata.sorted_tables) == {}
 
 
-@pytest.mark.skipif(not os.environ.get("SERVICES_TEST_POSTGRES_URL"),
+@pytest.mark.skipif(not TEST_URL,
                     reason="SERVICES_TEST_POSTGRES_URL saknas – ingen isolerad Postgres")
 def test_insert_efter_återställning_får_nästa_lediga_id_i_postgres(tmp_path):
     """AP6: återställningen skriver id:n ur backupen och ställer sedan sekvensen efter dem."""
@@ -289,7 +289,6 @@ def test_insert_efter_återställning_får_nästa_lediga_id_i_postgres(tmp_path)
         change_request_events,
         change_requests_table,
     )
-    from tests.test_services_postgres import isolated_schema
 
     with isolated_schema() as source, isolated_schema() as target:
         Base.metadata.create_all(source.engine)
