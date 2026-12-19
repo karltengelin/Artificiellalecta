@@ -10,8 +10,8 @@ och planerad genomgång 22–26 februari. Enligt B-065 flyttas hellre datumet
 
 ## Närmast
 
-1. **AP3 först.** Driftavläsningen 19 december visar kvarstående bevakning och bankdel.
-   Förbered punkt 3 för separat godkännande. Besluta kalenderurval före representativ SF10.
+1. **AP3 först.** Bevakningen är granskad för affärsdag 19 december. Invänta separat
+   genomförande-OK och förbered därefter bankdelen. Kalender B är godkänd för isolerat bygge.
 2. **AP4 före fler betalda jämförelser.** Stäm av taket 50 USD för bygge och
    prov. Återstående utrymme är okänt. Håll isär fakturabelopp och uppskattningar.
 3. **AP1 och AP7.** Fortsätt med databasroller och förbered avbrottsprov
@@ -22,7 +22,7 @@ och planerad genomgång 22–26 februari. Enligt B-065 flyttas hellre datumet
    före januaribygget. Behåll beslutet om etapp 2 efter januariutbetalningen.
 
 Underlaget är programavstämningen av `344fa1e` och senare grenrapporter
-för C1 och D1–D2. Inga nya driftkontroller gjordes vid sammanställningen.
+för C1 och D1–D2. AP3:s avgränsade granskning genomfördes 19 december enligt Karls godkännande.
 Fil- och radhänvisningar avser den granskade versionen om inget annat anges.
 
 ## Arbetspaket
@@ -57,12 +57,12 @@ K2, K11 · Kontrollskript, genererad rättighetslista och karta.
 
 K3, K4, K17 · B-064 etapp 1, migration, torrkörningsvecka, schemaläggning utan inloggning och skarpa steg.
 
-**Byggd, lokalt och Postgres-verifierad** etapp 1 enligt B-064. Novemberintag och bevakningen av INV-000001 är driftverifierade. Den skrivskyddade Lakebase-avläsningen 19 december visar att INV-000003 ännu saknar påminnelse och att bankdelens fyra händelser saknas. Januari är repeterad i `svc_test`. Båda aktuella ärendevillkoren saknar `flow_exception`. Ingen giltig SF10-vecka är belagd.
+**Byggd, lokalt och Postgres-verifierad** etapp 1 enligt B-064. Novemberintag och bevakningen av INV-000001 är driftverifierade. Lakebase-avläsningen 19 december visar att INV-000003 ännu saknar påminnelse och att bankdelens fyra händelser saknas. Den avgränsade skrivskyddade granskningen samma dag förutsåg en ny påminnelse för INV-000003 och ingen ändring för INV-000001. Granskningssumman (`review_checksum`) är `3577e64e2e6807ddb07aff0dc37fdb88d96206535b7bb969265621517802033c`. Ingen bevakning tillämpades. Egen PAUS återställdes efter granskningen. Januari är repeterad i `svc_test`. Båda aktuella ärendevillkoren saknar `flow_exception`. Ingen giltig SF10-vecka är belagd.
 
-- **Återstår.** Godkänn granskning och därefter genomförande av bevakningen. Bankdelen och efterkontrollen följer med egna godkännanden. Migration, SF10 och stegvis skarp aktivering återstår.
+- **Återstår.** Karl granskar resultatet och ger separat genomförande-OK. Ny granskning krävs vid ändrat underlag eller ny affärsdag. Bankdelen och efterkontrollen följer med egna godkännanden. Migration, SF10 och stegvis skarp aktivering återstår.
 - **Ansvar och tid.** Karl godkänner manuella punkter med färsk backup och `drift/PAUS` samt ställer in Windows-uppgiften. Den är interaktiv och kör endast ärendearbetaren. Senaste registrerade start 18 december slutade med `0xC000013A`. Schemaläggarhistoriken är avstängd, så orsaken till loggstoppet är okänd.
-- **Kalender.** Konfigurationen använder den 25:e, föregående månad och en provarbetsgivare som saknades i Lakebase. Driftplanens cirka 8 januari och 8 februari kräver ett beslutat urval och en anpassad kalender. Se [beslutsunderlaget](motpartskalender_beslutsunderlag.md). Fastställ kalendern före representativ SF10.
-- **Nästa steg.** Granska `period_2026_11/check_overdue.py` efter Karls OK. Därefter punkt 4, migration, dokumenterad torrkörningsvecka och skarpa steg efter Karls OK. Tidigaste datum beror på godkännanden och genomförda varv.
+- **Kalender.** På `main` används den 25:e och en provarbetsgivare som saknades i Lakebase. Karl har godkänt B för separat bygge med de två operativa arbetsgivarna, dag 8 och en månads eftersläpning. Implementation och versionsbundna prov finns på `codex/motpartskalender-b` vid `a335f23`. Den lokala ändringsstyrda sviten gav 1 888 godkända och 161 bortvalda prov. Införandet återstår. Se [beslutsunderlaget](motpartskalender_beslutsunderlag.md). Inför representativ SF10 behöver kalendern och beståndet vara avstämda.
+- **Nästa steg.** `scripts/simulation/period_2026_11/check_overdue.py` har granskats utan `--apply`. Den gemensamma körmotiveringen anger Claude som utförare och behöver anpassas före Codex genomförande. Efter ny granskning vid ändrat underlag och separat OK följer genomförande och efterkontroll, sedan bankdelen, migration, dokumenterad torrkörningsvecka och skarpa steg efter respektive godkännande. Tidigaste datum beror på godkännanden och genomförda varv.
 - **Underlag.** [Novemberperioden](../scripts/simulation/period_2026_11/RAPPORT.md), [januarirepetitionen](../scripts/simulation/januari_repetition/RAPPORT.md), `migrate_flow_exception.py`, `standard_flow.py`, föregående driftavstämning i chatten 19 december.
 
 ### AP4 Finops
@@ -196,7 +196,7 @@ K2 har tidigare provbelägg men behöver omkontroll efter policyändring.
 |---|---|---|---|---|
 | **K1** | M. Fråga i `/samtal` mot Lakebase, minst två team, källor, rapport och beslutskort. | **Delvis**. Pilot, rapportväg och samordning finns i SQLite med skriptade prov. Ingen Lakebase-väg. | Postgres, roller, självständigt teamval, rapport och Karls granskning i drift. | AP1, C1–C5/E. Kör ett nytt relevant tvåteamsfall med riktig modell och följ uppdrag, kostnad och beslut i Lakebase. |
 | **K2** | M. Körbar kontroll som nekar HUMAN_ONLY, fel person, okända fält, fel tabell, budgetöverskridande och icke godkänd regel. | **Delvis**. `guardrailkontroll_belagg.md` visar 16/16 i `svc_test` 12 december, inklusive riktiga databasroller. | Nytt belägg för aktuell körpolicy efter ändrade kapitalverktyg. | AP2. Upprepa kontrollen i isolerad Postgres och spara revision, kontrollsummor och utfall. Ingen kontroll mot Lakebase. |
-| **K3** | M. Skarpt intag, filgodkännande och fakturering för 2026-12 och 2027-01, undantag som ärenden. | **Delvis**. Etapp 1 byggd och Postgres-verifierad. Novemberperioden har manuella driftkvitton. Kalenderns provarbetsgivare saknades i Lakebase 19 december och den 25:e avviker från planens cirka 8:e. | Kalenderbeslut, migration, SF10, två skarpa standardvarv och efterkontroll. | AP3. Se [kalenderunderlaget](motpartskalender_beslutsunderlag.md). Spara statusrader, `flow_exception` och efterkontroller för båda perioderna. |
+| **K3** | M. Skarpt intag, filgodkännande och fakturering för 2026-12 och 2027-01, undantag som ärenden. | **Delvis**. Etapp 1 byggd och Postgres-verifierad. Novemberperioden har manuella driftkvitton. Kalender B är godkänd för separat bygge. På `main` avviker ännu den 25:e och provarbetsgivaren saknas i Lakebase. | Kalenderinförande, migration, SF10, två skarpa standardvarv och efterkontroll. | AP3. Se [kalenderunderlaget](motpartskalender_beslutsunderlag.md). Spara statusrader, `flow_exception` och efterkontroller för båda perioderna. |
 | **K4** | M. Ärendearbetare och standardflöde kör utan att Karl är inloggad. | **Ej uppfyllt**. Uppgiften är interaktiv och kör endast ärendearbetaren. Senaste loggrad 14 december, senaste registrerade start 18 december med avbrottsresultat. Historiken är avstängd. | Windows-inställning och loggrader från faktisk körning utan inloggning. | AP3, Karl. Ställ in körning utan inloggning och ordna leverans, standardvarv och ärendearbetare i ordning. Verifiera med loggar. |
 | **K5** | M. December–februari per team, modell och uppdrag, täckning, okänd kostnad, teamtak, D10 och fakturaavstämning. | **Delvis**. Lokal OC-2 och loggprojektion finns. Ofullständig täckning är uttryckligen modellerad. | Verkliga körningar, budgetvy, periodavstämning och fakturor. Februariutfall finns ännu inte. | AP4/G. Stäm av loggar och fakturor månadsvis, redovisa okänd kostnad och D10 den 8 februari. |
 | **K6** | M. Compliance-yta med källregister, tolkningar, produktregler, version/giltighet och körbar översyn. | **Delvis**. Dokument och översyn finns, tidigare lokalt prov 0 fel/18 information. Compliance saknar webbområde. | Läsvy, beslutat mandat och körning från ytan. | AP5. Visa versionsuppgifter och spara en översyn med fynd från compliance-rollen. |
@@ -210,8 +210,8 @@ K2 har tidigare provbelägg men behöver omkontroll efter policyändring.
 | **K14** | M. Verkligt litet utvecklingsärende med riktig modell i separat förhandsmiljö, Karl provar före merge och införande. | **Delvis**. CLI:s riktiga kortprov, GitHub-läsning och PostgreSQL-yta är dokumenterade. Kortprovet gällde demoärende. | Ett helt verkligt ändringsärende med kandidatprov, merge och införandekvitto. | AP9. Använd Claude CLI med ärendetak, Karl provar kandidaten på port 8766 före införandet. |
 | **K15** | M. Intern månadsrapport för december och januari ur Lakebase, genom orkestratorn i Digital klarhet. | **Delvis**. Rapportverktyg och pilotrapport finns. `/central/premierapporter` är begränsad till demo. | Två stängda perioder, källbundna rapporter genom bolagsorkestratorn i Lakebase. | AP1/C5. Prova december efter stängning och januari efter 1 februari. Spara rapporter med källor och granskning. |
 | **K16** | B. Kapitalförvaltningen kopplad till kapitaljournalen i Lakebase. | **Delvis**. Portföljtabeller införda tomma, aggregerad läsvy provad med driftroll, kapitalets Lakebase-yta har byggts. Första manuella läsperioden är planerad efter decemberstängning. | Godkänt periodunderlag och faktisk verksamhetskoppling till journalen. | Codex, projekt 5. Verifiera decemberperioden och behörigheter med separata kvitton. K16 får redovisas som känd lucka. |
-| **K17** | M. Ordinarie månadsdrift använder endast standardflöde, webb och generella driftskript. | **Okänt**. Manuella periodskript har använts för övergången. Novemberperiodens bankdel återstår enligt avläsningen 19 december. Standardvarv i ordinarie drift är obelagt. | Driftens faktiska körlista och en månads genomförda ordinarie körningar. | AP3. Dokumentera återhämtningen separat och stäm av ordinarie körlista och loggar efter aktivering. |
-| **K18** | M. Etapp 2 beslutad och byggd, februari torrkörd med matchande filkontrollsumma. Människa godkänner bankfil. | **Ej uppfyllt**. SF11–SF17 är utkast. Januari är repeterad i kopia, utfallet i drift väntar på stängning och bankkvitton. | Beslut efter januariutbetalningen, byggd kedja, Postgres-prov och februaris torrkörningskvitto. | AP10. Jämför mot handläggarens fil 1 februari och bevara mänskligt godkännande. |
+| **K17** | M. Ordinarie månadsdrift använder endast standardflöde, webb och generella driftskript. | **Okänt**. Manuella periodskript har använts för övergången. Bevakningen granskades skrivskyddat 19 december. Tillämpning och novemberperiodens bankdel återstår. Standardvarv i ordinarie drift är obelagt. | Driftens faktiska körlista och en månads genomförda ordinarie körningar. | AP3. Dokumentera återhämtningen separat och stäm av ordinarie körlista och loggar efter aktivering. |
+| **K18** | M. Etapp 2 beslutad och byggd, februari torrkörd med matchande filkontrollsumma. Människa godkänner bankfil. | **Ej uppfyllt**. SF11–SF17 är utkast. Januari är repeterad i kopia, utfallet i drift väntar på stängning och bankkvitton. Kalender B påverkar kommande premieperioder och uppfyller inget av utbetalningskraven. | Beslut efter januariutbetalningen, byggd kedja, Postgres-prov och februaris torrkörningskvitto. | AP10. Jämför mot handläggarens fil 1 februari och bevara mänskligt godkännande. |
 | **K19** | M. Versionsbundna besked till kundinkorg, spårbara till händelse och mottagare i utskickslogg. | **Ej uppfyllt**. Ingen färdig leveranskedja eller inkorg belagd. | Mallar, händelser, logg, inkorg och införda tabeller. | AP11/AP12. Skicka premie-, utbetalnings- och ärendebesked till syntetisk kund och följ respektive kvitto. |
 | **K20** | M. Syntetisk kund ser pension, förmåner, utbetalningar, besked och ärenden. Begär paus/uppskov som blir ärende. | **Ej uppfyllt**. Gemensam pensionslogik finns. Kundportal och kundidentitet saknas. | Kundroll, avgränsad databasroll, vyer och begäran till handläggaren. | AP12. Logga in som syntetisk kund, kontrollera annan kund nekas och verifiera skapat ärende. |
 | **K21** | M. Kundbot svarar med egna uppgifter, villkor och produktregler, visar källor och AI-identitet, fattar inga beslut, lämnar över till människa. | **Ej uppfyllt**. Allmän harness och regelkällor finns. Kundbot, AI-registerpost och överlämnat ärende saknas. | AP12/AP5, kundscope, eget budgettak och säkra svar. | AP13. Prova relevant fråga, otillåten kundåtkomst och mänsklig överlämning med källor. |
@@ -264,7 +264,7 @@ Planerade datum och observerade luckor. Följ B-064 och B-065 vid driftarbete.
 
 | Datum | Planerat arbete | Bedömning |
 |---|---|---|
-| 15 december | INV-000003, 1 392,12 kr, förfallobevakning | Lakebase-avläsningen 19 december visade att påminnelse saknades. Granskning och genomförande väntar på separata godkännanden. |
+| 15 december | INV-000003, 1 392,12 kr, förfallobevakning | Granskad 19 december utan `--apply`. Ny påminnelse förutses. Separat genomförande-OK och vid ny affärsdag ny granskning krävs. |
 | 16 december | Bankdelen för period 2026-11 | Fyra planerade händelser saknades i Lakebase 19 december. Repetition finns i `svc_test`. Bankdelen följer efter bevakningen. |
 | Efter bankdelen | B-064 migration och en veckas torrkörning | Båda är obelagda. Första giltiga torrkörningsdag är okänd. Start efter godkännande och samordning. |
 | 19 december | AP9:s tabeller i Lakebase | Införande dokumenterat. Det är en del av AP9. |
@@ -273,11 +273,11 @@ Planerade datum och observerade luckor. Följ B-064 och B-065 vid driftarbete.
 | 1 januari | December-AVK och stängning, därefter A8:s kvartalsbas | Kräver föregående premie-/bankavstämning, rätt grund och mänsklig granskning. |
 | 4 januari | Första utbetalningen | Karl godkänner bankfil. Kvitton avgör efterföljande SF11–SF17. |
 | Början av januari | 2027 års skatteunderlag | Beroende av publicerad SLR. Följ befintlig parameter- och granskningsväg. |
-| Cirka 8 januari | Intag/fakturering period 2026-12 | K3:s första skarpa standardperiod. Kräver godkänd SF10, aktivering och beslutad kalender. Nuvarande konfiguration saknar matchande arbetsgivare. |
+| Cirka 8 januari | Intag/fakturering period 2026-12 | K3:s första skarpa standardperiod. Kräver godkänd SF10, aktivering och införande av kalender B. |
 | 11–24 januari | AP9 K13/K14, AP8, AP10, AP11/12 | Hårt belastat fönster. Kundidentitet och ALM-metod bör redan vara förberedda. |
 | 25 januari–7 februari | AP13, AP14, rapporter och etapp 2-prov | Riskfyllt om allt börjar här. Kräver färdiga kontrakt, miljöer och testdata. |
 | 1 februari | Andra utbetalningen, SF17-torrkörning, januaristängning när underlaget är klart | K18 kräver matchande kontrollsumma. K22 behöver läge per 31 januari. K15 behöver stängd januari. |
-| Cirka 8 februari | Period 2027-01 intag/fakturering | K3:s andra period. Nuvarande 25:e-regel skulle tidigast ge filen 25 februari om arbetsgivaren fanns. Se [kalenderunderlaget](motpartskalender_beslutsunderlag.md). |
+| Cirka 8 februari | Period 2027-01 intag/fakturering | K3:s andra period. Kalender B ger leverans den 8:e vid införande. Tidigare 25:e-regel skulle tidigast ge filen 25 februari om arbetsgivaren fanns. Se [kalenderunderlaget](motpartskalender_beslutsunderlag.md). |
 | 15 februari | Kodfrys | Därefter endast rättelser. |
 | 22–26 februari | Driftgenomgång vecka 8 | K1–K22 granskas i ordinarie arbetsytor mot Lakebase. K16 får vara känd lucka. |
 | 1 mars | Tredje utbetalningen | Första skarpa etapp 2 enligt utkastets rekommendation, förutsatt godkänd februaritorrkörning. |
