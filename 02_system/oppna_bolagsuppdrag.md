@@ -243,14 +243,108 @@ pilot med fasta svar visar inte att modellen klarar nya kombinationer.
 
 ## Uppföljning
 
-**G · Codex · GPT-6 Luna · high · AP4 före fler betalda jämförelser.**
-Kartlägg en körning genom `src/agents/loop.py`, AI-loggen, teamjournalen och
-centralen. Leverera en avstämning med ett syntetiskt exempel där ett huvuduppdrag,
-två barn och ett omförsök räknas exakt en gång. Visa in- och uttoken,
-cache, kostnad, okänt pris och täckning per team, modell, period och uppdrag.
-Skilj drift från D10:s gemensamma bygg- och provtak på 50 USD. Markera vilka
-CLI-anrop som saknas och skilj uppskattat värde från fakturerad kostnad.
-Föreslå en trendgraf och en jämförelse mellan team. Ingen ny datainsamling.
+### G · FinOps och ekonomisk styrning av AI
+
+G är samlingskortet för AP4. [Driftplanen](driftstart_beslutsforslag.md)
+anger K5 och B-065 D10. [Programstatus](programstatus.md#arbetskort) samlar
+beläggen. G1 granskar och får föreslå ändringar av uppdelningen G2–G6.
+Startvärde för Codex är GPT-6 Luna med high för G1–G4 och G6, medium för G5.
+
+**Arbetsordning.** G1 → G2 → G3 → G4 → G5 → G6. Ta fram en första
+budgetavstämning redan i G1 före fler betalda jämförelser. G4 kan börja
+med D10 oberoende av G3 när anropskostnaderna kan följas. Skissa G5 med
+syntetiska data parallellt. Börja samla månadsunderlag tidigt. Invänta
+verkliga perioder för slutligt K5-belägg. Synka med C3, C4, D3 och E före
+ändringar av delade loggar, uppdrags-ID:n, körprofiler eller webbåtkomst.
+
+#### G1 – Kartlägg kostnaderna och föreslå utformning
+
+Endast läsning av befintligt lokalt projektunderlag. Leverera rapport i
+chatten utan filändringar, databasanrop, externa konton eller modellprov.
+Följ ett anrop från [AI-lagret](../src/ai/) genom [loopen](../src/agents/loop.py),
+delegering, bolagsuppdrag och journal till [OC-2](../src/management/telemetry.py)
+och centralens kostnadsvy. Inventera även utvecklarens CLI och övriga vägar
+utanför AI-lagret. Visa med fil och rad vad som mäts, saknas eller kan räknas
+dubbelt. Skilj implementerat från verifierat.
+
+| Perspektiv | Fråga för avstämningen |
+|---|---|
+| Bolagsdrift | Vad kostar ordinarie arbete per team, agent, modell och uppdrag? |
+| Bygge och prov | Vilka körningar omfattas av D10 och vilka saknar underlag? |
+| Externa utvecklingsverktyg | Vad kan styrkas för Codex och Claude Code genom tillåtna underlag och vad kräver manuell avstämning? |
+| Lokala modeller | Vilka anrop har verifierat nollpris och vilka driftkostnader ligger utanför anropspriset? |
+
+Redovisa känt utfall, okända poster, antaganden och eventuellt verifierbart
+budgetutrymme. Föreslå minsta ändring utifrån befintliga register. Ange för
+varje följdkort berörda filer, beroenden, prov, migrationsbehov, eventuella
+beslut, modellval och vad som kan göras parallellt. Skissa också kostnadsvyn.
+
+#### G2 – Räkna varje debiterbart anrop en gång
+
+Normalisera befintliga källor med anrops-ID, tid, miljö, kategori, leverantör,
+modellversion, effort när känt, status, in- och uttoken, cache enligt
+leverantörens definition, valuta, prisversion och kostnadskälla. Lagra
+endast nödvändiga metadata. Utelämna prompter, kunduppgifter och svar.
+
+Håll faktura, prisberäkning, fast abonnemang och uppskattat användningsvärde
+isär. Summera aldrig abonnemanget och dess beräknade användningsvärde som
+två utgifter. Skilj okänt pris från verifierad nollkostnad. Prova dubbla
+loggrader, ny inläsning, prisbyte, avbrott och förlorat svar. Ett misslyckat
+anrop kan vara debiterat. Visa var klientbibliotekets omförsök saknar spår.
+
+#### G3 – Följ hela uppdragskedjan
+
+Knyt anrop till körning, deluppdrag, förälder, rotuppdrag, agent och team.
+Visa egen kostnad separat från hela kedjans kostnad. Använd redan summerade
+journalvärden för avstämning utan att lägga till dem igen.
+
+**Gemensamt prov för G1–G4.** Modellera ett huvuduppdrag med två specialistteam,
+ett misslyckat försök, omförsök, reservmodell, fortsättning efter granskning
+och ett anrop med okänt pris. Exempelvis ska sex debiterade anrop om
+0,10 USD vardera och ett okänt ge 0,60 USD känt och ett okänt, även om
+rotjournalen också visar 0,60 USD. Visa samma kända totalsumma grupperad
+efter team, agent, modell och rotuppdrag. Redovisa saknade kopplingar.
+Skilj andelen prissatta observerade anrop från täckning av alla körvägar.
+
+#### G4 – Följ teamens budgetar och D10
+
+Visa budget per team och period samt det gemensamma taket på **50 USD**
+för modellkörningar i bygge och prov fram till genomgången. Redovisa D10
+vid kontrollpunkten den 8 februari 2027. Dokumentera hur varje kostnad
+hänförs till rätt kategori, även vid CLI-anrop och blandade miljöer.
+Visa känd förbrukning och osäkerhet. Vid luckor är tak minus känt utfall
+bara en övre gräns för återstående utrymme.
+
+Skilj visade budgetar från tekniskt verkställda stopp per anrop, körning,
+rotuppdrag, team och bolag. Prova samtidiga körningar, okända priser,
+månadsskifte och tidszon. Redovisa vad som händer om två körningar ser
+samma återstående utrymme. Budgetändringar och nya spärrar kräver eget beslut.
+
+#### G5 – Bygg en läsvy i operatörscentralen
+
+Utgå från OC-2 och Digital klarhet. Prioritera K5 med periodval, trendgraf,
+teamjämförelse, kostnad per modell och uppdrag, täckning, okända kostnader,
+teamtak och D10. En öppnad uppdragsrad ska förklara totalsumman enligt G3.
+Prova att behörigheter gäller även vid direktlänk och att ofullständiga
+perioder syns. Ingen budgetredigering eller ny behörighet i webbsteget.
+
+För vidareutveckling föreslås dag, månad och år, leverantör och agent,
+token inklusive cache samt kostnad för fel och omförsök. Koppla senare
+till H för kvalitet, mänsklig tid och kostnad per godkänd leverans.
+Dessa tillägg utökar inte K5.
+
+#### G6 – Verifiera med verkliga underlag
+
+Stäm av december 2026 till februari 2027 per team, modell och uppdrag
+mot tillåtna loggar för Lakebase-körningar. Följ ett urval från anrop
+till vy. Karl stämmer månadsvis av mot leverantörernas fakturor. Förklara
+differenser, periodgränser, abonnemang och ej fördelade belopp. Ange
+avstämningsdatum för en pågående månad. Saknad faktura eller framtida
+utfall står öppet. Spara hänvisningar till belägg i programstatus utan
+att lägga privata fakturor i repot. Särredovisa syntetiska prov och
+driftbelägg. Kortet ger ingen åtkomst till konton eller driftdata.
+
+### Fortsatt utvärdering och dokumentation
 
 **H · Claude Code · Sonnet · medium · AR efter G.**
 Gör en provmall för fallen ovan med verksamhetsteamens facit. Mät korrekt

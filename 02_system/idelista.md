@@ -2,6 +2,92 @@
 
 Idéer att ta upp när de blir aktuella. Prioritet och utformning avgörs då.
 
+## Agenternas samarbetsarkitektur
+
+Idé från Karl 2026-12-19. Gör det möjligt att byta modell, specialist eller
+arbetssätt i ett team utan att bygga om hur hela bolaget samarbetar.
+Skilj fyra ansvar åt i [öppna bolagsuppdrag](oppna_bolagsuppdrag.md).
+
+| Ansvar | Fråga | Exempel vid en regeländring |
+|---|---|---|
+| Orkestrering | Vad behöver göras och av vem? | Ompröva teamvalet om en ny tolkning även berör placeringar. |
+| Delegering | Vem tar emot uppdraget och följer upp svaret? | Beställ en effektanalys med mål, avgränsning och förväntat resultat. Teamet kan begära komplettering. |
+| Resultatdelning | Vilket underlag behöver mottagaren? | Ge aktuarien en behörighetskontrollerad referens till relevant del av tolkningen. |
+| Verifiering | Håller slutsatsen och fick beslutet avsedd effekt? | Följ källversion, beräkning, godkännande och kvitto. Ompröva beroende svar när källan ändras. |
+
+Detta är ansvar som kan kombineras i olika ordning. En enkel fråga kan
+besvaras direkt. En medarbetare kan börja hos sitt eget team. Använd
+[kontraktet för öppna uppdrag](oppna_uppdrag_kontrakt.md) och de beslutade
+gränserna för `team_results` i [B-066](../BESLUTSLOGG.md). Ett utdrag är
+underlag och ger inga nya instruktioner eller mandat.
+
+**Providé.** Ge två varianter av samma fråga där bara den ena kräver ett
+ytterligare team. Kontrollera teamval, källspår och omprövning. Mät även
+antal överlämningar, tokenåtgång och kostnad per godkänd leverans.
+
+## Operativ verksamhetsbevakning
+
+Idé från Karl 2026-12-19. Upptäck när förväntat arbete uteblir, även när
+jobbet som skulle utföra arbetet aldrig startar. Inventera först vad som
+redan täcks av [standardflödet, kontinuitetsarbetet och spårbarheten](driftstart_beslutsforslag.md)
+(AP3, AP6 och AP7), [ärendearbetaren](arendedialog_och_automation.md) och
+operatörscentralen i projekt 10.
+
+1. Ange för varje händelse period, förväntad tid, ansvarigt team, godtagbart
+   verksamhetskvitto och giltiga undantag. Jämför även leveranskalendern med
+   mottagarens tidsgräns och kontrollera att rätt motpart finns.
+2. Låt kod jämföra förväntningar med kvitton utan modellanrop i normalfallet.
+   Skilj på genomfört, ännu inte förfallet, giltigt undantag, uteblivet och
+   okänt när underlag saknas. En jobbstart bevisar inte en bokad betalning.
+3. Visa avvikelsen i operatörscentralen. Skapa eller uppdatera samma ärende
+   för samma händelse, objekt och period. Teamet utreder orsaken och
+   orkestratören samordnar vid behov. Kräv belägg för rättelse innan avslut.
+   Ett saknat kvitto ger aldrig i sig mandat att köra om ett betalningssteg.
+4. Visa senaste lyckade bevakning och upptäck även en tyst bevakare genom
+   en oberoende kontroll. Låt AR följa återkommande fel och falsklarm.
+
+**Providé.** Pröva utebliven lönefil, avbrutet jobb, försenat bankkvitto
+och en otillgänglig logg. Två kontroller ska inte skapa dubbla ärenden.
+När kvittot kommer ska det gå att följa avvikelsen till verifierad effekt.
+Den löpande driftbilden hör hemma i bolaget. [Programstatus](programstatus.md)
+följer införandet av förmågan. Förslaget ändrar inga driftkrav eller mandat.
+
+## Omvärldssimulator för ett AI-drivet tjänstepensionsbolag
+
+Idé från Karl 2026-12-19. Låt en simulerad omvärld skapa händelser som
+bolagets människor och agenter får upptäcka och hantera genom sina vanliga
+arbetsytor. Då kan vi pröva hur organisationen reagerar på en ny situation
+utan att i förväg ange vilka team som ska agera eller i vilken ordning.
+
+Bygg vidare på [motpartskalendern](../src/simulation/counterparty_calendar.py),
+[dess konfiguration](../src/simulation/counterparty_calendar.yaml) och
+[befintliga simuleringar](../src/simulation/). Inventera först vilka
+händelser som redan går att leverera och vilka mottagare som saknas.
+
+| Simulerad avsändare | Exempel på händelser |
+|---|---|
+| Arbetsgivare | Nyanställning, avslutad anställning, löneändring, ny arbetsgivare eller utebliven lönefil |
+| Bank | Delbetalning, försenad betalning, dubbelbetalning eller kvitto som dröjer |
+| Kund eller annan uppgiftslämnare | Kundfråga, begäran om pensionsuttag eller dödsfallsbesked |
+| Marknad eller regelgivare | Marknadsrörelse eller ny fiktiv bestämmelse med framtida giltighetsdag |
+
+Simulatorn levererar syntetiska underlag genom ordinarie ingångar. Bolaget
+äger besluten och ändrar sitt tillstånd genom verksamhetstjänsterna.
+Håll facit utanför agenternas åtkomst. Spara startläge, slumpfrö, kalender,
+scenarioversion och faktiskt levererade händelser så att samma förlopp kan
+upprepas i en [isolerad förhandsmiljö](#digital-tvilling-för-förändringar-och-försök).
+Variera sedan en händelse i taget. Skilj fel i simulatorn från fel i bolaget.
+
+**Första prov.** Låt två kända arbetsgivare ha samma rapporteringsdag.
+En fil kommer i tid och en försenas. Kontrollera att
+[verksamhetsbevakningen](#operativ-verksamhetsbevakning) upptäcker rätt
+avvikelse, att normalfallet fortsätter och att den sena filen behandlas
+exakt en gång. Mät upptäcktstid, tid till verifierad rättelse, mänskliga
+ingripanden och modellkostnad. Bedöm utfallet oavsett vald arbetsordning.
+
+Håll isär försöken och ordinarie leveranser enligt B-064. Idén ändrar
+varken motpartskalendern, arbetsgivarunderlaget eller driftkraven i B-065.
+
 ## Chattrum för agenternas samarbete
 
 När agenter behöver samarbeta kan operatören öppna en chattvy för ärendet eller
