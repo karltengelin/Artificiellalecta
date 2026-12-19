@@ -48,6 +48,7 @@ from services.errors import (
     ConflictError,
     InvalidInputError,
     NotFoundError,
+    ServiceConfigError,
     ServiceError,
 )
 from utils.checksums import canonical_hash
@@ -77,8 +78,17 @@ def policy_ref(ecosystem, ai):
 
 class CompanyMissions:
     def __init__(self, factory, trusted, requests, releases, *, dataset, ai=None, gateways=None, journal_dir=None,
+                 environment="demo", team_services=None, reading_service=None,
                  capital_path=None):
-        self.store = MissionStore(factory, dataset=dataset)
+        if (team_services is None) != (reading_service is None):
+            raise ServiceConfigError("Bolagets team- och lästjänster måste anges tillsammans")
+        with factory() as session:
+            dialect = session.get_bind().dialect.name
+        if dialect == "postgresql" and (environment == "demo" or team_services is None):
+            raise ServiceConfigError("Postgres kräver explicit miljö och separata bolagstjänster")
+        if team_services is not None and not {"aktuarie", "compliance"} <= team_services.keys():
+            raise ServiceConfigError("Bolagets teamtjänster är ofullständiga")
+        self.store = MissionStore(factory, dataset=dataset, environment=environment)
         self.store.initialize()
         self.trusted, self.requests, self.releases = trusted, requests, releases
         self.ai = ai
@@ -96,14 +106,18 @@ class CompanyMissions:
                 "contract": CONTRACT,
             })
             self.teams = team_catalog(self.eco, capital=capital_path is not None)
-        self.team_services = {team: ServiceLayer(session_factory=factory, validation_session_factory=factory,
-                             registry=trusted.registry, register=trusted.register, rules=trusted.rules,
-                             agent_role=f"agent_{team}") for team in ("aktuarie", "compliance")}
+        self.team_services = team_services if team_services is not None else {
+            team: ServiceLayer(session_factory=factory, validation_session_factory=factory,
+                               registry=trusted.registry, register=trusted.register, rules=trusted.rules,
+                               agent_role=f"agent_{team}") for team in ("aktuarie", "compliance")
+        }
         # Kapitalberedningen har ingen anslutning till specialistdata. Orkestratorn läser bolagets aggregat
         # (READING_SKILLS) utan agentroll; verktyg med personuppgifter visas därför aldrig för den.
         self.profile_service = ServiceLayer(registry=trusted.registry, register=trusted.register, rules=trusted.rules)
-        self.reading_service = ServiceLayer(session_factory=factory, validation_session_factory=factory,
-                                            registry=trusted.registry, register=trusted.register, rules=trusted.rules)
+        self.reading_service = reading_service if reading_service is not None else ServiceLayer(
+            session_factory=factory, validation_session_factory=factory,
+            registry=trusted.registry, register=trusted.register, rules=trusted.rules,
+        )
         self.capital = CompanyCapital(capital_path, self.profile_service, lambda: self.ai) if capital_path else None
 
     def start(self, ident, actor, goal):

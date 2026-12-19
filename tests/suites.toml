@@ -103,7 +103,7 @@ dependents = ["agents", "services", "web", "tooling"]
 [suites.web]
 description = "HTTP, formulär och handläggarflöden"
 status = "active"
-tests = ["tests/test_web_actuary.py", "tests/test_web_pensions.py", "tests/test_actuarial_workspace.py", "tests/test_web_valuations.py", "tests/test_web_development.py", "tests/test_development_coder.py", "tests/test_web_case_workspace.py", "tests/test_web_handler_dialogue.py", "tests/test_web_auth.py", "tests/test_web_roles.py", "tests/test_web_company_dialogue.py", "tests/test_web_cases.py", "tests/test_web_changes.py", "tests/test_web_database.py", "tests/test_web_enrollment.py", "tests/test_web_environments.py", "tests/test_web_insured.py", "tests/test_web_insured_listing.py", "tests/test_web_journal.py", "tests/test_web_parameters.py", "tests/test_web_premium_payments.py", "tests/test_web_operator.py", "tests/test_premium_deliveries.py", "tests/test_design_web_css.py", "tests/test_web_capital.py", "tests/test_preview_environment.py"]
+tests = ["tests/test_web_actuary.py", "tests/test_web_pensions.py", "tests/test_actuarial_workspace.py", "tests/test_web_valuations.py", "tests/test_web_development.py", "tests/test_development_coder.py", "tests/test_web_case_workspace.py", "tests/test_web_handler_dialogue.py", "tests/test_web_auth.py", "tests/test_web_roles.py", "tests/test_web_company_dialogue.py", "tests/test_web_company_c3.py", "tests/test_web_cases.py", "tests/test_web_changes.py", "tests/test_web_database.py", "tests/test_web_enrollment.py", "tests/test_web_environments.py", "tests/test_web_insured.py", "tests/test_web_insured_listing.py", "tests/test_web_journal.py", "tests/test_web_parameters.py", "tests/test_web_premium_payments.py", "tests/test_web_operator.py", "tests/test_premium_deliveries.py", "tests/test_design_web_css.py", "tests/test_web_capital.py", "tests/test_preview_environment.py"]
 dependents = ["tooling"]
 
 [suites.data]
@@ -127,6 +127,7 @@ dependents = []
 # Filselektorer gäller alla testfall i filen; ::funktion gäller också parametriseringar.
 [markers]
 postgres = [
+  "tests/test_web_company_c3.py::test_postgres_separata_roller_i_disponibelt_lokalt_kluster",
   "tests/test_company_store_postgres.py",
   "tests/test_premium_month.py::test_premium_journal_postgres_migration_and_concurrent_receipt",
   "tests/test_actuarial_workspace.py::test_actuarial_migration_and_concurrent_submission_postgres",

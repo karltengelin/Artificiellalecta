@@ -6,11 +6,11 @@ C2 är integrerad i main genom `4c60530`. Separata anslutningar för uppdrag
 och aggregat kräver begränsade Postgres-inloggningar. De nekar effektiv
 TEMPORARY. Gemensam rättighet i `svc_test` är kvar och C2b väntar på beslut.
 
-Webbens bolagsfunktion byggs i dag endast för SQLite. `build_company_missions`
-i [databasvalet](../src/web/database.py) returnerar ingen funktion för
-Postgres. [Appen](../src/web/app.py) begränsar uppbyggnaden till demo med
-operatörsinloggning. [Starten](../src/web/__main__.py) håller samma gräns.
-Ingen driftaktivering ingår i C3:s förberedelse.
+Webbens bolagsfunktion är aktiverbar enbart för SQLite-demo.
+[Appen](../src/web/app.py) och [starten](../src/web/__main__.py) behåller
+gränsen. [Databasvalet](../src/web/database.py) har en förberedd byggväg för
+separata förhandsanslutningar. Den anropas inte vid webbstart. Ingen
+driftaktivering ingår i C3.
 
 ## Kan byggas oberoende av TEMP-beslutet
 
@@ -38,6 +38,40 @@ Ingen driftaktivering ingår i C3:s förberedelse.
 De här proven kan köras med SQLite, testdubblar och vid behov en egen lokal
 Postgres-instans. De kräver ingen ändring av gemensamma databasrättigheter.
 Samordna berörda webbfiler och kontrakt med D3 före ändring.
+
+## C3:s avgränsade genomförande
+
+Byggvägen kräver separata fabriker för uppdrag, aggregat, team och betrodd
+validering. Den kontrollerar databas, enbart förhandsschema och kopians
+schemakommentar vid varje anslutning. Dataset-ID härleds från kopians
+metadata och måste stämma med serverns konfiguration. Saknade anslutningar,
+fel kopia eller fel inloggning avvisas. SQLite-demo behåller sin tidigare väg.
+
+De lokala webbproven omfattar två operatörer, ett teamkonto, formulärskydd,
+direktadresser, uppföljning, beslut, utkast, körspår och arkivets ägarfilter.
+Ett separat Postgres-prov använder fem syntetiska inloggningar i ett
+disponibelt loopback-kluster. Det kontrollerar klustrets datakatalog före DDL
+och återställer testets roller, schema och PUBLIC TEMP efteråt. Provet kräver
+uttryckliga `C3_LOCAL_POSTGRES_URL` och `C3_LOCAL_POSTGRES_DIR` och hoppas
+över när de saknas. Ingen verklig förhandskopia eller Lakebase har provats.
+
+## Återstår före E3
+
+- Besluta om PUBLIC TEMP och eventuella namngivna undantag enligt
+  [C2b:s inventering](bolagsroller_c2b_temp_inventering.md). Prova de verkliga
+  separata inloggningarna, deras effektiva rättigheter och schemavgränsningen
+  efter separat godkännande.
+- De befintliga teamrollerna i `svc_test` har replikeringsrätt. C2:s
+  anslutningsspärr avvisar dem. Bedöm detta med rollansvariga före inkoppling.
+  Ingen ändring av roller eller spärrar ingår.
+- Aggregatrollen får endast läsa `company_metrics_aggregate`. Befintliga
+  läsoperationer frågar domäntabeller direkt. Förbered en separat granskad
+  läsväg för de mått som vyn stöder och låt övriga operationer avvisas tills
+  deras skyddade vyer och behov har bedömts. Inga nya rättigheter föreslås här.
+- Webbaktivering, E1:s öppna uppdrag och C4:s Postgres-kontroll av
+  verkställighet kräver egna verifieringar och beslut. `guard_activation`
+  förblir spärrad för Postgres. AP7:s förvaring av journaler och utkast
+  återstår att besluta och prova.
 
 ## Kräver separat beslut och verifiering
 
