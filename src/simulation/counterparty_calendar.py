@@ -5,7 +5,8 @@ period den gäller och hur fakturorna betalas, med samma scenarier som motpartss
 
 - **lönefil** när dagen i månaden är nådd, om arbetsgivaren inte redan har en fil för perioden i databasen och
   filen inte redan ligger i inkorgen (väntande, behandlad eller avvisad). En missad dag (helg) levereras nästa gång;
-- **bankfil** per period med öppna debetfakturor, med inbetalningarna till och med dagen. Tom fil skrivs inte.
+- **bankfil** per period från arbetsgivarens första period, med öppna debetfakturor och inbetalningar
+  till och med dagen. Tom fil skrivs inte.
   Händelse-ID:t är stabilt, så en ny fil med en redan inläst betalning känns igen av `import_bank_file`.
 
 Simulatorn läser databasen men skriver aldrig i den (PA8). Filerna läggs i inkorgen med simulatorns märkning;
@@ -62,7 +63,7 @@ class Scenario(_Strict):
 class EmployerCalendar(_Strict):
     salary_day: int = Field(ge=1, le=28, description="Dag i månaden filen lämnas")
     period_lag_months: int = Field(default=1, ge=0, le=2, description="Filen gäller månaden så här långt bakåt")
-    first_period: date = Field(description="Första perioden kalendern levererar fil för")
+    first_period: date = Field(description="Första perioden kalendern levererar löne- och bankfiler för")
     salary: Scenario = Scenario()
     payment: Payment = Payment()
 
@@ -123,11 +124,17 @@ def deliver(session, inbox: Inbox, facit_root: Path, day: date,
         if file.payload["rows"] and (delivered := _put(inbox, facit_root, "salary", file)):
             out.append(delivered)
 
-    behaviours = {org: entry.payment.behaviour() for org, entry in calendar.employers.items()}
-    employers = session.scalars(select(Employer.id).where(Employer.org_number.in_(behaviours))).all()
+    employers = dict(session.execute(
+        select(Employer.org_number, Employer.id).where(Employer.org_number.in_(tuple(calendar.employers)))
+    ).all())
     periods = session.scalars(select(Invoice.period_month).distinct().where(
-        Invoice.employer_id.in_(employers), Invoice.invoice_type == "debit").order_by(Invoice.period_month)).all()
+        Invoice.employer_id.in_(tuple(employers.values())), Invoice.invoice_type == "debit").order_by(
+            Invoice.period_month)).all()
     for period in periods:
+        behaviours = {org: entry.payment.behaviour() for org, entry in calendar.employers.items()
+                      if org in employers and period >= entry.first_period}
+        if not behaviours:
+            continue
         file = cp.bank_file(session, period, behaviours, as_of=day, seed=calendar.seed,
                             file_reference=f"SIM{cp.VERSION}-BANK-{day:%Y%m%d}-P{period:%Y%m}-S{calendar.seed}")
         if not file.empty and (delivered := _put(inbox, facit_root, "bank", file)):
