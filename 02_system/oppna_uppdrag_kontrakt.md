@@ -148,7 +148,7 @@ ingen allmän faktamodell förrän den prövats där.
 
 ## D3: kontrollerad åtkomst till andra teams resultat (B-066)
 
-Byggt på grenen `claude/d3-team-results`, ännu inte mergat och inte aktiverat. Beslut och motivering:
+För integrationsläge se [programstatus](programstatus.md#arbetskort). Beslut och motivering:
 [B-066](../BESLUTSLOGG.md) och [beslutsförslaget](oppna_uppdrag_d3_beslutsforslag.md). Koden:
 [`team_result_contract.py`](../src/agents/team_result_contract.py) (gränser och kontrakt),
 [`team_results.py`](../src/agents/team_results.py) (betrodd kontroll vid varje läsning),
@@ -224,13 +224,14 @@ Verktyget visas bara i uppdrag med uttryckliga beroenden (`open_request`).
 resultatet måste omprövas och verifieras på nytt (ett nytt uppdrag som `replaces` det gamla) före fortsatt användning.
 
 **Begränsningar kvar.** Bara öppna teamsvar (`answer_open_task`) kan läsas; tolkningar och aktuariefrågor ingår inte.
-Verktyget är inte kopplat till `CompanyMissions`: `TeamResults` binds per deluppdrag först vid aktivering i E.
+D3 innehåller ingen koppling till `CompanyMissions`. E1 binder `TeamResults` per deluppdrag bakom en
+avstängd spärr. Webb och lagring provas tillsammans först i E3 efter C3, E2 och AP1:s rollprov.
 Kapitalförvaltningen ansluts genom ett separat beslut. Att ett tal står i underlaget men används för fel mått, period
 eller enhet fångas fortfarande inte (se strukturerade fakta ovan).
 
 ## E1: öppna uppdrag i uppdragsflödet, bakom en avstängd flagga
 
-Byggt på grenen `claude/e1-oppna-uppdrag`, ännu inte mergat. Funktionen är **avstängd som standard** och aktiveras inte i drift.
+Funktionen är **avstängd som standard**. Följ integration och aktivering i [programstatus](programstatus.md#arbetskort).
 
 **Vad som kopplats.**
 - `coordinate_company_work` har action `order_open` (fälten `references`, `constraints`, `expected_output`, `depends_on`).
@@ -279,7 +280,7 @@ av källor och policy vid återupptagning. (5) Negativa prov för cykler, främm
 Beslut om att låta `answer_actuarial_question` gå upp i öppna uppdrag. Ett litet betalt prov av verktygsschemats storlek
 behöver ett eget beslut och hör till AP4.
 
-## Ändrat utanför de nya filerna
+## Historisk avgränsning för D1–D2
 
 - `results.py`: `TeamAnswer`, konstanter och den skärpta talkontrollen (D1 och D2).
 - `profile.py`: fältet `team_ids` på den effektiva profilen, så att rekommenderade team kan kontrolleras mot
@@ -289,10 +290,9 @@ behöver ett eget beslut och hör till AP4.
 Orörda, enligt avgränsningen: `company_store.py`, databasen, `company_missions.py`, `company_coordination.py`,
 `company_tools.py`, teamkatalogen, `ecosystem.yaml`, orkestratorns instruktion och alla verksamhetsmandat.
 
-## Nästa byggsteg (D3, därefter aktivering i E)
+## Integration efter D3
 
-Ansluter kontraktet och kräver därför ett eget OK: en gren i `Coordination.order` och en i `_run` (den senare
-rör `company_missions.py`, som Codex C1 kan röra), `CoordinationInput` med de nya fälten, katalogens läge per
-team med `unserved` härlett av betrodd kod, `CoordinationAnswer` med motsvarande evidens, orkestratorns instruktion,
-hanteringen ovan av inaktuella resultat (D3) och därefter ett modellprov med riktig modell på nya exempel. Kapital
-saknar öppet intag tills Codex delprojekt 5 tillhandahåller ett.
+Följ [arbetskorten E1–E4](oppna_bolagsuppdrag.md#integration) för ordning och prov.
+Samordna `CoordinationInput`, `CoordinationAnswer`, orkestratorns instruktion och katalogens stöd per team.
+Betrodd kod härleder `unserved`. Öppet intag för kapital kräver ett separat beslut.
+Verkligt modellprov med nya exempel hör till C5 inom beslutad budget.
