@@ -76,9 +76,11 @@ designproblem först när kortet avgränsats och problemet kan återges.
 
 ### Första paret
 
-Kör A och B parallellt i skilda arbetskataloger om ingen redan äger AP1.
-De är läsande utredningar med var sin leverans i chatten. Fortsätt
-kalenderbundet arbete enligt B-064 och B-065 under tiden.
+**A och B är utredda.** A granskade `271f6e0` och B `9e7afeb`.
+Endast dokumentation skiljer versionerna. Utredningarna bygger på kodläsning
+utan nya körprov. Originaluppdragen följer för spårbarhet. Fortsätt med
+[C1 och D1](#nästa-steg-efter-avstämning-av-a-och-b) parallellt med
+kalenderbundet arbete enligt B-064 och B-065.
 
 **A · Codex · GPT-6 Luna · high · AP1 och AP7**
 
@@ -104,32 +106,107 @@ kalenderbundet arbete enligt B-064 och B-065 under tiden.
 > typade åtgärder. Visa hur ett team kan begära komplettering, avstå
 > eller föreslå ytterligare kompetens. Använd proven nedan. Ändra inga filer.
 
-**Gemensam avstämning.** A och B ska peka ut vad som måste sparas för
-att efter omstart kunna se vem som beställde vad, gällande mandat, vilken
-version som granskades och vilka åtgärder som redan utförts. Om B kräver
-ny lagring, lös den frågan före C. En utökad teamkatalog får inte försena
-flytten av dagens verifierade funktioner.
+**A.** [Uppdragslagret](../src/agents/company_store.py) använder SQLite,
+miljön `demo` och revisionskontroll. [Webbanslutningen](../src/web/database.py)
+och [beslutskontrollen](../src/agents/company_decisions.py) har egna spärrar.
+Tabellflytten löser därför bara lagringen.
+
+**B.** Orkestratören kan redan planera, läsa aggregat och fortsätta efter
+specialistsvar. Begränsningarna finns främst i [order](../src/agents/company_coordination.py),
+[körmallarna](../src/agents/company_missions.py), [teamkatalogen](../src/agents/company_team_catalog.py)
+och resultatkontrollen. Behåll den sparade kön med budget, granskning och
+kvitton. Synkron `delegate_to_team` inom ett segment saknar motsvarande
+sparade bolagsuppdrag. Dynamisk upptäckt av verktyg kan vänta.
+
+**Gemensam gräns.** D:s tillägg bedöms rymmas i versionshanterat JSON.
+Bevara beställare, miljö, dataset, mål och preciseringar, mandat, policy,
+kontraktsversion, revision, deluppdrag, beroenden, körnings-ID, käll- och
+resultatversioner, beslut, kvitton och effekter. Stäm av före schemaändring.
 
 ### Nästa steg efter avstämning av A och B
 
-**C · Codex · GPT-6 Luna · high · efter A och överenskommen lagringsgräns.**
-Bygg första avgränsade Postgres-provet för uppdragslagringen i AP1.
-Skapa, läs och uppdatera en revision i isolerad testdatabas. Visa att fel
-ägare och gammal revision nekas och att bara en samtidig uppdatering vinner.
-Bevara SQLite-proven. Leverera prov och nödvändigt lagringsstöd i en gren.
-Webbaktivering, rollinförande i drift och modellval ligger utanför kortet.
-Planera egna följdkort för roller, webb, återstart och K1/K15.
+**Byggordning.** C1 → C2 → C3 och D1 → D2 → D3 möts i E, därefter
+C4 → C5. Kör C1 och D1 i skilda grenar. Båda undviker ändringar i
+`company_missions.py`, webbaktivering, drift och nya mandat. Kontrollera
+delade filer och kontrakt före varje senare parallellstart.
 
-**D · Claude Code · Sonnet · medium · efter B och överenskommet kontrakt.**
-Skriv ett isolerat kontraktsprov för en fri beställning till två befintliga
-team, med skriptade svar. Beställningen bär mål, referenser, avgränsning,
-budget och önskat resultat. Svaret bär resultat, belägg, osäkerhet och
-eventuellt beslutsbehov. Visa att samma kontrakt klarar ett tidigare okänt
-mål och nekar ett otillåtet verkställighetsförsök. Leverera prov och
-minsta kontraktskod. Ändra inga lagringstabeller eller teammandat.
-Samordna med C före ändring av delat uppdragstillstånd.
+#### C1–C5 · Codex · AP1 och AP7
 
-**E · Codex · GPT-6 Luna · high · efter C och D samt AP1:s rollprov.**
+Använd GPT-6 Luna med high för C1–C4. C4 och C5 följer efter E.
+
+**C1 · Lagring och samtidighet.** Anpassa `MissionStore` för isolerad
+Postgres och behåll SQLite-proven. Prova fel ägare, miljö, dataset,
+revision och anspråk. Två separata anslutningar som startar samma nyckel
+och mål ska ge ett uppdrag. Neka ändrat mål med samma nyckel. Vid två
+skrivningar mot samma revision ska exakt en vinna. Kontrollera att okända
+JSON-fält bevaras vid uppdatering. Lämna planeringslogiken orörd.
+
+**C2 · Databasroller efter C1.** Prova en separat uppdragsroll med
+SELECT, INSERT och UPDATE. Migreringsrollen skapar tabellen. Prova nekad
+DDL och DELETE. En rollsträng på en delad sessionsfabrik ger ingen separat
+Postgres-identitet. Prova begränsade anslutningar per team och för aggregat.
+Visa att teamen nekas direktåtkomst till uppdragen och att aggregatrollen
+nekas individdata och skrivning. Granska rättigheterna före införande.
+
+**C3 · Webb efter C2.** Följ starten via `src/web/__main__.py`, `app.py`
+och `database.py`. Prova `/samtal`, `/central/fragor`, äldre adresser,
+följdfrågor, granskning och bilagor. Lagringens `require_operator`
+kontrollerar bara mänsklig aktör. Verifiera webbens `operator_actor` med
+ett teamkonto och isolering mellan två operatörer. Neka fel miljö. Kontrollera
+arkivets separata ägarfilter. Behåll spärren för overifierad verkställighet.
+
+**C4 · Omstart, beslut och AP7 efter E.** Prova verkligt processavbrott
+efter sparat anspråk och efter domänskrivning före svar. Kräv avstämning,
+neka sen återrapportering och visa ett enda kvitto efter återstart.
+Kontrollera ändrad policy, kontrakt och källa. Anpassa `guard_activation`
+för Postgres med verifierad ägare, miljö, dataset, aktuell beslutsversion
+och kvitto. Neka återtaget eller utbytt underlag. Redovisa AP7:s val av
+journalförvaring och prova saknad eller ändrad journal och utkast.
+Kapitalets och utvecklingspilotens demofiler är inga driftbevis.
+
+**C5 · Verksamhetsprov efter C4 och kostnadsavstämning G.** Använd vid
+behov en starkare modell med high för utvärderingen. Förbered K1 och K15
+enligt proven nedan. Spara ett tidigare osynligt fall för att mäta modellens
+självständiga teamval och omplanering. Redovisa skriptade prov, förhandsmiljö
+och faktisk Lakebase-verifiering separat inom beslutade mandat och budget.
+
+#### D1–D3 · Claude Code · Sonnet · medium
+
+**D1 · Isolerat kontrakt.** Prova flera nya mål genom samma öppna ingång
+för aktuarie och Compliance med skriptade svar. Återanvänd teamregister,
+poddar och körprofil. Begränsa eventuell `OPEN_INTAKE` till uppgifter som
+saknas där. Mål, referenser, avgränsning, önskat resultat, `replaces`
+och `depends_on` hör till beställningen. Betrodd kod sätter mandat och
+budget. Kontrollera referensers format, åtkomst, uppdrag och version.
+`TeamAnswer` ska kunna svara, be om komplettering, avstå med skäl eller
+begära människa samt ange belägg, osäkerhet och föreslagna team. Endast
+läsning och beräkning utan personuppgifter. Neka skrivning, även
+`write_draft`, och öppet svar som direkt beslutsgrund för verkställighet.
+Förbered negativt talprov för D2. Ingen aktivering eller ny lagring.
+
+**D2 · Resultatkontroll efter D1.** [Talkontrollen](../src/agents/results.py)
+för slutsvar har en gren för enbart QUESTION eller inga deluppdrag.
+Blandade svar kan falla utanför den. Prova att ett påhittat belopp i
+ett svar från två team nekas och att styrkta tal godtas där de får visas.
+Kontrollera även rapporter. Behåll strängare regler för premieeffekt och
+kapitalanalys. En ny svarstyp får aldrig tyst kringgå kontrollen.
+Krävs före aktivering i E.
+
+**D3 · Omplanering efter D2.** Låt `replaces` ersätta ett tidigare
+delsvar inom samma beställningsversion. Följ `depends_on` även indirekt.
+Om en tolkning ändras ska beroende beräkning och kodbedömning omprövas.
+Neka cirklar, främmande referenser och slutsvar som bygger på inaktuella
+resultat. Bevara historik och beslut. Blockera ersättning av beslutsbundet
+underlag och nya beställningar under granskning. Teamförslag är rådgivande.
+Härled saknad mottagare ur katalogens faktiska stöd för uppgiften.
+Prova att kapital kan hantera Atlas-fallet men saknar öppen mottagning.
+
+#### Integration
+
+**E · Codex · GPT-6 Luna · high · efter C3 och D3 samt AP1:s rollprov.**
+Versionsbind kontrakt och instruktioner. Prova att omplanering överlever
+omstart. En öppen analys kan initiera en separat kontrollerad åtgärd.
+Kräv verifierat underlag, mänskliga beslut och domänkvitton före verkställighet.
 Anslut en öppen läsbeställning till befintlig samordning och körprofil.
 Låt teamet välja verktyg inom sitt mandat. Visa med två omformuleringar
 att svaret går att följa till källa, att saknat underlag ger en fråga
@@ -186,6 +263,20 @@ egen kontroll. Leverera provmatrisen för [klassning och modellval](idelista.md#
 med förväntat antal externa anrop, inklusive noll vid lokal spärr. Ingen installation.
 
 **J · Claude Code · Sonnet · medium · separat dokumentationspass.**
+
+**Idéregister – inventering och utformning.** Utgå från [idélistan](idelista.md),
+backloggen och projektplanerna. Föreslå ett gemensamt Markdown-register med
+stabilt idé-ID, kort titel, ansvarigt projekt, prioritet, beroenden, status
+och länkar till ursprung, eventuella beslut, arbetskort och belägg. Låt
+detaljerna ligga kvar vid källan. Redovisa dubbletter och oklarheter.
+
+Beskriv vem som uppdaterar registret och vilka belägg som krävs för varje
+steg från idé via utredning, beslutsförslag, beslutad, under utveckling och
+verifierad till i drift. Bevara även parkerade och avvisade idéer med skäl.
+Lämna ett registerutkast till K och visa med verkliga exempel hur man hittar
+alla idéer om agenternas självförbättring som ännu väntar på beslut.
+
+**Dokumentationsgenomgång.**
 Inventera konkurrerande nästa steg i MASTER_CONTEXT, ATT_GORA, agentkartan
 och projektplanerna. Redovisa ändringsförslag med källa och rad. Behåll
 historiska beslut, prov och arkiv om flödesmotorn. Skilj dem från aktuella
@@ -194,6 +285,17 @@ med ansvarig, miljö, version, datum, belägg och nästa lucka. Samordna
 redigering av delade dokument enligt AGENTS.md.
 
 **K · Codex · GPT-6 Luna · high · efter J och godkänt val av statuskälla.**
+
+**Idéregister – införande och automatisk kontroll.** Inför J:s överenskomna
+register i `02_system/` och länka det från idélistan och ATT_GORA så att
+både Claude Code och Codex hittar det. Stäm av att varje inventerad idé
+går att följa till sin post, även efter sammanslagning av dubbletter.
+Prova unika ID:n, giltiga statusar, kända beroenden och fungerande länkar.
+Visa att kontrollen upptäcker ett dubbelt ID, en bruten källänk och saknat
+beslutsbelägg för en beslutad idé. En ny idé utan beslut ska godtas.
+Kontrollen ska bara rapportera avvikelser. Verifiera även J:s exempelfråga.
+
+**Kontroll av verksamhetsstatus.**
 Bygg en liten läsande kontroll för ett enda område, exempelvis teamens
 ingångar. Jämför angivna profiler, roller och länkar i vald statuskälla
 med befintliga register. Ge fil och rad vid avvikelse. Prova saknad profil,
