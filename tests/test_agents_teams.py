@@ -131,7 +131,7 @@ class TestKorpolicyn:
             for agent in ("compliance_agent", "actuary_agent")
         }
         common_tools = {"list_regulatory_documents", "read_regulatory_document", "get_product_parameters",
-                        "write_draft", "calculate_premium_preview", *DOCUMENT_TOOLS}
+                        "write_draft", "calculate_premium_preview", "read_team_result", *DOCUMENT_TOOLS}
         assert visible == {"compliance_agent": common_tools, "actuary_agent": common_tools | {
             "get_company_metrics", "get_portfolio_snapshot", "get_premium_flows", "list_valuation_bases",
             "get_valuation_basis", "list_valuation_runs", "get_valuation_run",
@@ -360,7 +360,7 @@ class TestTolkning:
         assert fake.requests[0].output_schema is not None
         assert {t.name for t in fake.requests[0].tools} == {
             "list_regulatory_documents", "read_regulatory_document", "get_product_parameters", "write_draft",
-            "calculate_premium_preview", *DOCUMENT_TOOLS}
+            "calculate_premium_preview", "read_team_result", *DOCUMENT_TOOLS}
         assert "InterpretationProposal" in fake.requests[0].messages[0].text
 
     @pytest.mark.parametrize("year, ok", [("67", True), ("71", False)])

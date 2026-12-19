@@ -140,7 +140,9 @@ def test_intaget_har_bara_aktuarie_och_compliance_och_verktygen_kommer_ur_profil
                                Limits(), ecosystem=pilot.eco, skills=pilot.skills, service=pilot.team_services[team])
         profile = compile_profile(pilot.eco, pilot.skills, pilot.team_services[team], request=request)
         visible = profile.visible()
-        assert {d.skill for d in visible} == set(allowed)
+        # read_team_result ingår i profilen men visas bara i uppdrag med uttryckliga beroenden (D3)
+        assert "read_team_result" in allowed
+        assert {d.skill for d in visible} == set(allowed) - {"read_team_result"}
         assert all(d.kind in OPEN_EFFECTS and not d.pii and not d.parameter_mandate and not d.worklist_mandate
                    for d in visible)
         assert (profile.execution_scope_ref, profile.parameter_change_ref, profile.worklist_ref) == (None,) * 3
@@ -229,7 +231,8 @@ def test_replaces_och_depends_on_prövas_mot_uppdragets_egna_deluppdrag(demo):
 
     inputs = check(demo, state, brief(replaces=ident("gammal"), depends_on=[ident("klar")]))[0]
     assert inputs["replaces"] == ident("gammal")
-    assert inputs["depends_on"] == [{"id": ident("klar"), "result_hash": "hash-klar"}]
+    assert inputs["depends_on"] == [
+        {"id": ident("klar"), "result_hash": "hash-klar", "allowed_parts": ["facts", "sources"]}]
 
     nowhere = ident("finns-inte")
     for field, value in (("replaces", nowhere), ("replaces", ident("annat-team")), ("replaces", ident("tolkning"))):
