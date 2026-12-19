@@ -224,7 +224,8 @@ Verktyget visas bara i uppdrag med uttryckliga beroenden (`open_request`).
 resultatet måste omprövas och verifieras på nytt (ett nytt uppdrag som `replaces` det gamla) före fortsatt användning.
 
 **Begränsningar kvar.** Bara öppna teamsvar (`answer_open_task`) kan läsas; tolkningar och aktuariefrågor ingår inte.
-Verktyget är inte kopplat till `CompanyMissions`: `TeamResults` binds per deluppdrag först vid aktivering i E.
+D3 innehåller ingen koppling till `CompanyMissions`. E1 binder `TeamResults` per deluppdrag bakom en
+avstängd spärr. Webb och lagring provas tillsammans först i E3 efter C3, E2 och AP1:s rollprov.
 Kapitalförvaltningen ansluts genom ett separat beslut. Att ett tal står i underlaget men används för fel mått, period
 eller enhet fångas fortfarande inte (se strukturerade fakta ovan).
 
@@ -238,10 +239,9 @@ eller enhet fångas fortfarande inte (se strukturerade fakta ovan).
 Orörda, enligt avgränsningen: `company_store.py`, databasen, `company_missions.py`, `company_coordination.py`,
 `company_tools.py`, teamkatalogen, `ecosystem.yaml`, orkestratorns instruktion och alla verksamhetsmandat.
 
-## Nästa byggsteg (D3, därefter aktivering i E)
+## Integration efter D3
 
-Ansluter kontraktet och kräver därför ett eget OK: en gren i `Coordination.order` och en i `_run` (den senare
-rör `company_missions.py`, som Codex C1 kan röra), `CoordinationInput` med de nya fälten, katalogens läge per
-team med `unserved` härlett av betrodd kod, `CoordinationAnswer` med motsvarande evidens, orkestratorns instruktion,
-hanteringen ovan av inaktuella resultat (D3) och därefter ett modellprov med riktig modell på nya exempel. Kapital
-saknar öppet intag tills Codex delprojekt 5 tillhandahåller ett.
+Följ [arbetskorten E1–E4](oppna_bolagsuppdrag.md#integration) för ordning och prov.
+Samordna `CoordinationInput`, `CoordinationAnswer`, orkestratorns instruktion och katalogens stöd per team.
+Betrodd kod härleder `unserved`. Öppet intag för kapital kräver ett separat beslut.
+Verkligt modellprov med nya exempel hör till C5 inom beslutad budget.
