@@ -6,7 +6,50 @@ eller beslut av Karl. Kontrollpunkt 8 februari 2027, kodfrys 15 februari
 och planerad genomgång 22–26 februari. Enligt B-065 flyttas hellre datumet
 än att omfattningen minskas.
 
-[Arbetspaket](#arbetspaket) · [Kriterier](#kriterier) · [Arbetskort](#arbetskort) · [Kalender](#kalender) · [Karl](#karls-beslut-och-kontroller) · [Uppdatering](#uppdatering)
+[Återstart](#återstart-efter-uppehåll) · [Arbetspaket](#arbetspaket) · [Kriterier](#kriterier) · [Arbetskort](#arbetskort) · [Kalender](#kalender) · [Karl](#karls-beslut-och-kontroller) · [Uppdatering](#uppdatering)
+
+## Återstart efter uppehåll
+
+> **Startmeddelande till Codex eller Claude Code**
+>
+> Gör en skrivskyddad återstartsavstämning enligt programstatus. Börja med
+> verksamhetsdriften. Redovisa vad som har hänt, vad som saknar belägg,
+> vilka beslut jag behöver fatta och vilka uppdrag som kan köras parallellt.
+> Invänta min avstämning före verksamhetsändringar.
+
+1. **00 · Fastställ nuläget.** Ange dagens affärsdag och senaste verifierade
+   revision på `main`. Jämför [arbetskorten](#arbetskort) med grenarna och
+   tillgängliga slutrapporter från 01, 02, 03 och Claude. Skilj på pushat,
+   mergat och verifierat i drift. Kontrollera särskilt utförarattributionen,
+   C3, E1 och G2. Uppdatera respektive statusrad vid nästa avstämning.
+2. **02 · Stäm av driften först.** Gå från senaste kvitto till dagens datum
+   i [kalendern](#kalender). Kontrollera loggar, schemalagda körningar och
+   eventuell `drift/PAUS`. Statusen `Ready` bevisar ingen körning utan inloggning.
+   Markera uteblivna eller osäkra steg. Kör inte om gamla steg på antagande.
+   Om nya Lakebase-läsningar behövs, stäm av åtkomsten först.
+3. **Karl · Prioritera passerade datum.** Kontrollera novemberperiodens bankdel
+   före decemberstängningen. De fyra händelserna på totalt 87 089,63 kr är
+   [repetitionsutfall](../scripts/simulation/januari_repetition/RAPPORT.md).
+   Matcha mot faktiska bankkvitton och håll CASE-000011 separat. Vid ny
+   affärsdag eller ändrat underlag krävs ny granskning. Manuell tillämpning
+   kräver separat godkännande, samordnad paus och verifierad färsk backup.
+   Följ sedan upp AVK, stängning, A8, utbetalning och löneleverans i datumordning.
+   Kontrollera kalender B:s införande, migration och en hel belagd SF10-vecka
+   före skarp standarddrift.
+4. **00 · Lägg om planen.** Samla [Karls beslut](#karls-beslut-och-kontroller)
+   i prioritetsordning. Bedöm om två premieperioder, stängningar och övriga
+   [kritiska beroenden](#kritiska-beroenden) ryms före kontrollpunkten.
+   Föreslå vid behov ett nytt datum enligt B-065.
+
+**Fördela kvarvarande arbete efter avstämningen.** Hoppa över redan
+verifierade steg. Följ [byggordningen](oppna_bolagsuppdrag.md#integration).
+
+| Ansvarig | Nästa arbete att pröva |
+|---|---|
+| 01 · AP1/AP7 | Granska C3, TEMP och teamrollernas replikeringsattribut. Verifiera aggregatläsning via skyddad vy. Samordna E3 med Claude efter E2 och rollproven, sedan E4 och C4–C5. |
+| Claude Code | Följ upp E1 och fortsätt med E2 parallellt med oberoende C3-arbete. Prova ersatta resultat, beroenden, versionsbindning och omstart. |
+| 03 · AP4 | Granska G2. När anropskostnader kan följas, prioritera G4 före G3 och därefter G5. Samla månadsunderlag för G6. Stäm av faktisk debitering och D10 före nya betalda prov. |
+| 00 · Övriga spår | Se [kompletterande uppdrag](#förslag-till-kompletterande-uppdrag). Prioritera register och styrning i AP5/AP6/AP8, två AP9-ärenden, kundidentitet och inkorg samt ALM-metod inför 31 januari. Ta AP10-beslut efter januarikvitton. Följ upp medarbetarvyer i F och dokumentation och idéregister i J–K. |
 
 ## Närmast
 
