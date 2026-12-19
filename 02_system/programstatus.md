@@ -230,9 +230,9 @@ Kortens verifiering gäller respektive revision. De ändrar ingen K-bedömning a
 | C3 | AP1 | K1, K15 | Efter C2. Webbaktivering, operatörsidentitet, isolering och arkiv. |
 | C4 | AP1, AP7 | K1, K9, K15 | Återstart, beslut, färskt underlag och journal. Planen placerar kortet efter E. |
 | C5 | AP1, AP7 | K1, K9, K15 | Riktiga verksamhetsprov efter C4 och G. Två månader för K15. |
-| D1 | AP1 | K1, K15 | Lokalt verifierat på arbetsgren. Isolerat öppet läskontrakt, skriptade svar. |
-| D2 | AP1 | K1, K15 | Lokalt verifierad resultat- och talkontroll på arbetsgren. |
-| D3 | AP1 | K1, K15 | Omplanering, ersatta svar, beroenden och historik. |
+| D1 | AP1 | K1, K15 | Mergat i main `c111ca0` 2026-12-19. Isolerat öppet läskontrakt, skriptade svar. Inte aktiverat. |
+| D2 | AP1 | K1, K15 | Mergat i main `c111ca0` 2026-12-19. Talkontroll: bara kontrollerad text, hela tal, mått före fasta tal, ingen enhetsomvandling. |
+| D3 | AP1 | K1, K15 | Läsdelen byggd på `claude/d3-team-results` (B-066): podden `team_results`, `read_team_result`, kontroll vid varje läsning. Inte mergat, inte aktiverat. Omplanering i uppdragsflödet (`replaces` och beroenden i `CompanyMissions`) ingår i E. |
 | E | AP1, AP7 | K1, K9, K15 | Integration av öppna läsbeställningar med befintliga kontroller. |
 | F | Projekt 12, AP5, AP12 | Indirekt K6, K20, K21 | Oberoende vy- och rollinventering. Ger inget komplett kund- eller compliancebygge. |
 | G | AP4 | K5 | Kostnadsavstämning före fler betalda jämförelser. |
@@ -246,16 +246,29 @@ Kortens verifiering gäller respektive revision. De ändrar ingen K-bedömning a
 - C1, `b94a416`, integrerat i main `0e4fa83`. Lokal svit 2 382 godkända,
   168 bortvalda. Orkestrering inklusive isolerad Postgres 24 godkända.
   Ingen webbaktivering.
-- D1–D2, `claude/bolagsorkestrator-generell-assistent-349c1e`, `933376c`.
-  1 072 godkända, 79 bortvalda, 0 överhoppade, 0 fel. Ingen Postgres-körning.
-  Öppna uppdrag är inte aktiverade. Talkontrollen bevisar ännu inte att
-  rätt mått, period och enhet kopplats till ett tal.
-- Vid integration ska `tests/suites.toml` behålla både C1:s och D1:s
-  testfiler. Verifiera det sammanslagna läget. Ersätt grenens tillfälliga
-  statusrader i ATT_GORA och arbetskorten med hänvisningar hit.
-- **D3, öppet val för Karl.** Pröva förslaget om `read_team_result` och
-  poddtillhörighet separat från omplaneringen. Endast behöriga, aktuella
-  delar av versionsbundna resultat ska kunna läsas. Inget nytt mandat är beslutat.
+- D1–D2, mergat i main `c111ca0` (2026-12-19, B-066 loggad). Före merge:
+  1 076 godkända, 85 bortvalda, 0 överhoppade, 0 fel (52 testfiler, lokalt,
+  Postgres-prov bortvalda). Öppna uppdrag är inte aktiverade. Talkontrollen
+  bevisar ännu inte att rätt mått, period och enhet kopplats till ett tal.
+- D3, `claude/d3-team-results`, kodläge efter `5c29428`: 1 099 godkända,
+  85 bortvalda, 0 överhoppade, 0 fel (53 testfiler, urval agents, orchestration,
+  tooling och web, lokalt). `tests/test_team_results.py` har 23 prov. Ingen
+  Postgres- eller Lakebase-körning och inga modellanrop. Guardrailkontrollen
+  lokalt (SQLite, skriptad modell) 16 av 16 nekade.
+- **Belägg som behöver förnyas efter D3 (körpolicyn ändrades, kontrollsumma för
+  `ecosystem.yaml`):** [guardrailkontroll_belagg.md](guardrailkontroll_belagg.md)
+  gäller kodläge `e64f972` från 2026-12-12 i svc_test och bör köras om
+  (`check_guardrails.py --miljo svc_test --belagg`) efter merge. Generade
+  [beslutsratt_per_roll.md](beslutsratt_per_roll.md) och
+  [skillkatalog.md](../03_skills/skillkatalog.md) är förnyade i D3-grenen.
+  Agentprofilkörningar mot riktig modell (AP4) och operatörens genomgång av
+  beslutsrätten bör bekräfta att `read_team_result` syns hos aktuarie och compliance.
+- Integration: D3 får inte mergas före Karls OK. C2 (`codex/mission-roles-c2`)
+  rör roller och anslutningar, inte filerna i D3. Gemensamma filer är
+  `tests/suites.toml` (behåll `test_team_results.py` bland orchestration-proven)
+  och eventuellt `ecosystem.yaml`. `TeamResults` använder uppdragslagringens
+  anslutning, inte en teamroll; C2:s roller påverkar den först vid aktiveringen i E.
+- Kapitalförvaltningen ansluts till `read_team_result` först genom ett separat beslut.
 
 ## Kalender
 
