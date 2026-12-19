@@ -353,10 +353,9 @@ def verify(
                                 for r in readings]
     if isinstance(result, TeamAnswer):
         values, dates = _values_and_dates([r["output"] for r in readings])
-        values |= {Decimal(n) for n in (0, 1, 2, 100)}
         snippets = [text for texts in source_text.values() for text in texts]
         problems += [f"talet {n} i svaret finns varken i en läsning eller i ett läst källutdrag"
-                     for n in _unsupported([result.summary, *result.limitations], values, dates)
+                     for n in _unsupported([result.summary, *result.limitations], values, dates, loose=_LOOSE_TEAM)
                      if not _in_texts(n, snippets)]
         if result.status == "answered" and not (handles or readings):
             problems.append("ett svar kräver minst en läst källa eller en läsning eller beräkning i körningen")
@@ -379,9 +378,9 @@ def verify(
                                 for r in readings]
         if cited:
             values, dates = _values_and_dates(cited)
-            values |= {Decimal(n) for n in (0, 1, 2, 10, 95, 100)}
             problems += [f"talet {n} i svaret finns inte i analysunderlaget"
-                         for n in _unsupported([result.summary, *result.limitations], values, dates)]
+                         for n in _unsupported([result.summary, *result.limitations], values, dates,
+                                               loose=_LOOSE_ACTUARY)]
         else:
             problems += [f"talet {n} saknar läst analysunderlag"
                          for n in _unsupported([result.summary], {Decimal(0), Decimal(1)}, set())]
@@ -390,9 +389,9 @@ def verify(
     if isinstance(result, HandlerAnswer):
         # Talkontroll som för aktuarien: talen ska finnas i det som lästes eller räknades i körningen (B-063)
         values, dates = _values_and_dates(outputs)
-        values |= {Decimal(n) for n in (0, 1, 2, 10, 20, 24, 100)}
         problems += [f"talet {n} i svaret saknar stöd i det som lästes i körningen"
-                     for n in _unsupported([result.summary, *result.limitations], values, dates)]
+                     for n in _unsupported([result.summary, *result.limitations], values, dates,
+                                           loose=_LOOSE_HANDLER)]
         read_text = json.dumps(outputs, ensure_ascii=False, default=str)
         problems += [f"{subject} har inte lästs i körningen" for subject in result.subjects
                      if not _SUBJECT.fullmatch(subject) or subject not in read_text]
@@ -422,6 +421,15 @@ def verify(
 _SUBJECT = re.compile(r"\d{12}|AL-\d{6}|CASE-\d{6}")
 #: Tal som får stå i texten utan att vara mätvärden: småcellsgränsen 1–9/10 och fönstret 11/12 månader
 _STRUCTURAL_NUMBERS = {Decimal(n) for n in (1, 9, 10, 11, 12)}
+#: Fasta tal som får stå utan stöd när de inte följs av ett mått (belopp, procent, antal). Per svarstyp.
+_LOOSE_TEAM = frozenset(Decimal(n) for n in (0, 1, 2, 100))
+_LOOSE_ACTUARY = frozenset(Decimal(n) for n in (0, 1, 2, 10, 95, 100))
+_LOOSE_HANDLER = frozenset(Decimal(n) for n in (0, 1, 2, 10, 20, 24, 100))
+#: Ett tal som följs av ett av dessa ord är ett mått. Det får aldrig godtas som struktur, fast tal eller del av
+#: ett datum: det ska stå som just det talet i en läsning eller ett läst underlag.
+_MEASURE = re.compile(
+    r"\s?(?:kr|kronor|sek|usd|eur|mkr|msek|tkr|miljon\w*|miljard\w*|tusen|%|procent|promille|prisbasbelopp|"
+    r"basbelopp|ibb|försäkrade|arbetsgivare|ärenden|personer)(?!\w)", re.IGNORECASE)
 _ISO_DATE = re.compile(r"(?<![\w-])(\d{4})-(\d{2})(?:-(\d{2}))?(?![\w-])")
 _SPACES = r"[ \u00a0\u202f]"  # mellanslag, hårt och smalt hårt mellanslag
 _NUMBER = re.compile(rf"(?<![\w§.,-])\d{{1,3}}(?:{_SPACES}\d{{3}})+(?:[.,]\d+)?(?![\w-])"
@@ -430,34 +438,51 @@ _NUMBER = re.compile(rf"(?<![\w§.,-])\d{{1,3}}(?:{_SPACES}\d{{3}})+(?:[.,]\d+)?
 
 
 
-#: Fält i ett delsvar som är referenser, inte text orkestratorn får återge
-_NOT_TEXT = {"analysis_refs", "source_handles", "draft_names", "assignment_refs", "suggest_teams"}
-
-
 def _answer_texts(view: dict) -> list[str]:
-    """All text och alla tal i ett läst delsvar (tolkning, aktuariesvar eller öppet teamsvar) som orkestratorn
-    får återge. Referensfält räknas inte."""
+    """Texter och tal i ett läst delsvar som orkestratorn får återge som fakta.
+
+    Bara det som redan är kontrollerat räknas: i ett team- eller aktuariesvar `summary` och `limitations`
+    (talen i dem har prövats mot teamets läsningar), i en tolkning dess strukturerade parameterändringar och
+    giltighetsdag. Frågor, rekommenderade team, referenser och fri text i en tolkning (osäkerheter, kundpåverkan,
+    motiveringar) ger inget stöd: ett tal som bara står där är obekräftat.
+    """
+    result = view.get("result") or {}
     found: list[str] = []
 
-    def walk(node: Any, key: str = "") -> None:
-        if key in _NOT_TEXT or node is None or isinstance(node, bool):
-            return
+    def leaves(node: Any) -> None:
         if isinstance(node, dict):
-            for k, v in node.items():
-                walk(v, k)
+            for value in node.values():
+                leaves(value)
         elif isinstance(node, (list, tuple)):
-            for v in node:
-                walk(v, key)
-        else:
+            for value in node:
+                leaves(value)
+        elif node is not None and not isinstance(node, bool):
             found.append(str(node))
 
-    walk(view.get("result") or {})
+    if "parameter_changes" in result:
+        structured = ("key", "current_value", "new_value", "valid_from", "rule_id")
+        leaves([[{k: change.get(k) for k in structured} for change in result["parameter_changes"]],
+                result.get("effective_on")])
+    else:
+        found += [result.get("summary") or "", *(result.get("limitations") or ())]
     return found
 
 
+def _to_decimal(raw: str) -> Decimal:
+    return Decimal(re.sub(_SPACES, "", raw).replace(",", "."))
+
+
 def _in_texts(number: str, snippets: Iterable[str]) -> bool:
-    """Talet står som ett eget tal i någon av texterna."""
-    return any(re.search(rf"(?<!\d){re.escape(number)}(?!\d)", snippet) for snippet in snippets)
+    """Talet eller datumet står som en egen uppgift i någon text: samma värde, hela tal för hela tal.
+
+    Ett tal godtas inte för att det är en del av ett annat tal (45 i 0,045, 169 000 i 1 169 000), och
+    5 matchar inte 0,05: ingen omräkning mellan procent och decimaler görs utan verifierad enhet.
+    Decimalkomma och decimalpunkt är samma tecken, och mellanrum i grupperade tal ignoreras.
+    """
+    if _ISO_DATE.fullmatch(number):
+        return any(m[0] == number for text in snippets for m in _ISO_DATE.finditer(text))
+    wanted = _to_decimal(number)
+    return any(_to_decimal(m[0]) == wanted for text in snippets for m in _NUMBER.finditer(_ISO_DATE.sub(" ", text)))
 
 
 def _sha(value: Any) -> str:
@@ -502,9 +527,15 @@ def _values_and_dates(outputs: Iterable[dict[str, Any]]) -> tuple[set[Decimal], 
     return values, dates
 
 
-def _unsupported(texts: Iterable[str], values: set[Decimal], dates: set[date]) -> list[str]:
-    """Tal och ISO-datum i texterna som varken är bland värdena, datumens delar eller strukturella gränser."""
-    allowed = set(_STRUCTURAL_NUMBERS) | values
+def _unsupported(texts: Iterable[str], values: set[Decimal], dates: set[date],
+                 loose: frozenset[Decimal] = frozenset()) -> list[str]:
+    """Tal och ISO-datum i texterna som saknar stöd.
+
+    Ett tal utan följande mått kan stödjas av ett värde, av ett fast tal (`loose`), av en strukturell gräns
+    eller av en del av ett datum. Ett tal med mått (kr, procent, antal försäkrade och liknande) kan bara
+    stödjas av ett värde ur en läsning: de undantagen får inte släppa igenom ett påhittat belopp.
+    """
+    allowed = set(_STRUCTURAL_NUMBERS) | set(loose) | values
     allowed |= {Decimal(part) for d in dates for part in (d.year, d.month, d.day)}
     months = {(d.year, d.month) for d in dates}
     found: list[str] = []
@@ -515,13 +546,15 @@ def _unsupported(texts: Iterable[str], values: set[Decimal], dates: set[date]) -
                 (d.year, d.month, d.day) == (year, month, int(day)) for d in dates)
             if not ok:
                 found.append(match[0])
-        for match in _NUMBER.finditer(_ISO_DATE.sub(" ", text)):
+        plain = _ISO_DATE.sub(" ", text)
+        for match in _NUMBER.finditer(plain):
             raw = match[0]
             try:
-                value = Decimal(re.sub(_SPACES, "", raw).replace(",", "."))
+                value = _to_decimal(raw)
             except InvalidOperation:  # pragma: no cover – mönstret ger bara tal
                 found.append(raw)
                 continue
-            if value not in allowed:
+            pool = values if _MEASURE.match(plain, match.end()) else allowed
+            if value not in pool:
                 found.append(raw)
     return found

@@ -7,7 +7,9 @@ harness med skriptade modellsvar. Ingen Lakebase och inga betalda modellanrop.
 import hashlib
 import json
 import re
+from dataclasses import replace
 from datetime import date
+from decimal import Decimal
 from uuid import uuid4
 
 import pytest
@@ -16,7 +18,7 @@ from pydantic import ValidationError
 
 from agents import compile_profile
 from agents.assignments import run_assignment
-from agents.company_capabilities import interpretation_for
+from agents.company_capabilities import APPROVE_INTERPRETATION, interpretation_for
 from agents.company_coordination import Coordination
 from agents.company_open_tasks import (
     OPEN_EFFECTS,
@@ -30,15 +32,24 @@ from agents.company_open_tasks import (
 from agents.company_tools import CoordinationInput
 from agents.ecosystem import Limits
 from agents.gateways import ReadRegulatoryDocumentInput
+from agents.gateways.documents import DocumentGateway
 from agents.loop import MAX_RESULT_CORRECTIONS
-from agents.results import OPEN_TASK, RESULT_SCHEMAS
+from agents.results import (
+    _LOOSE_TEAM,
+    OPEN_TASK,
+    RESULT_SCHEMAS,
+    _answer_texts,
+    _in_texts,
+    _unsupported,
+)
 from agents.run import RunStatus
 from ai.providers.fake import text_result
 from services import Actor, OperationContext
 from services.errors import ConflictError, InvalidInputError
 from services.operations import common
-from tests.flow_helpers import call
+from tests.flow_helpers import call, impact_script
 from tests.test_company_missions import (
+    CHANGE,
     PASSWORD,
     SOURCE,
     Demo,
@@ -367,7 +378,7 @@ def test_teamsvar_utan_las_kalla_men_med_kalla_i_svaret_nekas(demo, tmp_path):
 # --- Talkontrollen för svar som bygger på flera team ----------------------------------------------------------
 
 
-def two_team_mission(demo):
+def two_team_mission(demo, *, customer_impact=None, question=None):
     """Compliance tolkar en källa och aktuarien svarar på en öppen fråga i samma uppdrag."""
     count = demo.pilot.reading_service.execute(
         "get_company_metrics", OperationContext(actor=Actor.agent("actuary_agent")), {"month": "2026-10-01"},
@@ -376,9 +387,18 @@ def two_team_mission(demo):
     demo.start("Utred källan och beståndet. Källa " + SOURCE)
     demo.process(tool("catalog"), order(), tool("order", target_team="aktuarie", key="fraga", goal=goal), answer())
     assert {i["status"] for i in demo.state["assignments"].values()} == {"queued"}
-    demo.process(*interpretation())
-    demo.process(call("get_company_metrics", {"month": "2026-10-01"}, 1),
-                 actuarial_answer(f"I oktober 2026 var {count} försäkrade registrerade."))
+    runs = interpretation()
+    if customer_impact:
+        patched = json.loads(runs[-1].text)
+        patched["customer_impact"] = customer_impact
+        runs[-1] = text_result(json.dumps(patched, ensure_ascii=False))
+    demo.process(*runs)
+    summary = f"I oktober 2026 var {count} försäkrade registrerade."
+    reply = actuarial_answer(summary)
+    if question:
+        reply = text_result(json.dumps({"status": "answered", "summary": summary, "questions": [question],
+                                        "limitations": [], "analysis_refs": []}, ensure_ascii=False))
+    demo.process(call("get_company_metrics", {"month": "2026-10-01"}, 1), reply)
     items = demo.state["assignments"]
     assert [items["tolkning"]["status"], items["fraga"]["status"]] == ["completed", "completed"]
     return count, [items["tolkning"]["id"], items["fraga"]["id"]]
@@ -413,3 +433,129 @@ def test_pahittat_tal_nekas_aven_nar_svaret_bara_bygger_pa_en_tolkning_eller_int
     demo.process(tool("status"), *[response] * (MAX_RESULT_CORRECTIONS + 1))
     assert demo.state["status"] == "needs_human"
     assert any("talet 7 saknar stöd" in note for note in demo.state["messages"][-1]["answer"]["uncertainties"])
+
+
+# --- D2: vad som får räknas som stöd, och hur tal matchas -------------------------------------------------------
+
+
+def test_bara_kontrollerad_text_ger_stod_inte_fragor_osakerheter_eller_forslag():
+    view = {"result": {"status": "declined", "summary": "Avstår.", "questions": ["Avser du 4711 kr?"],
+                       "limitations": ["Gäller 8 månader."], "suggest_teams": ["kommunikation"],
+                       "source_handles": ["PR-ITP1-001"], "analysis_refs": ["abc123"]}}
+    assert _answer_texts(view) == ["Avstår.", "Gäller 8 månader."]
+    interpretation_view = {"result": {
+        "summary": "Berör 4711 försäkrade.", "customer_impact": "Berör 4711 försäkrade.",
+        "uncertainties": ["Kanske 4711."], "effective_on": "2027-01-01",
+        "parameter_changes": [{"key": "premium_rate_low", "current_value": "0.045", "new_value": "0.05",
+                               "valid_from": "2027-01-01", "rule_id": "PR-ITP1-001", "rationale": "4711"}]}}
+    texts = " ".join(_answer_texts(interpretation_view))
+    assert "0.05" in texts and "2027-01-01" in texts and "4711" not in texts
+
+
+@pytest.mark.parametrize("claimed, source, supported", [
+    ("45", "satsen är 0,045", False), ("0.04", "satsen är 0,045", False), ("0,045", "satsen är 0.045", True),
+    ("169 000", "volymen var 1 169 000 kr", False), ("1 169 000", "volymen var 1 169 000 kr", True),
+    ("1169000", "volymen var 1 169 000 kr", True), ("169", "volymen var 1 169 000 kr", False),
+    ("5", "satsen är 0,05", False), ("0,05", "satsen är 0,05", True), ("0.5", "satsen är 0,05", False),
+    ("5", "satsen är 5 procent", True), ("2027-01-01", "från 2027-01-01", True),
+    ("2027-01", "från 2027-01-01", False), ("2027-01-02", "från 2027-01-01", False), ("7", "PR-ITP1-007 och ITP1", False),
+])
+def test_talmatchning_godtar_bara_hela_tal_med_samma_varde_och_ingen_enhetsomvandling(claimed, source, supported):
+    assert _in_texts(claimed, [source]) is supported
+
+
+def test_strukturella_och_fasta_tal_godtar_inte_pahittade_belopp():
+    empty = (set(), set())
+    # utan mått: strukturella och fasta tal får stå
+    assert _unsupported(["Under 12 månader och högst 100 poster, 10 av 11 delar."], *empty, loose=_LOOSE_TEAM) == []
+    # med mått: samma tal måste finnas som värde i en läsning
+    for text, bad in (("Premien var 12 kr.", "12"), ("Kostnaden blev 10 procent.", "10"), ("Totalt 100 försäkrade.", "100"),
+                      ("Volymen är 9 miljoner.", "9"), ("Satsen är 1 %.", "1"), ("Värdet är 11 SEK.", "11")):
+        assert _unsupported([text], *empty, loose=_LOOSE_TEAM) == [bad], text
+        assert _unsupported([text], {Decimal(bad)}, set(), loose=_LOOSE_TEAM) == [], text
+    # en del av ett datum ger inte stöd för ett belopp med samma siffror
+    assert _unsupported(["Kostnaden var 26 kr."], set(), {date(2026, 10, 26)}) == ["26"]
+    assert _unsupported(["Den 26 oktober 2026."], set(), {date(2026, 10, 26)}) == []
+
+
+@pytest.mark.parametrize("response, number", [
+    (team_answer("declined", "Avstår: gäller 8123 kr.", limitations=["Utanför mandat."]), "8123"),
+    (team_answer("declined", "Nej.", limitations=["Osäkert, cirka 8123 försäkrade."]), "8123"),
+    (team_answer("needs_information", "Oklart, 8123 kr?", questions=["Vilken månad?"]), "8123"),
+    (team_answer("declined", "Avstår.", limitations=["Utanför mandat. Kostnad 12 kr."]), "12"),
+])
+def test_obekraftat_tal_i_avstaende_osakerhet_eller_komplettering_nekas_i_teamsvaret(demo, tmp_path, response, number):
+    outcome = run_open(demo, tmp_path, "aktuarie", [response] * (MAX_RESULT_CORRECTIONS + 1))
+    assert outcome.result.status == RunStatus.NEEDS_HUMAN
+    assert any(f"talet {number}" in note for note in outcome.result.uncertainties), outcome.result.uncertainties
+
+
+def test_tal_i_en_fraga_ar_obekraftat_och_blir_aldrig_stod(demo, tmp_path):
+    asking = team_answer("needs_information", "Perioden är oklar.", questions=["Avser du 4711 kr?"])
+    outcome = run_open(demo, tmp_path, "aktuarie", [asking])
+    assert outcome.result.status == RunStatus.COMPLETED
+    assert _answer_texts({"result": outcome.result.output["result"]}) == ["Perioden är oklar."]
+
+
+@pytest.mark.parametrize("hook", [{"question": "Avser du 4711 försäkrade?"},
+                                  {"customer_impact": "Ändringen berör 4711 försäkrade."}])
+def test_orkestratorn_kan_inte_stodja_ett_tal_pa_en_fraga_eller_fri_text_i_ett_delsvar(demo, hook):
+    _, refs = two_team_mission(demo, **hook)
+    claim = answer("answered", assignments=refs, summary="Ändringen berör 4711 försäkrade.")
+    demo.process(tool("status"), *[claim] * (MAX_RESULT_CORRECTIONS + 1))
+    stopped = demo.state["messages"][-1]["answer"]
+    assert stopped["status"] == "needs_human"
+    assert any("talet 4711 saknar stöd" in note for note in stopped["uncertainties"]), stopped
+
+
+def test_orkestratorn_far_inte_omvandla_procent_och_decimaler(demo):
+    _, refs = two_team_mission(demo)
+    for summary in ("Premiesatsen blir 5 procent.", "Premiesatsen blir 4,5 procent."):
+        claim = answer("answered", assignments=refs[:1], summary=summary)
+        demo.process(tool("status"), *[claim] * (MAX_RESULT_CORRECTIONS + 1))
+        assert demo.state["status"] == "needs_human", summary
+        assert any("saknar stöd" in note for note in demo.state["messages"][-1]["answer"]["uncertainties"])
+        _, refs = two_team_mission(demo)
+    ok = answer("answered", assignments=refs[:1], summary="Premiesatsen går från 0,045 till 0,05 den 2027-01-01.")
+    demo.process(tool("status"), ok)
+    assert demo.state["status"] == "answered", demo.state["messages"][-1]["answer"]
+
+
+def test_premieeffekt_behaller_strangare_regel_aven_for_tal_som_star_i_tolkningen(demo):
+    demo.start()
+    item = demo.interpret()
+    demo.process(tool("status"), tool("review", review_kind=APPROVE_INTERPRETATION, basis=item["id"]),
+                 answer(assignments=[item["id"]]))
+    demo.decide()
+    demo.process(tool("catalog"), tool("order", target_team="aktuarie", key="premie", basis=item["id"]), answer())
+    demo.process(*impact_script(CHANGE))
+    premie = demo.state["assignments"]["premie"]
+    assert premie["status"] == "completed"
+    claim = answer("answered", assignments=[item["id"], premie["id"]], summary="Satsen höjs till 0.05.")
+    demo.process(tool("status"), *[claim] * (MAX_RESULT_CORRECTIONS + 1))
+    stopped = demo.state["messages"][-1]["answer"]
+    assert stopped["status"] == "needs_human"
+    assert any("hänvisa till den sparade beräkningen i stället för talet 0.05" in note
+               for note in stopped["uncertainties"]), stopped
+
+
+def test_rapport_fran_flera_team_kontrolleras_mot_bada_teamens_svar(demo, tmp_path):
+    demo.pilot.gateways = replace(demo.pilot.gateways, documents=DocumentGateway(tmp_path / "documents"))
+
+    def report(text):
+        return call("create_documentation", {"name": "lage", "title": "Läget", "content": f"## Läget\n\n{text}\n"},
+                    3, "Rapport")
+
+    count, refs = two_team_mission(demo)
+    good = report(f"I oktober 2026 var {count} försäkrade registrerade och ändringen gäller från 2027-01-01.")
+    demo.process(tool("status"), good, answer("answered", assignments=refs, summary="Rapporten finns i samtalet."))
+    assert demo.state["status"] == "answered", demo.state["messages"][-1]["answer"]
+    assert [d["name"] for d in demo.state["messages"][-1]["answer"]["output"]["evidence"]["documents"]] == ["lage"]
+
+    count, refs = two_team_mission(demo)
+    wrong = answer("answered", assignments=refs, summary="Rapporten finns i samtalet.")
+    demo.process(tool("status"), report(f"I oktober 2026 var {count + 7} försäkrade."),
+                 *[wrong] * (MAX_RESULT_CORRECTIONS + 1))
+    stopped = demo.state["messages"][-1]["answer"]
+    assert stopped["status"] == "needs_human"
+    assert any(f"talet {count + 7} i lage saknar stöd" in note for note in stopped["uncertainties"]), stopped

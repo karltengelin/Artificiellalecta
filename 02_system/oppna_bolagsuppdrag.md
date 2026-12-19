@@ -174,7 +174,7 @@ och faktisk Lakebase-verifiering separat inom beslutade mandat och budget.
 
 **Status 2026-12-19.** D1 är byggt och lokalt verifierat på
 `claude/bolagsorkestrator-generell-assistent-349c1e`, ännu inte mergat och inte
-aktiverat. D2 är delvis genomfört på samma gren. D3 är inte påbörjat; ett designförslag
+aktiverat. D2 är genomfört på samma gren, lokalt verifierat och inte mergat. D3 är inte påbörjat; ett designförslag
 finns i [kontraktsdokumentet](oppna_uppdrag_kontrakt.md). Ingen ny lagring.
 
 **D1 · Isolerat kontrakt.** Prova flera nya mål genom samma öppna ingång
