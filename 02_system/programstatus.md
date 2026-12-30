@@ -162,10 +162,9 @@ debitering, CLI-användningsvärde och fördelad licenskostnad. [G4](finops_g4.m
 visar D10 och angivna teamtak per period. Okänd kostnad och öppna
 reservationer särredovisas. Ingen gemensam teknisk budgetspärr är införd.
 
-- **G3** finns på `codex/finops-g3-arbete` (`1684e33`). 03 rapporterar 23
-  godkända riktade prov. Grenen skiljer rotens egen kostnad från hela
-  kedjans kostnad och räknar varje anrop en gång. Integrering återstår.
-- **Nästa steg.** Granska G3 inför merge och bygg sedan läsvyn G5.
+- **G3** integreras från `1684e33`. 03 rapporterar 23 godkända riktade prov.
+  Rotens egen kostnad skiljs från hela kedjans kostnad och varje anrop räknas en gång.
+- **Nästa steg.** Bygg läsvyn G5 efter publicerad integration.
   Samla underlag till G6 nu.
 - **Karl.** Stäm av faktiska projekthänförliga debiteringar från 12 december
   per period och betalväg, inklusive externa CLI. D10 är 50 USD för bygge
