@@ -289,6 +289,9 @@ Kontrollen gäller även de typade uppdragen. Indirekta underlag påverkar aktua
 | Slutsvar | Ett svar som hänvisar till ett inaktuellt eller ersatt deluppdrag nekas. Ett `answered` måste redovisa allt utfört arbete som fortfarande gäller. |
 | När svaret sparas | Samma kontroll görs i sparningens transaktion. Har underlaget ändrats går uppdraget till `needs_human`. Inaktuellt arbete som inte använts noteras i `evidence.excluded`. |
 
+Slutsvarets text får vara kort. Vad svaret bygger på bärs av `assignment_refs` och beläggen (deluppdrag, team, körning,
+kontrollsummor, källor, beroenden och `excluded`), inte av att texten återger det.
+
 **Ersättning.** `order_open` tar `replaces`. Det ersatta deluppdraget får statusen `superseded` och behåller
 resultat, källor och körning som historik. Ersättningen nekas om det ersatta tillhör ett annat team eller en
 annan beställningsversion, körs eller har avbrutits, redan är ersatt, bär ett beslut eller en granskning, eller

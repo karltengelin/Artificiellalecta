@@ -225,7 +225,40 @@ def test_ett_slutsvar_som_bygger_på_den_gamla_analysen_blir_aldrig_godkänt(dem
     assert any("är inaktuellt" in p for p in last_answer(demo)["uncertainties"])
 
 
-# --- ett väsentligt annorlunda uppdrag genom samma mekanism --------------------------------------------------------
+def test_ett_kort_slutsvar_bär_fullständig_maskinell_spårbarhet(demo, sources):
+    """Texten får vara kort: vad svaret bygger på, och vad som inte använts, bärs av betrodd kods belägg."""
+    rule_and_consequence(demo)
+    refs = [item(demo, k)["id"] for k in ("bestand", "regel", "konsekvens")]
+    demo.process(tool("status"), answer("answered", assignments=refs, summary="Klart."))
+
+    assert demo.state["status"] == "answered", last_answer(demo)
+    output = last_answer(demo)["output"]
+    assert output["result"]["summary"] == "Klart."
+    traced = {entry["id"]: entry for entry in output["evidence"]["assignments"]}
+    assert list(traced) == refs
+    runs = {run["run"]: run["assignment"] for run in demo.state["runs"]}
+    for key in ("bestand", "regel", "konsekvens"):
+        saved, entry = item(demo, key), traced[item(demo, key)["id"]]
+        assert (entry["team"], entry["run"], entry["result_hash"]) == (saved["team"], saved["run"], saved["result_hash"])
+        assert canonical_hash(saved["result"]) == entry["result_hash"]
+        assert runs[entry["run"]] == saved["id"] and journal(demo, entry["run"])
+    assert traced[refs[1]]["sources"][0]["handle"] == SOURCE and traced[refs[1]]["sources"][0]["sha256"]
+    assert [d["id"] for d in traced[refs[2]]["depends_on"]] == [refs[1]]
+    assert "excluded" not in output["evidence"]
+
+
+def test_ett_kort_slutsvar_efter_ändrad_källa_redovisar_det_utelämnade_maskinellt(demo, sources):
+    rule_and_consequence(demo)
+    change_source(sources)
+    demo.process(tool("status"), answer("answered", assignments=[item(demo, "bestand")["id"]], summary="Klart."))
+
+    assert demo.state["status"] == "answered", last_answer(demo)
+    evidence = last_answer(demo)["output"]["evidence"]
+    assert [(e["key"], e["id"]) for e in evidence["excluded"]] == [
+        (k, item(demo, k)["id"]) for k in ("regel", "konsekvens")]
+    assert all(e["reason"] for e in evidence["excluded"])
+    assert [entry["id"] for entry in evidence["assignments"]] == [item(demo, "bestand")["id"]]
+
 
 
 def test_annat_uppdrag_komplettering_precisering_och_avstående_från_onödig_omkörning(demo, sources):

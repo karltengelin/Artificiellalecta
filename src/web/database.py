@@ -157,9 +157,10 @@ def build_company_missions(settings, service, requests, releases, *, ai=None, co
                 registry=service.registry, register=service.register, rules=service.rules,
             ) for name, factory in connections.teams.items()
         }
-        reading_service = ServiceLayer(
-            session_factory=company_session_factory("aggregates", factory=guarded(connections.aggregates)),
-            registry=service.registry, register=service.register, rules=service.rules,
+        from services.company_metrics_view import company_view_service
+
+        reading_service = company_view_service(
+            company_session_factory("aggregates", factory=guarded(connections.aggregates)), service,
         )
         return CompanyMissions(
             mission_factory, trusted, requests, releases, dataset=settings.dataset_ref,
