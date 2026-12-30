@@ -52,6 +52,41 @@ När kvittot kommer ska det gå att följa avvikelsen till verifierad effekt.
 Den löpande driftbilden hör hemma i bolaget. [Programstatus](programstatus.md)
 följer införandet av förmågan. Förslaget ändrar inga driftkrav eller mandat.
 
+## Fristående driftmiljö för schemalagda jobb
+
+Förslag 2026-12-30 · AP3, AP4, AP6 och AP7. Pröva om bolagets dagliga
+arbete kan fortsätta när operatörens dator är avstängd. Börja med
+simulator, standardflöde i torrläge och ärendearbetare i en isolerad
+miljö. Utvärdera därefter agentjobb, FinOps och säkerhetskopiering.
+
+- Jämför nuvarande Windows-lösning med en separat körmiljö utifrån
+  kostnad, tillgänglighet, åtkomst, uppdateringar och återställningstid.
+- Prova att en enda miljö i taget får utföra varje jobb. Verifiera
+  gemensam paus, lås och överlämning utan dubbletter när en värd försvinner.
+- Låt [verksamhetsbevakningen](#operativ-verksamhetsbevakning) från en
+  oberoende plats upptäcka uteblivna kvitton. Prova med avstängd värd.
+
+Första beslutet gäller om ett avgränsat försök är motiverat. Leverantör,
+driftflytt, kostnadstak och nya behörigheter är öppna frågor.
+
+## Återställ hela bolaget i en tom miljö
+
+Förslag 2026-12-30 · AP6 och AP7. Utvidga
+[befintliga återställningsprov](backup_beslutsforslag.md) med ett scenario
+där ursprungsmiljön är otillgänglig. [Decemberkörningen](programstatus.md#ap3-standardflödet-skarpt)
+visade varför även databasens struktur behöver kunna återskapas.
+
+1. Inventera vad som kan återskapas från versionsstyrd kod och migrationer,
+   vad som finns i kopiorna och vad som behöver säkras separat. Ta med
+   roller, rättigheter, policyer, journaler, filer, beslut och kvitton.
+2. Återställ i en tom, isolerad miljö med egna identiteter och spärrade
+   externa effekter. Håll driftens hemligheter utanför kopior och Git.
+3. Kontrollera schema inklusive villkor och sekvenser, kontrollsummor,
+   radantal, saldon, nekad obehörig åtkomst och spår från beslut till kvitto.
+   Återuppta ett avbrutet uppdrag utan att upprepa en redan utförd åtgärd.
+4. Mät tidsåtgång och hur mycket arbete som skulle gå förlorat.
+   Jämför med beslutade kontinuitetsmål eller föreslå mål om de saknas.
+
 ## Omvärldssimulator för ett AI-drivet tjänstepensionsbolag
 
 Idé från Karl 2026-12-19. Låt en simulerad omvärld skapa händelser som
