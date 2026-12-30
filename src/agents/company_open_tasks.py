@@ -95,6 +95,22 @@ class OpenBrief(BaseModel):
         return [{"id": v} if isinstance(v, str) else v for v in value] if isinstance(value, list) else value
 
 
+@dataclass(frozen=True)
+class OpenTasks:
+    """Det som krävs för att ta emot öppna uppdrag. Finns bara när betrodd konfiguration slagit på funktionen (E1).
+
+    Ingen användare, modell eller uppdragspost kan skapa den. `CompanyMissions` bygger den, och bara om den själv
+    konstruerats med `open_tasks=True`.
+    """
+
+    ecosystem: Ecosystem
+    skills: SkillRegistry
+    services: Mapping[str, ServiceLayer]
+
+    def intake(self) -> dict[str, str]:
+        return {team: item.purpose for team, item in OPEN_INTAKE.items()}
+
+
 def open_skills(ecosystem: Ecosystem, skills: SkillRegistry, service: ServiceLayer, team: str) -> tuple[str, ...]:
     """Verktygen ett team har i ett öppet uppdrag: det som teamledarens profil redan öppnar för read och compute,
     utan personuppgifter, mandatkrav, delegering eller förslag som kräver godkännande."""
@@ -275,3 +291,23 @@ def _dependencies(state: dict, items: dict, brief: OpenBrief) -> list[dict]:
 def allowed_parts_of(dependency: dict) -> tuple[str, ...]:
     """Delarna ett sparat beroende ger läsrätt till. Saknas listan (äldre post) gäller minsta mängden."""
     return tuple(dependency.get("allowed_parts") or DEFAULT_PARTS)
+
+
+def order_open(state: dict, data, gateways, support: OpenTasks) -> tuple[dict[str, Any], str, str]:
+    """`order_open` ur verktygsindata till `(inputs, förmåga, schema)`. Ingen uppdragsspecifik förgrening: teamet väljer
+    själv verktyg inom sin profil (`open_request`). E1 nekar det som ännu inte kan hanteras säkert:
+    `replaces` finns inte i verktygskontraktet och ett beroende måste vara ett färdigt öppet uppdrag."""
+    if data.source or data.basis or data.review_kind:
+        raise InvalidInputError("order_open tar varken source, basis eller review_kind")
+    items = {item["id"]: item for item in current_items(state)}
+    for dep in data.depends_on:
+        if dep.id not in items or items[dep.id]["capability"] != OPEN_TASK:
+            raise InvalidInputError("Ett beroende måste vara ett tidigare öppet uppdrag i den här beställningsversionen")
+    try:
+        brief = OpenBrief(key=data.key, target_team=data.target_team or "", goal=data.goal or "",
+                          references=data.references, constraints=data.constraints,
+                          expected_output=data.expected_output, depends_on=data.depends_on)
+    except ValueError as exc:
+        raise InvalidInputError(f"Ogiltig öppen beställning: {exc}") from exc
+    return open_inputs(state, brief, gateways=gateways, ecosystem=support.ecosystem, skills=support.skills,
+                       services=support.services)

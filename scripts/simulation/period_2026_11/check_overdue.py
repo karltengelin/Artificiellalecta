@@ -11,7 +11,9 @@ och vad bevakningen skulle göra (nytt ärende, eskalering eller inget), med gra
 som inte hör till oktobers rester stoppar punkten.
 
     python scripts/simulation/period_2026_11/check_overdue.py                     # granskning
-    python scripts/simulation/period_2026_11/check_overdue.py --apply --backup backups/<mapp> --reviewed-checksum <summa>
+    python scripts/simulation/period_2026_11/check_overdue.py --apply --backup backups/<mapp> --reviewed-checksum <summa> --executor codex
+
+Utföraren anges uttryckligen i loggens motivering. Utelämnad utförare lämnar motiveringen utan namn.
 
 Databasen väljs med DATABASE_URL. Resultatet skrivs till `logs/simulation/paket-a-2026-11/check_overdue_<dag>_*.json`.
 """
@@ -25,6 +27,7 @@ import common as c
 
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 c.add_common_arguments(parser, "Kör bevakningen (annars bara granskning)")
+parser.add_argument("--executor", choices=tuple(c.EXECUTORS), help="Utförare som anges i körmotiveringen")
 args = parser.parse_args()
 
 from sqlalchemy import select
@@ -82,7 +85,7 @@ if not args.apply:
 c.require_backup(args.backup)
 c.require_reviewed(preview, args.reviewed_checksum)
 before = c.counts(eng)
-result = c.call(eng, day, "check_overdue_invoices", {})
+result = c.call(eng, day, "check_overdue_invoices", {}, executor=args.executor)
 for a in result.actions:
     print(f"{a.invoice_number}: {a.action} {a.case_number}, {a.days_overdue} dagar, {a.open_sek} kr")
 want = sorted((p["invoice"], p["action"]) for p in preview["overdue"] if p["action"] != "none")
