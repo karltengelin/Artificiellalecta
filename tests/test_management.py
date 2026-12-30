@@ -308,6 +308,40 @@ def test_v2_cost_precision_and_unsent_attempts_in_local_projection(tmp_path):
     assert result.unknown == 1 and result.attempts == 2
 
 
+def test_finops_budget_periods_and_unverified_d10():
+    from datetime import UTC, datetime
+    from decimal import Decimal
+
+    from ai.costs import CostRecord
+    from management.finops_budget import company_d10, month_bounds, team_period
+
+    start, end = month_bounds(datetime(2026, 12, 31, 23, 30, tzinfo=UTC), "Europe/Stockholm")
+    assert start.month == 1 and start.year == 2027 and end.month == 2
+    base = {"timestamp": start, "category": "test", "team": "compliance"}
+    charge = CostRecord(record_id="invoice:1", attempt_id="cli", basis="direct_billed", amount=3,
+                        source_ref="receipt:1", **base)
+    estimate = CostRecord(record_id="attempt:cli", attempt_id="cli", basis="subscription_value", amount=8, **base)
+    unknown = CostRecord(record_id="attempt:unknown", **base)
+    old = charge.model_copy(update={"record_id": "old", "timestamp": datetime(2026, 12, 11, tzinfo=UTC)})
+    report = company_d10([charge, charge, estimate, unknown, old], until=end, reservations=Decimal(2))
+    assert report["direct_usd"] == 3 and report["remaining_upper_bound_usd"] == 47
+    assert report["verified_remaining_usd"] is None and report["open_reservations_usd"] == 2
+    assert report["unknown"] == ["attempt:unknown"] and not report["enforced"]
+    team = team_period([charge, estimate, unknown], start=start, end=end, limits_usd={"compliance": Decimal(10)})
+    assert team["compliance"]["direct_usd"] == 3 and not team["compliance"]["enforced"]
+
+
+def test_finops_parallel_readers_cannot_reserve_shared_budget():
+    from datetime import UTC, datetime
+
+    from management.finops_budget import company_d10
+
+    until = datetime(2027, 2, 8, tzinfo=UTC)
+    first, second = company_d10([], until=until), company_d10([], until=until)
+    assert first["verified_remaining_usd"] is second["verified_remaining_usd"] is None
+    assert not first["enforced"] and not second["enforced"]
+
+
 def test_identical_real_attempts_survive_but_declared_file_copies_do_not_double_count(tmp_path):
     rows = calls(tmp_path, ["0.10", "0.10"])
     rows[1] = rows[0]
