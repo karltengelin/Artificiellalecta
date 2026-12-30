@@ -8,9 +8,12 @@ B-009). Se 02_system/ai_abstraktion.md §6.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Literal
 
@@ -26,22 +29,34 @@ DEFAULT_CONFIG_PATH = Path(__file__).with_name("ai_config.yaml")
 class Price(BaseModel):
     """Pris i USD per 1M tokens. Cachepriser faller tillbaka på inputpriset."""
 
-    input: float
-    output: float
-    cached_input: float | None = None
-    cache_write: float | None = None
+    input: float = Field(ge=0, allow_inf_nan=False)
+    output: float = Field(ge=0, allow_inf_nan=False)
+    cached_input: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    cache_write: float | None = Field(default=None, ge=0, allow_inf_nan=False)
 
     def cost_usd(self, usage: Usage) -> float:
+        return round(float(self.cost_decimal(usage)), 6)
+
+    def cost_decimal(self, usage: Usage) -> Decimal:
+        """Behåll precisionen tills beloppet presenteras."""
         cached = usage.cached_input_tokens
         written = usage.cache_write_tokens
         uncached = max(usage.input_tokens - cached - written, 0)
+        def rate(value: float) -> Decimal:
+            return Decimal(str(value))
+
         total = (
-            uncached * self.input
-            + cached * (self.cached_input if self.cached_input is not None else self.input)
-            + written * (self.cache_write if self.cache_write is not None else self.input)
-            + usage.output_tokens * self.output
+            uncached * rate(self.input)
+            + cached * rate(self.cached_input if self.cached_input is not None else self.input)
+            + written * rate(self.cache_write if self.cache_write is not None else self.input)
+            + usage.output_tokens * rate(self.output)
         )
-        return round(total / 1_000_000, 6)
+        return total / Decimal(1_000_000)
+
+    def version(self, model_ref: str) -> str:
+        """Innehållsreferens för den använda lokala prisuppsättningen."""
+        payload = json.dumps([model_ref, self.model_dump()], sort_keys=True, separators=(",", ":"))
+        return "sha256:" + hashlib.sha256(payload.encode()).hexdigest()
 
 
 class Capabilities(BaseModel):
@@ -56,7 +71,7 @@ class ModelSpec(BaseModel):
     ref: str  # "anthropic:claude-opus-5"
     provider: str  # nyckel under providers:
     model: str  # leverantörens modell-ID
-    price: Price
+    price: Price | None = None
     capabilities: Capabilities = Field(default_factory=Capabilities)
     options: dict[str, Any] = Field(default_factory=dict)  # adapterspecifika flaggor
 

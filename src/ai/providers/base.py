@@ -14,7 +14,15 @@ from ai.errors import (
     ProviderUnavailableError,
     RateLimitError,
 )
-from ai.types import Effort, Message, ProviderState, StopReason, ToolCall, ToolSpec, Usage
+from ai.types import (
+    Effort,
+    Message,
+    ProviderState,
+    StopReason,
+    ToolCall,
+    ToolSpec,
+    Usage,
+)
 
 
 @dataclass(frozen=True)
@@ -41,6 +49,13 @@ class ProviderResult:
     model: str  # modell-ID enligt leverantörens svar
     request_id: str | None = None
     provider_state: ProviderState | None = None
+    usage_known: bool = True
+
+
+def usage_is_known(usage: Any) -> bool:
+    """Saknade tokenfält får inte tolkas som en verifierad nollförbrukning."""
+    return all(type(getattr(usage, name, None)) is int and getattr(usage, name) >= 0
+               for name in ("input_tokens", "output_tokens"))
 
 
 class Provider(Protocol):

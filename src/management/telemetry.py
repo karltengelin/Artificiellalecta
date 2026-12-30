@@ -56,7 +56,7 @@ class Manifest(BaseModel):
 class Entry(BaseModel):
     """Endast dessa fält får passera till den lokala projektionen."""
     timestamp: datetime
-    schema_version: Literal[1] = 1
+    schema_version: Literal[1, 2] = 1
     event_id: str | None = Field(default=None, max_length=100)
     attempt_id: str | None = Field(default=None, max_length=100)
     seq: int | None = Field(default=None, gt=0)
@@ -64,6 +64,8 @@ class Entry(BaseModel):
     outcome: Literal["ok", "error", "skipped"] | None = None
     # Representationsgräns för trasiga loggar, inte ett verkställt kostnadstak.
     cost_usd: Decimal | None = Field(default=None, ge=0, le=1000000, allow_inf_nan=False)
+    cost_amount: Decimal | None = Field(default=None, ge=0, le=1000000, allow_inf_nan=False)
+    cost_basis: Literal["price_estimate", "unknown", "not_sent"] | None = None
     team: str | None = Field(default=None, max_length=64)
     model_ref: str | None = Field(default=None, max_length=150)
     run_id: str | None = Field(default=None, pattern=r"^[a-zA-Z0-9_-]{1,64}$")
@@ -232,7 +234,10 @@ def read_telemetry(manifest_path: Path | None, *, environment_id: str, dataset_r
             continue
         if item["kind"] != "calls" or not (scoped or item["environment_id"] is None):
             continue
-        amount = Decimal(str(item["cost_usd"])) if item["cost_usd"] is not None else None
+        if item.get("cost_basis") == "not_sent":
+            continue
+        raw_amount = item.get("cost_amount") if item.get("cost_amount") is not None else item["cost_usd"]
+        amount = Decimal(str(raw_amount)) if raw_amount is not None else None
         if not scoped:
             result.unallocated_known = (result.unallocated_known or Decimal(0)) + (amount or Decimal(0))
             result.unallocated_unknown += amount is None

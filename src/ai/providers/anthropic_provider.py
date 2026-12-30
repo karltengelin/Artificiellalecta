@@ -16,7 +16,12 @@ from typing import Any
 import anthropic
 
 from ai.config import ProviderConfig
-from ai.providers.base import ProviderRequest, ProviderResult, map_sdk_error
+from ai.providers.base import (
+    ProviderRequest,
+    ProviderResult,
+    map_sdk_error,
+    usage_is_known,
+)
 from ai.types import Message, ProviderState, StopReason, ToolCall, ToolSpec, Usage
 
 PROVIDER_TYPE = "anthropic"
@@ -152,22 +157,23 @@ class AnthropicProvider:
                 )
 
         usage = response.usage
-        cached = usage.cache_read_input_tokens or 0
-        written = usage.cache_creation_input_tokens or 0
+        cached = (getattr(usage, "cache_read_input_tokens", 0) or 0)
+        written = (getattr(usage, "cache_creation_input_tokens", 0) or 0)
         details = getattr(usage, "output_tokens_details", None)
         return ProviderResult(
             text="".join(texts),
             tool_calls=tuple(tool_calls),
             stop_reason=_STOP_REASONS.get(response.stop_reason or "", "other"),
             usage=Usage(
-                input_tokens=usage.input_tokens + cached + written,
-                output_tokens=usage.output_tokens,
+                input_tokens=(getattr(usage, "input_tokens", 0) or 0) + cached + written,
+                output_tokens=getattr(usage, "output_tokens", 0) or 0,
                 cached_input_tokens=cached,
                 cache_write_tokens=written,
                 reasoning_tokens=getattr(details, "thinking_tokens", 0) or 0,
             ),
             model=response.model,
             request_id=getattr(response, "_request_id", None),
+            usage_known=usage_is_known(usage),
             provider_state=ProviderState(
                 provider=PROVIDER_TYPE, model=request.model, payload=payload
             ),
