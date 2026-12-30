@@ -2,6 +2,27 @@
 
 Idéer att ta upp när de blir aktuella. Prioritet och utformning avgörs då.
 
+## Certa-plugin i kundens egen AI-assistent
+
+Idé från Karl 2026-12-30. Allt fler använder en personlig agent i ChatGPT, Claude
+eller liknande. Låt kunden koppla Certa till sin egen assistent och fråga om sin
+tjänstepension där. Assistenten hämtar uppgifterna från Certa efter att kunden
+har loggat in och godkänt åtkomsten.
+
+- **Enkla frågor.** "Vad är mitt kapital?" och "Hur länge har jag tjänat in pension?"
+- **Svårare frågor.** "Hur har andra med en liknande karriär valt att ta ut sin
+  pension, och vad blev utfallet?" Det kräver särskilda analysverktyg och ett
+  jämförelsebestånd på Certas sida.
+
+En och samma MCP-server kan användas från båda assistenterna. Pluginet blir en
+tredje ingång till kundsidan, bredvid kundportalen (AP12) och chattboten (AP13),
+med samma kundidentitet och tjänstelager. Assistenten väljer bland färdiga
+verktyg och får aldrig fri tillgång till databasen.
+
+[Förstudien](certa_plugin_forstudie.md) beskriver krav, arkitektur, skydd och
+byggordning. Kundsidan är sluten enligt B-065 (D13), så en extern koppling
+behöver ett eget beslut. Idén ändrar inte omfånget för genomgången vecka 8.
+
 ## Agenternas samarbetsarkitektur
 
 Idé från Karl 2026-12-19. Gör det möjligt att byta modell, specialist eller
