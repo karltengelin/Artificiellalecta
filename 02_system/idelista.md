@@ -312,7 +312,8 @@ reglerna och hur lokala undantag dokumenteras och godkänns.
 
 ## Lokal modell för bolagets agenter
 
-*Införandeförslag från diskussionen 2026-12-07. Installation och modellprov återstår.*
+*Införandeförslag från diskussionen 2026-12-07. Modellvalet uppdaterades 2026-12-30 för
+Karls nya dator. Installation och modellprov återstår.*
 
 Ge bolagets agenter en lokal modell som tredje leverantör bredvid OpenAI och
 Anthropic. Börja med svenska dokumentfrågor, sammanfattningar, ärendeklassning
@@ -323,17 +324,36 @@ källhänvisning. Samma modellserver kan senare provas för utvecklingsarbete.
 
 ### 1. Installera och välj en modell på den egna datorn
 
-Den kontrollerade Windowsdatorn har GTX 1070 med 8 GiB grafikminne och 16 GiB RAM.
-**Qwen3.5 4B** är första kandidaten. Ollamas paket på omkring 4 GB ger utrymme
-att prova kort svensk text och verktygsanrop. Jämför med **Gemma 4 E4B** i
-varianten `gemma4:e4b-it-qat` (omkring 6,1 GB) om Qwen missar en förmåga
-piloten behöver. **Qwen4-35B-A3B** kan provas separat på en maskin med mer
-minnesutrymme. Ollamas paket listas kring 36–37 GB redan före minnet som
-behövs för körningen. Välj modell efter faktisk kvalitet, svarstid och
-minnesförbrukning på pilotfallen.
-[Qwen3.5 4B](https://ollama.com/library/qwen3.5:4b),
-[Gemma 4 E4B](https://ollama.com/library/gemma4:e4b-it-qat),
-[Qwen4](https://ollama.com/library/qwen4)
+Den nya datorn har GeForce RTX 5070 Ti med 16 GB grafikminne, Ryzen 7 9800X3D,
+32 GB RAM och 2 TB SSD. Grafikminnet sätter gränsen. En modell på omkring 12B
+ryms helt på kortet med plats kvar för längre underlag.
+
+| Modell | Paket | Användning |
+|---|---|---|
+| **Hemma 12B** (Gemma 4 12B, svenskanpassad av NAISS) | 7–10 GB | Förstaval att prova för `fast`, därefter enskilda uppgifter i `standard` |
+| `gemma4:12b` | 8 GB | Installeras först, finns direkt i Ollama. Referens för Hemma |
+| `gpt-oss:20b` | 14 GB | Snabbt alternativ. Ryms knappt, och svenska resultat saknas |
+| `qwen3.6:35b-a3b` | 23 GB | Svårare resonemang. Delas mellan grafikkort och RAM |
+
+Täta 27B-modeller (17–19 GB) väntas bli för långsamma för agentkörningar.
+`qwen4:35b-a3b` (37 GB) är för stor när Windows och Certa också ska köra.
+
+I EuroEvals svenska chattlista 2026-12-30 har Hemma 12B v0.7 87,2 för att följa
+instruktioner och 69,7 för verktygsanrop. Claude Haiku 5.5 har 87,0 och 76,5.
+Jämförelsen är ungefärlig, eftersom modellerna delvis är testade på olika urval.
+En komprimerad version kan vara något sämre. Verktygsanropen är alltså det
+viktigaste att prova. Räkna inte med att en lokal modell ersätter rollen `deep`.
+
+Hemma är en forskningsmodell under Gemmas licens. De komprimerade filer som
+hittades för nyare versioner är gjorda av en utomstående användare. Granska
+källa och version före nedladdning. Välj modell efter faktisk kvalitet, svarstid
+och minnesförbrukning på pilotfallen.
+[EuroEval](https://euroeval.com/leaderboards/swedish),
+[Hemma](https://huggingface.co/naiss-se),
+[Gemma 4](https://ollama.com/library/gemma4/tags),
+[gpt-oss](https://ollama.com/library/gpt-oss/tags),
+[Qwen3.6](https://ollama.com/library/qwen3.6/tags),
+[Qwen4](https://ollama.com/library/qwen4/tags)
 
 Installera Ollama med Windowsinstallationen. Låt servern lyssna på
 `127.0.0.1:11434`, sätt `OLLAMA_NO_CLOUD=1` i serverns miljö och starta om
@@ -343,13 +363,14 @@ uppgift.
 [Ollamas lokala läge](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features)
 
 ```powershell
-ollama pull qwen3.5:4b
-ollama run qwen3.5:4b
+ollama pull gemma4:12b
+ollama run gemma4:12b
 ```
 
 Börja runt 4 000 tokens kontext och kontrollera faktiskt kontextfönster och
 fördelning mellan GPU och CPU med `ollama ps` i en annan terminal medan
-modellen är laddad. Prova en svensk uppgift utan internet efter nedladdningen.
+modellen är laddad. En 12B-modell ska ligga helt på GPU:n. Koppla gärna skärmen
+till moderkortet, så att mer grafikminne blir ledigt. Prova en svensk uppgift utan internet efter nedladdningen.
 Anteckna modellversion, svarstid vid första och följande anrop samt hur lång
 kontext som fungerar med rimlig svarstid. Öka kontexten först när ett valt
 arbetsfall kräver det. [Kontext och minnesanvändning](https://docs.ollama.com/context-length)
@@ -380,6 +401,11 @@ Registrera Ollama som egen leverantör i en separat demokonfiguration via
 `base_url` och en lokal platshållare för SDK:ns nyckelfält. Stäng av
 OpenAI-specifika anropsflaggor som den lokala servern saknar stöd för,
 till exempel begäran om krypterad resonemangshistorik.
+Ett prov 2026-12-30 mot en låtsasserver visade att OpenAI-adaptern fungerar med
+lokal `base_url` och enbart ändrad konfiguration. Verktygsloop, strukturerade svar
+och en riktig modell är inte provade. Platshållarnyckeln måste anges uttryckligen
+med `api_key_env`. Utan den skickar SDK:n molnnyckeln i `OPENAI_API_KEY` till
+den lokala servern, om variabeln är satt.
 Ollama stöder den statslösa formen av Responses API. Verifiera särskilt
 verktygsresultat över flera modellsteg och Pydantic-validerade svar. Om
 anrop eller svar behöver översättas, gör det i `src/ai/providers/`.
