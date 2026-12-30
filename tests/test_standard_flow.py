@@ -423,3 +423,89 @@ def test_salary_report_finns_for_historiken(db):
     approve_by_hand(db, "LON-2026-10")
     with db.session_factory() as s:
         assert len(s.scalars(select(SalaryReport)).all()) == 2
+
+# Sekvensens subprocessgräns provas utan anslutning till Lakebase.
+def test_sf10_sekvens_isolerad_och_saker(tmp_path):
+    import json
+    import sqlite3
+    from scripts.operations.run_daily_sequence import run_sequence
+
+    scripts = {
+        "leverans": "scripts/simulation/deliver_counterparty_files.py",
+        "torrkörning": "scripts/operations/run_standard_flow.py",
+        "arbetare": "scripts/agents/run_case_worker.py",
+    }
+    stub = """import sqlite3, sys
+from pathlib import Path
+root = Path(__file__).resolve().parents[2]
+stage = STAGE
+mode = (root / "mode").read_text()
+assert sys.argv[1:3] == ["--db", "demo"]
+print("private_canary_password", file=sys.stderr)
+print("private_canary_password")
+with sqlite3.connect(root / "test.db") as db:
+    db.execute("insert into calls values (?)", (stage,))
+if stage == "leverans":
+    if mode == "delivery_failure":
+        sys.exit(2)
+    if mode == "paused":
+        print("Standardflödet är pausat")
+    else:
+        folder = root / "inkorg"
+        folder.mkdir(exist_ok=True)
+        path = folder / "file.json"
+        if not path.exists():
+            path.write_text("{}")
+        print("Motpartskalendern 2026-12-30: levererat lönefiler 1, bankfiler 0.")
+elif stage == "torrkörning":
+    assert "--dry-run" in sys.argv and "--once" in sys.argv
+    if mode == "flow_failure":
+        sys.exit(3)
+    if mode == "paused":
+        print("Standardflödet är pausat")
+    else:
+        db = sqlite3.connect(root / "test.db")
+        db.execute("insert into effects values (1)")
+        db.rollback()
+        db.close()
+        print("Standardflöde SF-20261230-130656 (torrkörning, standard-flow-v1@667629ec8ac1, affärsdag 2026-12-30):")
+else:
+    assert "--once" in sys.argv
+    print("Behandlade köposter: 0. Uppföljning: inga.")
+"""
+    for stage, name in scripts.items():
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(stub.replace("STAGE", repr(stage)), encoding="utf-8")
+    with sqlite3.connect(tmp_path / "test.db") as db:
+        db.executescript("create table calls (stage text); create table effects (value integer);")
+
+    for mode, expected_code, expected in (
+        ("normal", 0, ["leverans", "torrkörning", "arbetare"]),
+        ("normal", 0, ["leverans", "torrkörning", "arbetare"]),
+        ("flow_failure", 1, ["leverans", "torrkörning", "arbetare"]),
+        ("delivery_failure", 1, ["leverans", "arbetare"]),
+        ("paused", 0, ["leverans", "torrkörning", "arbetare"]),
+    ):
+        (tmp_path / "mode").write_text(mode)
+        with sqlite3.connect(tmp_path / "test.db") as db:
+            db.execute("delete from calls")
+        assert run_sequence(tmp_path, "demo") == expected_code
+        with sqlite3.connect(tmp_path / "test.db") as db:
+            assert [r[0] for r in db.execute("select stage from calls order by rowid")] == expected
+            assert db.execute("select count(*) from effects").fetchone()[0] == 0
+    assert len(list((tmp_path / "inkorg").iterdir())) == 1
+    logs = list((tmp_path / "logs" / "sf10").glob("*/*.json"))
+    assert len(logs) == 15
+    for log in logs:
+        content = log.read_text(encoding="utf-8")
+        assert "private_canary" not in content
+        json.loads(content)
+
+
+def test_sf10_sekvens_spärrar_överlapp(tmp_path):
+    from scripts.operations.run_daily_sequence import SequenceBusy, run_sequence, sequence_lock
+
+    with sequence_lock(tmp_path / "drift" / "sf10-sequence.lock"):
+        with pytest.raises(SequenceBusy):
+            run_sequence(tmp_path, "demo", execute=lambda _: pytest.fail("Startade trots lås"))
