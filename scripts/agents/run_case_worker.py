@@ -23,6 +23,21 @@ from web.config import WebSettings
 from web.database import build_services
 
 
+def run_cycle(workspace):
+    """Rapportera vilket steg som stoppade utan att logga undantagets innehåll."""
+    try:
+        count = workspace.tick()
+    except Exception:  # noqa: BLE001 – råa fel kan innehålla skyddade uppgifter
+        print("Ärendearbetaren stoppades vid köbearbetning. Kontrollera schema och uppdragsstatus.", flush=True)
+        raise SystemExit(1) from None
+    try:
+        waiting = Counter(workspace.follow_up().values())
+    except Exception:  # noqa: BLE001 – råa fel kan innehålla skyddade uppgifter
+        print("Ärendearbetaren stoppades vid uppföljning. Kontrollera schema och uppdragsstatus.", flush=True)
+        raise SystemExit(1) from None
+    return count, waiting
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", required=True, choices=("demo", "svc_test", "lakebase"))
@@ -39,12 +54,7 @@ def main():
     while True:
         # Förnya regelkatalogen över datumskiften utan att skapa nya anslutningspooler.
         trusted.rules = ProductRuleCatalog()
-        try:
-            count = workspace.tick()
-            waiting = Counter(workspace.follow_up().values())
-        except Exception:  # noqa: BLE001 – inga råa databasfel/personuppgifter i driftloggen
-            print("Ärendearbetaren stoppades. Kontrollera anslutning, schema och uppdragens status.")
-            raise SystemExit(1) from None
+        count, waiting = run_cycle(workspace)
         follow_up = ", ".join(f"{STATUS_LABELS[s].lower()} {waiting[s]}" for s in FOLLOW_UP)
         stamp = datetime.now().astimezone().isoformat(timespec="seconds")
         print(f"{stamp} Behandlade köposter: {count}. Uppföljning: {follow_up}.", flush=True)
