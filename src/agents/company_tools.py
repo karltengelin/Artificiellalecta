@@ -11,16 +11,24 @@ TEAM = "operator_central"
 SKILL = "coordinate_company_work"
 
 
-class CoordinationInput(BaseModel):
+# Det modellen ser så länge öppna uppdrag är avstängda (standard). Ingen docstring i någon av klasserna: den hamnar
+# som "description" i verktygsschemat.
+class TypedCoordinationInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    action: Literal["catalog", "status", "order", "order_open", "review"]
+    action: Literal["catalog", "status", "order", "review"]
     target_team: str | None = Field(default=None, max_length=40)
     review_kind: Literal["approve_interpretation", "prepare_parameter_activation", "prepare_development"] | None = None
     key: str | None = Field(default=None, pattern=r"^[a-z0-9_-]{1,48}$")
     source: str | None = Field(default=None, pattern=HANDLE_PATTERN)
     basis: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
     goal: str | None = Field(default=None, max_length=500)
+
+
+# Hela kontraktet. Varje anrop prövas mot det, så att order_open med spärren av nekas som säkerhetsbrott och inte bara
+# som ett okänt värde. Modellen ser det bara när öppna uppdrag är på; nya öppna val läggs här.
+class CoordinationInput(TypedCoordinationInput):
+    action: Literal["catalog", "status", "order", "order_open", "review"]
     # Bara för action order_open, och bara när katalogen anger open_tasks. Avstängt som standard (E1).
     references: list[str] = Field(default_factory=list, max_length=6, description="order_open: källhandtag")
     constraints: list[Annotated[str, Field(min_length=1, max_length=300)]] = Field(

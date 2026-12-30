@@ -14,13 +14,17 @@ from argon2 import PasswordHasher
 from pydantic import ValidationError
 
 from agents.company_coordination import Coordination
+from agents.company_missions import CompanyMissions
 from agents.company_open_tasks import OpenTasks
-from agents.company_tools import CoordinationInput
+from agents.company_tools import SKILL, CoordinationInput
+from agents.ecosystem import Ecosystem
 from agents.gateways import GatewayError
 from agents.loop import MAX_RESULT_CORRECTIONS
 from agents.results import OPEN_TASK
+from agents.skills import SkillRegistry
+from ai import ToolSpec
 from ai.providers.fake import text_result
-from services import Actor, OperationContext
+from services import Actor, OperationContext, default_registry
 from services.operations import common
 from tests.flow_helpers import call
 from tests.test_company_missions import (
@@ -30,6 +34,7 @@ from tests.test_company_missions import (
     PASSWORD,
     Demo,
     answer,
+    client,
     tool,
 )
 from web.config import WebSettings
@@ -80,6 +85,69 @@ def invoke(coord, **data):
     return coord.invoke("operator_central", CLAIM, CoordinationInput(**data)).data
 
 
+# --- schemat som modellen ser -------------------------------------------------------------------------------------
+
+TYPED_FIELDS = {"action", "target_team", "review_kind", "key", "source", "basis", "goal"}
+OPEN_FIELDS = {"references", "constraints", "expected_output", "depends_on", "replaces"}
+#: Tak i tecken för verktygsschemat så som det skickas till leverantören, avstängt respektive påslaget. Höj bara
+#: medvetet: nya val hör hellre hemma i katalogsvaret eller statusen. Leverantörens gräns prövas bara i ett betalt prov.
+SCHEMA_LIMITS = (1_200, 2_900)
+
+
+def shown_schema(demo):
+    """Samordningsverktygets schema som modellen fick det i orkestratorns körning."""
+    seen = []
+
+    def record(request):
+        seen.extend(spec.parameters for spec in request.tools if spec.name == SKILL)
+        return answer("needs_information")
+
+    demo.start("Hur många försäkrade fanns i oktober?")
+    demo.process(record)
+    (schema,) = seen
+    return schema
+
+
+def data_part(schema):
+    return schema["$defs"][schema["properties"]["data"]["$ref"].rsplit("/", 1)[-1]]
+
+
+def test_avstängd_visar_modellen_ett_schema_utan_de_öppna_valen(demo):
+    schema = shown_schema(demo)
+    assert set(data_part(schema)["properties"]) == TYPED_FIELDS
+    assert data_part(schema)["properties"]["action"]["enum"] == ["catalog", "status", "order", "review"]
+    sent = json.dumps(schema)
+    assert not [word for word in ("order_open", "DependencyRef", *OPEN_FIELDS) if word in sent]
+
+
+def test_påslagen_visar_modellen_hela_kontraktet(demo):
+    schema = shown_schema(enable(demo))
+    assert set(data_part(schema)["properties"]) == TYPED_FIELDS | OPEN_FIELDS
+    assert "order_open" in data_part(schema)["properties"]["action"]["enum"]
+    full = demo.pilot.skills.get(SKILL).action_model  # det anropen prövas mot
+    assert schema == ToolSpec.from_model(SKILL, "", full).parameters
+
+
+def test_samordningsverktygets_schema_håller_sig_under_taket():
+    closed = SkillRegistry.build(Ecosystem.load(), default_registry)
+    for skills, limit in zip((closed, closed.with_full_contract(SKILL)), SCHEMA_LIMITS, strict=True):
+        assert len(json.dumps(skills.get(SKILL).tool_spec().parameters, ensure_ascii=False)) <= limit
+
+
+def test_körpolicyns_kontrollsumma_binder_schemat_bara_när_funktionen_är_på(demo, monkeypatch):
+    """Sparade uppdrag med spärren av ska inte kräva avstämning för att schemat modellen ser har ändrats."""
+    def policy(open_tasks):
+        pilot = demo.pilot
+        return CompanyMissions(pilot.store.factory, pilot.trusted, pilot.requests, pilot.releases,
+                               dataset=pilot.store.dataset, ai=client(), journal_dir=pilot.journal_dir,
+                               open_tasks=open_tasks).policy
+
+    off, on = policy(False), policy(True)
+    monkeypatch.setattr(CoordinationInput, "model_json_schema", classmethod(lambda cls: {"ändrat": True}))
+    assert policy(False) == off
+    assert policy(True) != on
+
+
 # --- avstängd som standard och oåtkomlig -------------------------------------------------------------------------
 
 
@@ -103,6 +171,8 @@ def test_avstängd_via_orkestratorns_körning_ger_nekat_verktygsanrop_och_ingen_
     demo.process(open_order("fraga", "aktuarie"), answer("answered", summary="Jag kunde inte beställa."),
                  *[answer("answered", summary="Jag kunde inte beställa.")] * MAX_RESULT_CORRECTIONS)
     assert demo.state["assignments"] == {}
+    # Valet saknas i det modellen ser, men ett anrop med det stoppas fortfarande av spärren och inte av schemat
+    assert demo.state["status"] == "needs_human" and "nekades av harness" in demo.state["stop"]
 
 
 def test_ingen_vanlig_väg_kan_slå_på_funktionen(demo, tmp_path, monkeypatch):

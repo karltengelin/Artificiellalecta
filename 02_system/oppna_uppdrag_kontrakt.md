@@ -250,10 +250,10 @@ anslutningar. Gemensamma ytor att samordna:
    Det är de enda webbfilerna som rörts.
 
 **Arkitekturfynd.**
-- Verktygsschemat för `coordinate_company_work` är ett enda statiskt schema, så `order_open` och de öppna fälten syns för
-  modellen även när funktionen är avstängd (nekas först vid anrop; katalogen anger att den inte är på). Schemat blev större,
-  vilket kan närma sig leverantörens gräns för strikta verktygsscheman (*compiled grammar is too large*, känt från aktuarien
-  2026-11-02). Det prövas först i ett betalt modellprov, som inte ingår här.
+- Verktygsschemat för `coordinate_company_work` var i E1 ett enda statiskt schema, så `order_open` och de öppna fälten syntes
+  även med spärren av. Numera [byggs det efter konfigurationen](#verktygsschemat-efter-konfigurationen). Med spärren på är
+  schemat stort, vilket kan närma sig leverantörens gräns för strikta verktygsscheman (*compiled grammar is too large*, känt
+  från aktuarien 2026-11-02). Det prövas först i ett betalt modellprov, som inte ingår här.
 - Ett säkerhetsnekande i `read_team_result` (del utanför `allowed_parts`) blockerar hela körningen och uppdraget går till
   `needs_human`, som för andra säkerhetsnekanden. Det är avsiktligt strängt.
 - `answer_actuarial_question` och öppna uppdrag till aktuarie överlappar. Se
@@ -321,18 +321,33 @@ En avbruten agentkörning körs inte om utan kräver övertagande.
 - Ersatta deluppdrag räknas mot taket på åtta per uppdrag.
 - Ett redan lämnat svar märks inte som inaktuellt på samtalssidan om en källa ändras efteråt.
 
+### Verktygsschemat efter konfigurationen
+
+Modellen ser bara de val som spärren tillåter.
+
+- `TypedCoordinationInput` i [`company_tools.py`](../src/agents/company_tools.py) är det modellen ser som standard.
+  `CoordinationInput` ärver det och lägger till `order_open` och de öppna fälten. Nya öppna val läggs i den senare.
+- Varje anrop prövas fortfarande mot hela kontraktet. `order_open` med spärren av nekas därför av
+  `Coordination.invoke` som säkerhetsbrott, och öppna fält i en vanlig `order` nekas som förut.
+- `CompanyMissions` väljer det fulla schemat (`SkillRegistry.with_full_contract`) bara med `open_tasks=True`. Andra vägar
+  som bygger registret får det snäva. Med spärren på är schemat oförändrat.
+- Indataschemat är 1 047 tecken som JSON med spärren av och 2 851 med den på. Hela verktygsschemat som skickas är 1 155
+  respektive 2 876 tecken; [provet](../tests/test_company_open_integration.py) sätter taken 1 200 och 2 900.
+- **Policyns kontrollsumma är oförändrad i båda lägena.** Med spärren av ingår verktygsschemat inte, så sparade uppdrag
+  återupptas utan avstämning och får det snävare schemat i nästa körning. Det som försvinner hade ändå nekats. Med spärren
+  på ingår hela kontraktet som förut.
+- Undantag: det isolerade provet med Claude Managed Agents sparar ett fingeravtryck av verktygsschemat. En provkatalog som
+  skapats före ändringen kan inte återupptas; starta en ny.
+
 ### Förslag efter E2
 
 Inget av detta är byggt. Varje punkt behöver ett eget uppdrag.
 
-1. **Dölj de öppna fälten när spärren är av.** Bygg verktygsschemat efter konfigurationen, så att `order_open`,
-   `replaces` och övriga öppna fält inte syns för modellen.
-2. **Håll verktygsschemat litet.** Indataschemat för `coordinate_company_work` är 2 851 tecken som JSON, varav
-   1 795 för de öppna fälten (344 för `replaces`). Följ storleken i ett prov och sätt ett tak. Nya val bör ligga i
-   katalogsvaret eller statusen. Leverantörens gräns kan bara prövas i ett betalt modellprov (AP4).
-3. **Låt `answer_actuarial_question` gå upp i öppna uppdrag** när de aktiveras, efter ett eget beslut.
-4. **Kostnad.** Mät antal körningar och tokens per omplanering i C5 innan mer optimeras.
-5. **Före aktivering.** Visa aktualitet på samtalssidan (E3), prova lagringen och `TeamResults` i Postgres med
+1. **Håll verktygsschemat litet.** Nya val bör ligga i katalogsvaret eller statusen. Leverantörens gräns kan bara prövas
+   i ett betalt modellprov (AP4).
+2. **Låt `answer_actuarial_question` gå upp i öppna uppdrag** när de aktiveras, efter ett eget beslut.
+3. **Kostnad.** Mät antal körningar och tokens per omplanering i C5 innan mer optimeras.
+4. **Före aktivering.** Visa aktualitet på samtalssidan (E3), prova lagringen och `TeamResults` i Postgres med
    roller (E3) och bygg `CompanyMissions` utan `open_tasks` tills aktivering beslutats.
 
 ## Historisk avgränsning för D1–D2
