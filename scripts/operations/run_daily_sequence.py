@@ -64,6 +64,17 @@ def safe_result(stage: str, code: int, output: str) -> dict:
     """Ta bara med fasta statusvärden och strikt validerade tal och identifierare."""
     result = {"exit_code": code, "status": "fel" if code else "ok"}
     if code:
+        result["error_step"] = "okänt steg"
+        if stage == "arbetare" and code == 1:
+            lines = set(output.splitlines())
+            messages = {
+                "Ärendearbetaren stoppades vid köbearbetning. Kontrollera schema och uppdragsstatus.": "köbearbetning",
+                "Ärendearbetaren stoppades vid uppföljning. Kontrollera schema och uppdragsstatus.": "uppföljning",
+            }
+            for message, label in messages.items():
+                if message in lines:
+                    result["error_step"] = label
+                    break
         return result
     if "Standardflödet är pausat" in output:
         result["status"] = "pausat"

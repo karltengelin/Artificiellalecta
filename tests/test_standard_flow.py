@@ -471,6 +471,14 @@ elif stage == "torrkörning":
         print("Standardflöde SF-20261230-130656 (torrkörning, standard-flow-v1@667629ec8ac1, affärsdag 2026-12-30):")
 else:
     assert "--once" in sys.argv
+    if mode == "worker_tick_failure":
+        print("Ärendearbetaren stoppades vid köbearbetning. Kontrollera schema och uppdragsstatus.")
+        sys.exit(1)
+    if mode == "worker_followup_failure":
+        print("Ärendearbetaren stoppades vid uppföljning. Kontrollera schema och uppdragsstatus.")
+        sys.exit(1)
+    if mode == "worker_unknown_failure":
+        sys.exit(1)
     print("Behandlade köposter: 0. Uppföljning: inga.")
 """
     for stage, name in scripts.items():
@@ -486,6 +494,9 @@ else:
         ("flow_failure", 1, ["leverans", "torrkörning", "arbetare"]),
         ("delivery_failure", 1, ["leverans", "arbetare"]),
         ("paused", 0, ["leverans", "torrkörning", "arbetare"]),
+        ("worker_tick_failure", 1, ["leverans", "torrkörning", "arbetare"]),
+        ("worker_followup_failure", 1, ["leverans", "torrkörning", "arbetare"]),
+        ("worker_unknown_failure", 1, ["leverans", "torrkörning", "arbetare"]),
     ):
         (tmp_path / "mode").write_text(mode)
         with sqlite3.connect(tmp_path / "test.db") as db:
@@ -496,7 +507,10 @@ else:
             assert db.execute("select count(*) from effects").fetchone()[0] == 0
     assert len(list((tmp_path / "inkorg").iterdir())) == 1
     logs = list((tmp_path / "logs" / "sf10").glob("*/*.json"))
-    assert len(logs) == 15
+    assert len(logs) == 24
+    worker_errors = [json.loads(p.read_text(encoding="utf-8")).get("error_step")
+                     for p in logs if p.name == "arbetare.json"]
+    assert sorted(x for x in worker_errors if x) == sorted(["köbearbetning", "uppföljning", "okänt steg"])
     for log in logs:
         content = log.read_text(encoding="utf-8")
         assert "private_canary" not in content
