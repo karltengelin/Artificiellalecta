@@ -233,7 +233,9 @@ def run_agent(
         profile, service, run_id=run_id, case_id=request.case_id, scope=scope, parent_run_id=request.parent_run_id,
         parameter_change=parameter_change, worklist=worklist, gateways=gateways, observer=observe, delegator=delegator,
     )
-    bound = ai.bind(team=profile.team, agent=profile.agent_id, run_id=run_id)
+    bound = ai.bind(team=profile.team, agent=profile.agent_id, run_id=run_id,
+                    task_id=request.task_id, root_run_id=root_run_id,
+                    parent_run_id=request.parent_run_id, continuation_of=request.continuation_of)
     tools = profile.tool_specs()
     system, first = build_context(profile, request, continuation)
     history: list[Message] = [first]

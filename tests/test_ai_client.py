@@ -188,6 +188,30 @@ def test_missing_or_invalid_usage_is_unknown():
     assert usage_is_known(SimpleNamespace(input_tokens=0, output_tokens=0))
 
 
+def test_cost_rollup_root_children_retries_and_duplicates():
+    from ai.cost_rollup import reconcile_journal, rollup
+
+    base = {"timestamp": datetime(2026, 12, 12, tzinfo=UTC), "root_run_id": "root"}
+    rows = []
+    for i, (run, team, agent, model) in enumerate([
+        ("root", "ledning", "chef", "a"), ("one", "a", "a1", "a"),
+        ("one", "a", "a1", "a"), ("one", "a", "a1", "b"),
+        ("two", "b", "b1", "b"), ("continued", "b", "b1", "b"),
+    ]):
+        rows.append(CostRecord(record_id=f"a{i}", attempt_id=f"a{i}", run_id=run,
+                               parent_run_id=None if run == "root" else "root", team=team,
+                               agent=agent, model=model, basis="direct_billed", amount=Decimal("0.10"),
+                               source_ref=f"invoice:{i}", **base))
+    unknown = CostRecord(record_id="unknown", run_id="two", **base)
+    summary = rollup([*rows, rows[0], unknown], root="root")
+    assert summary["totals"][("direct_billed", "USD")] == Decimal("0.60")
+    assert summary["own"][("direct_billed", "USD")] == Decimal("0.10")
+    assert summary["groups"]["team"]["a"][("direct_billed", "USD")] == Decimal("0.30")
+    assert summary["unknown"] == ["unknown"] and not summary["coverage_verified"]
+    assert summary["observed_attempts"] == 7 and summary["priced_attempts"] == 6
+    assert reconcile_journal(summary, basis="direct_billed", currency="USD", journal_total=Decimal("0.60")) == 0
+
+
 class Bedomning(BaseModel):
     kraver_eskalering: bool
     motivering: str
