@@ -19,15 +19,51 @@ from agents.company_capabilities import (
     supports_development,
     supports_parameter,
 )
-from agents.company_open_tasks import OpenTasks, order_open
+from agents.company_open_tasks import (
+    OpenTasks,
+    order_open,
+    repeats_order,
+    stale_reasons,
+)
 from agents.company_tools import TEAM, CoordinationInput, CoordinationResult
 from agents.gateways import GatewayError, ReadRegulatoryDocumentInput
 from agents.gateways.drafts import _check_content
+from agents.results import OPEN_TASK, CoordinationAnswer
 from capital.report_case import ATLAS_SCOPE, atlas_access
 from services.errors import ConflictError, InvalidInputError, ServiceError
 from utils.checksums import canonical_hash
 
 MAX_ASSIGNMENTS = 8
+
+
+def current_staleness(state, regulatory, *, capital=None, actor=None) -> dict[str, str]:
+    """Id och skäl för de aktuella deluppdrag vars underlag inte längre gäller, räknat mot läget just nu."""
+    stale = stale_reasons(state, regulatory)
+    for item in current_items(state):
+        if item["capability"] == CAPITAL_REPORT and item["status"] == "completed" and capital:
+            active = capital.workspace(actor).current_request(atlas_access(actor.id, "operator"))
+            if active.model_dump(mode="json") != item["inputs"]["request"]:
+                stale.setdefault(item["id"], "kapitalrapporten har fått en ny källversion")
+    return stale
+
+
+def final_problems(state, status: str, refs, stale: dict[str, str]) -> list[str]:
+    """Skäl att neka ett slutsvar, ur det sparade läget och inte ur vad modellen sett i körningen.
+
+    Ett svar får aldrig hänvisa till ett inaktuellt eller ersatt deluppdrag. Ett `answered` ska dessutom redovisa
+    allt utfört arbete som fortfarande gäller. En tolkning som en citerad premieeffekt bygger på räknas som
+    redovisad genom den. Inaktuellt arbete behöver inte göras om: det får utelämnas, och betrodd kod noterar det.
+    """
+    items = {item["id"]: item for item in current_items(state)}
+    problems = [f"deluppdraget {ref} är inaktuellt ({stale[ref]}) och får inte användas" for ref in refs if ref in stale]
+    if status == "answered":
+        covered = set(refs) | {items[ref]["inputs"]["basis"] for ref in refs
+                               if ref in items and items[ref]["capability"] == IMPACT}
+        problems += [f"deluppdraget {ident} ({item['key']}) är utfört och gäller fortfarande men saknas i "
+                     "assignment_refs; läs det med status och redovisa det"
+                     for ident, item in items.items()
+                     if item["status"] == "completed" and ident not in stale and ident not in covered]
+    return problems
 
 
 class Coordination:
@@ -61,11 +97,35 @@ class Coordination:
         except ServiceError as exc:
             raise GatewayError("contract", str(exc)) from exc
 
+    def stale(self, state) -> dict[str, str]:
+        return current_staleness(state, self.gateways.regulatory, capital=self.capital, actor=self.actor)
+
+    def answer_problems(self, team: str, run: str, result) -> list[str]:
+        """Harness kontroll av orkestratörens slutsvar mot det sparade uppdraget (anropas av `agents.loop`)."""
+        if team != TEAM or run != self.run or not isinstance(result, CoordinationAnswer):
+            return []
+        try:
+            state = self.store.get(self.ident, self.actor)["state"]
+            return final_problems(state, result.status, result.assignment_refs, self.stale(state))
+        except (ServiceError, GatewayError) as exc:
+            return [f"uppdragets aktuella läge kunde inte kontrolleras: {exc}"]
+
     def status(self, state):
         items = []
+        stale = self.stale(state)
         for item in current_items(state):
-            view = {k: item[k] for k in ("id", "capability", "team", "status", "run", "result_hash")}
-            if item["result"]:
+            view = {k: item[k] for k in ("id", "key", "capability", "team", "status", "run", "result_hash")}
+            inputs = item["inputs"]
+            if inputs.get("replaces"):
+                view["replaces"] = inputs["replaces"]
+            if item.get("superseded_by"):
+                view["superseded_by"] = item["superseded_by"]
+            if inputs.get("depends_on"):
+                view["depends_on"] = [{"id": d["id"], "allowed_parts": d["allowed_parts"]} for d in inputs["depends_on"]]
+            if reason := stale.get(item["id"]):
+                view["stale"] = reason
+            # Inaktuellt innehåll lämnas inte ut: det får inte användas, och beställningen räcker för att planera om.
+            if item["result"] and (reason is None or item["capability"] == CAPITAL_REPORT):
                 output = item["result"].get("output")
                 if output:
                     view["sources"] = output["evidence"]["sources"]
@@ -78,10 +138,13 @@ class Coordination:
                 else:
                     view["message"] = item["result"]["summary"]
                     view["uncertainties"] = item["result"].get("uncertainties", [])
-            if item["capability"] == CAPITAL_REPORT and item["status"] == "completed" and self.capital:
-                active = self.capital.workspace(self.actor).current_request(atlas_access(self.actor.id, "operator"))
-                if active.model_dump(mode="json") != item["inputs"]["request"]:
-                    view.update(status="needs_information", message="Ny källversion kräver en ny kapitalbeställning.")
+            else:
+                # Ett segment har inget minne av tidigare beställningar: utan resultat visas vad som beställdes.
+                view.update({k: inputs[k] for k in ("goal", "source", "constraints", "expected_output") if inputs.get(k)})
+                if inputs.get("references"):
+                    view["references"] = [r["handle"] for r in inputs["references"]]
+            if item["capability"] == CAPITAL_REPORT and item["status"] == "completed" and reason:
+                view.update(status="needs_information", message="Ny källversion kräver en ny kapitalbeställning.")
             items.append(view)
         return {"assignments": items, "reviews": state["reviews"],
                 "decisions": [d for d in state["decisions"] if d["brief"] == len(state["briefs"])],
@@ -92,9 +155,13 @@ class Coordination:
         if not data.key or data.review_kind:
             raise InvalidInputError("Ange mottagande team och en stabil beställningsnyckel")
         if data.action != "order_open" and (data.references or data.constraints or data.expected_output
-                                            or data.depends_on):
+                                            or data.depends_on or data.replaces):
             raise InvalidInputError("Fälten för öppna uppdrag kräver action order_open")
         if data.action == "order_open":
+            existing = state["assignments"].get(data.key)
+            if existing and repeats_order(existing, data, len(state["briefs"])):
+                reason = self.stale(state).get(existing["id"])
+                return {"id": existing["id"], "status": existing["status"], **({"stale": reason} if reason else {})}
             inputs, name, schema = order_open(state, data, self.gateways, self.open_tasks)
         elif team == "compliance":
             if not data.source or not data.goal or data.basis:
@@ -155,6 +222,10 @@ class Coordination:
                 "inputs": inputs, "ordered_by_run": self.run, "status": "queued", "run": None,
                 "result": None, "result_hash": None}
         state["assignments"][data.key] = item
+        if name == OPEN_TASK and inputs["replaces"]:
+            # Det ersatta deluppdraget behåller resultat, källor och körning som historik men gäller inte längre.
+            old = next(i for i in current_items(state) if i["id"] == inputs["replaces"])
+            old.update(status="superseded", superseded_by=item["id"])
         return {"id": item["id"], "status": item["status"]}
 
     def review(self, state, data):

@@ -29,6 +29,10 @@ class CoordinationInput(BaseModel):
     depends_on: list[DependencyRef] = Field(
         default_factory=list, max_length=LIMITS.max_references,
         description="order_open: tidigare öppna deluppdrag och de delar (allowed_parts) som får läsas")
+    replaces: str | None = Field(
+        default=None, pattern=r"^[a-f0-9]{32}$",
+        description="order_open: id för ett tidigare öppet deluppdrag till samma team som den nya beställningen "
+        "ersätter, till exempel när status visar det som stale. För en komplettering: använd depends_on i stället")
 
 
 class CoordinationResult(BaseModel):

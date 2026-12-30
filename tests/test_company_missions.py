@@ -305,7 +305,8 @@ def test_parameter_via_webb_med_omstart_och_avstamning(demo, monkeypatch):
     demo.process()
     assert demo.state["effects"][0]["observed"]["effect"]["verified"]
     assert demo.state["external"] is None
-    demo.process(tool("status"), answer("answered", assignments=[item["id"]], summary="Premieeffekten finns i analysen."))
+    cited = [item["id"], demo.state["assignments"]["premie"]["id"]]  # allt utfört arbete redovisas (E2)
+    demo.process(tool("status"), answer("answered", assignments=cited, summary="Premieeffekten finns i analysen."))
     assert demo.state["status"] == "answered"
     assert "Verifierad schemaläggning" in demo.web.get(demo.url).text
     demo.open(active=False)

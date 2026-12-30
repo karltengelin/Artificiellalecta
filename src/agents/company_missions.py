@@ -29,20 +29,26 @@ from agents.company_capabilities import (
     matching_parameter,
 )
 from agents.company_capital import CompanyCapital
-from agents.company_coordination import Coordination
+from agents.company_coordination import (
+    Coordination,
+    current_staleness,
+    final_problems,
+)
 from agents.company_decisions import activation_receipt, decide, submit_activation
-from agents.company_open_tasks import OpenTasks, open_request
+from agents.company_open_tasks import OpenTasks, contract_fingerprint, open_request
 from agents.company_store import MissionStore, now
 from agents.company_team_catalog import team_catalog
-from agents.company_tools import SKILL, TEAM
+from agents.company_tools import SKILL, TEAM, CoordinationInput
 from agents.delegation import CUMULATIVE, RootLedger
 from agents.ecosystem import REPO_ROOT, Ecosystem, Limits
 from agents.gateways import GatewayError, Gateways, ReadRegulatoryDocumentInput
 from agents.gateways.drafts import _check_content
+from agents.gateways.tools import GATEWAY_TOOLS
 from agents.journal import DEFAULT_JOURNAL_DIR
 from agents.results import OPEN_TASK
 from agents.run import RunRequest, RunStatus
 from agents.skills import SkillRegistry
+from agents.team_result_contract import SKILL as TEAM_RESULT_SKILL
 from agents.team_results import TeamResults
 from agents.trace import read_run_trace
 from services import ServiceLayer
@@ -109,7 +115,12 @@ class CompanyMissions:
                 "access_register": (trusted.register.path.read_text(encoding="utf-8")
                                     if trusted.register.path else None),
                 "contract": CONTRACT,
-                **({"open_tasks": True} if self.open_tasks else {}),
+                # Med öppna uppdrag på binds även deras kontrakt, så att ett återupptaget uppdrag inte fortsätter
+                # under andra svarsformat, gränser eller verktygsbeskrivningar än det startades med (E2).
+                **({"open_tasks": {
+                    "contract": contract_fingerprint(), "input": CoordinationInput.model_json_schema(),
+                    "tools": [GATEWAY_TOOLS[name].description for name in (SKILL, TEAM_RESULT_SKILL)],
+                }} if self.open_tasks else {}),
             })
             self.teams = team_catalog(self.eco, capital=capital_path is not None)
         self.team_services = team_services if team_services is not None else {
@@ -224,6 +235,8 @@ class CompanyMissions:
             task = state["external"]
             if state["status"] == "reconciliation_required" and task is None:
                 raise ConflictError("Avbruten agentkörning kräver övertagande; den körs inte om")
+            if not task and self.open_tasks:
+                self._hold_stale(state)
             item = next((i for i in current_items(state) if i["status"] == "queued"), None)
             claim = state["root_run"] if not state["runs"] and not task else f"run-{uuid4().hex}"
             limits = None if task else self._limits(state, item["team"] if item else TEAM)
@@ -258,6 +271,14 @@ class CompanyMissions:
                 # Ett övertaget anspråk får inte kunna skriva tillbaka resultat eller status.
                 pass
             raise
+
+    def _hold_stale(self, state):
+        """Kör inte ett köat öppet uppdrag vars underlag redan är inaktuellt: inget modellanrop, orkestratorn planerar om."""
+        stale = current_staleness(state, self.gateways.regulatory)
+        for item in current_items(state):
+            if item["status"] == "queued" and item["capability"] == OPEN_TASK and item["id"] in stale:
+                item.update(status="needs_information", result={
+                    "summary": f"Kördes inte: {stale[item['id']]}. Underlaget behöver beställas på nytt."})
 
     def _process_capital(self, ident, actor, state, claim, limits, item):
         if self.capital is None:
@@ -402,6 +423,8 @@ class CompanyMissions:
                     except GatewayError:
                         result.update(status="needs_human", output=None,
                                       summary="Svaret behöver granskas enligt pilotens dataklass.")
+                if result["output"]:
+                    self._check_final(actor, state, result)
                 state["messages"].append({"brief": len(state["briefs"]), "run": claim, "answer": result})
             if result["status"] == RunStatus.BLOCKED:
                 state.update(status="needs_human", stop=result["summary"])
@@ -419,6 +442,17 @@ class CompanyMissions:
                 answer = (result["output"] or {}).get("result", {})
                 status = answer.get("status", "needs_human")
                 state["status"] = status if status != "waiting" else "needs_human"
+
+    def _check_final(self, actor, state, result):
+        """Slutsvaret prövas igen i samma transaktion som sparar det, och det som inte använts noteras."""
+        answer = result["output"]["result"]
+        stale = current_staleness(state, self.gateways.regulatory, capital=self.capital, actor=actor)
+        if problems := final_problems(state, answer["status"], answer["assignment_refs"], stale):
+            result.update(status="needs_human", output=None, uncertainties=problems,
+                          summary="Underlaget ändrades innan svaret sparades. Uppdraget behöver prövas på nytt.")
+        elif excluded := [{"id": i["id"], "key": i["key"], "reason": stale[i["id"]]}
+                          for i in current_items(state) if i["id"] in stale]:
+            result["output"]["evidence"]["excluded"] = excluded
 
     def _process_external(self, ident, actor, claim, state, task):
         decision = next(d for d in state["decisions"] if d["id"] == task["decision"])

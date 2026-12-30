@@ -35,6 +35,7 @@ inte att skriva görs inget modellanrop eller verktygsanrop efter det.
 
 from __future__ import annotations
 
+import functools
 import json
 import time
 import uuid
@@ -354,7 +355,9 @@ def run_agent(
 
         if schema is not None and response.stop_reason == "end_turn" and response.parsed is not None:
             try:
-                output = verify(response.parsed, profile, dispatches)
+                coordination = gateways.coordination if gateways is not None else None
+                output = verify(response.parsed, profile, dispatches, current=None if coordination is None
+                                else functools.partial(coordination.answer_problems, profile.team, run_id))
             except ResultError as exc:
                 exhausted = budget.exhausted() or (delegator.exhausted() if delegator else None)
                 if result_corrections >= MAX_RESULT_CORRECTIONS or exhausted:

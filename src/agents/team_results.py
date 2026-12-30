@@ -28,7 +28,7 @@ from agents.company_open_tasks import (
     dependency_depth,
     stale_reasons,
 )
-from agents.gateways import GatewayError, ReadRegulatoryDocumentInput
+from agents.gateways import GatewayError
 from agents.personal_data import personal_data_findings
 from agents.results import OPEN_TASK, reading_hash
 from agents.team_result_contract import (
@@ -39,7 +39,6 @@ from agents.team_result_contract import (
     TeamResultLimits,
 )
 from services.errors import NotFoundError
-from utils.checksums import canonical_hash
 
 
 class TeamResults:
@@ -83,17 +82,18 @@ class TeamResults:
         item = items.get(data.ref)
         if item is None or item["capability"] != OPEN_TASK or item["team"] not in OPEN_INTAKE:
             raise GatewayError("denied", "Bara öppna teamsvar kan läsas som teamresultat", security=True)
-        result = item.get("result")
-        if (item["status"] != "completed" or not result or not item["result_hash"]
-                or canonical_hash(result) != item["result_hash"] or item["result_hash"] != declared[data.ref]["result_hash"]):
-            raise GatewayError("stale", "Resultatet är inte färdigt eller har ändrats sedan beroendet angavs")
+        # Aktualiteten prövas för hela kedjan: ersatt, ändrad källa (även en som teamet läst utan att citera),
+        # ändrat sparat resultat eller ett inaktuellt underlag längre ned.
         if reason := stale_reasons(state, self.regulatory).get(data.ref):
             raise GatewayError("stale", f"Resultatet är inaktuellt ({reason}). Det måste prövas och verifieras på nytt")
+        result = item.get("result")
+        if (item["status"] != "completed" or not result or not item["result_hash"]
+                or item["result_hash"] != declared[data.ref]["result_hash"]):
+            raise GatewayError("stale", "Resultatet är inte färdigt eller har ändrats sedan beroendet angavs")
         output = result.get("output") or {}
         answer, evidence = output.get("result") or {}, output.get("evidence") or {}
         if answer.get("status") != "answered":
             raise GatewayError("denied", "Bara ett besvarat resultat kan läsas som underlag")
-        self._fresh_sources(evidence.get("sources", []))
         # Hela resultatet prövas, inte bara den begärda delen: ett resultat med personuppgifter delas inte alls.
         if found := personal_data_findings([answer, [f.get("output") for f in evidence.get("facts") or []],
                                             evidence.get("sources")]):
@@ -107,15 +107,6 @@ class TeamResults:
         origin = {"team": item["team"], "assignment": item["id"], "run": item["run"], "result_hash": item["result_hash"],
                   "answer_status": answer["status"]}
         return TeamResultExcerpt(ref=data.ref, part=data.part, kind=KINDS[data.part], origin=origin, content=content)
-
-    def _fresh_sources(self, sources: list[dict]) -> None:
-        for saved in sources:
-            try:
-                live = self.regulatory.read_document(ReadRegulatoryDocumentInput(handle=saved["handle"])).document
-            except GatewayError as exc:
-                raise GatewayError("stale", f"Källan {saved['handle']} finns inte längre") from exc
-            if live.sha256 != saved["sha256"]:
-                raise GatewayError("stale", f"Källan {saved['handle']} har ändrats")
 
     def _content(self, data: ReadTeamResultInput, answer: dict, evidence: dict) -> Any:
         if data.part == "facts":

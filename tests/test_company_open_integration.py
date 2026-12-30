@@ -140,8 +140,10 @@ def test_fälten_för_öppna_uppdrag_kräver_action_order_open(demo):
     coord = coordination(demo, on=True)
     with pytest.raises(GatewayError, match="order_open"):
         invoke(coord, action="order", key="fraga", target_team="aktuarie", goal="Fråga", constraints=["kort"])
-    with pytest.raises(ValidationError):  # replaces finns inte i verktygskontraktet (E2)
-        CoordinationInput(action="order_open", key="a", target_team="aktuarie", goal="g", replaces="a" * 32)
+    with pytest.raises(GatewayError, match="order_open"):  # replaces gäller bara öppna uppdrag (E2)
+        invoke(coord, action="order", key="fraga", target_team="aktuarie", goal="Fråga", replaces="a" * 32)
+    with pytest.raises(ValidationError):  # mandat, verktyg och status kan aldrig anges av modellen
+        CoordinationInput(action="order_open", key="a", target_team="aktuarie", goal="g", status="completed")
 
 
 # --- aktiverad i isolerade tester: syntetiska uppdrag, skriptade modeller ------------------------------------------

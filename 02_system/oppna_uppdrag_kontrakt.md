@@ -1,11 +1,11 @@
-# Öppna uppdrag till teamen: kontrakt och talkontroll (arbetskort D1)
+# Öppna uppdrag till teamen: kontrakt, talkontroll och omplanering (arbetskort D1–E2)
 
 Byggt 2026-12-19 på `claude/bolagsorkestrator-generell-assistent-349c1e`, utgånget från main
 `9e7afeb`. Underlag: [öppna bolagsuppdrag](oppna_bolagsuppdrag.md), arbetskort B och D.
-**Kontraktet är isolerat och inte aktiverat.** Orkestratorn kan ännu inte beställa ett öppet uppdrag:
-`coordinate_company_work`, `CompanyMissions`, teamkatalogen och orkestratorns instruktion är
-oförändrade. Inga mandat, tabeller eller lagringskod har ändrats, ingen körning mot Lakebase har gjorts och
-inget betalt modellanrop har skett.
+D1–D3 byggde kontraktet isolerat. [E1](#e1-öppna-uppdrag-i-uppdragsflödet-bakom-en-avstängd-flagga) kopplade
+in det bakom en avstängd spärr och [E2](#e2-omplanering-beroenden-och-återupptagning) lade till ersättning, aktualitet
+och återupptagning. **Funktionen är inte aktiverad.** Inga mandat, tabeller eller lagringsscheman har ändrats,
+ingen körning mot Lakebase har gjorts och inget betalt modellanrop har skett.
 
 ## Vad som byggts
 
@@ -16,7 +16,7 @@ inget betalt modellanrop har skett.
 | Svar | [`results.py`](../src/agents/results.py) | `TeamAnswer`: `answered`, `declined`, `needs_information`, `needs_human`, med `suggest_teams`. |
 | Prövning | `company_open_tasks.open_inputs` | Prövar beställningen mot åtkomst, uppdragstillhörighet och underlag. Ger `(inputs, förmåga, schema)` i samma form som övriga grenar i `Coordination.order`. |
 | Körning | `company_open_tasks.open_request` | Bygger körningsbeställningen. Mandat, verktyg, effekter och tak sätts av betrodd kod. |
-| Inaktuella resultat | `company_open_tasks.stale_reasons` | Läser vilka resultat som blivit inaktuella. Ändrar inget. |
+| Inaktuella resultat | `company_open_tasks.stale_reasons` | Läser vilka resultat som blivit inaktuella. Ändrar inget. Utvidgad i [E2](#e2-omplanering-beroenden-och-återupptagning). |
 | Talkontroll | `results.verify` | Se nedan. |
 | Prov | [`test_company_open_tasks.py`](../tests/test_company_open_tasks.py) | 42 prov i gruppen `orchestration`. |
 
@@ -59,20 +59,8 @@ granskning som bygger på ett deluppdrag förhindrar att det ersätts.
 `stale_reasons(state, regulatory=None)` pekar ut inaktuella resultat: ersatta, sådana vars källa ändrats (om
 registret ges), sådana vars beroende ändrats, saknas eller är inaktuellt, även i kedjor.
 
-**Förslag för D3.** Inget av detta är gjort:
-
-1. `order` sparar posten som `answer_open_task` och markerar vid `replaces` det gamla deluppdraget som
-   `superseded` (statusen finns redan i `follow_up`). Ett köat ersatt uppdrag avbryts. Det är fortfarande
-   modellen och operatören som väljer att ersätta; ingenting beställs automatiskt.
-2. `Coordination.status` lägger `stale` med skäl på varje deluppdrag via `stale_reasons`, inklusive källkontrollen mot
-   registret.
-3. `verify()` avvisar ett orkestratorsvar som hänvisar till ett inaktuellt deluppdrag, och ett `answered`
-   som utelämnar ett aktuellt, utfört öppet deluppdrag utan att det är ersatt.
-4. Samtalssidan visar inaktuella resultat med skäl, så att ett tidigare svar inte står kvar som färdigt.
-5. Ändras ett typat resultat som något öppet svar bygger på (ny kontrollsumma) blir svaret inaktuellt. Det täcks
-   redan av `depends_on`-kontrollen.
-6. Hur innehåll i ett beroende når nästa team beskrivs i designförslaget för D3 nedan.
-7. Alla fält bor i uppdragsdokumentets JSON. Ingen schemaändring och ingen påverkan på Codex Postgres-arbete (C1).
+Hur ersättning och aktualitet används i uppdragsflödet står i
+[E2](#e2-omplanering-beroenden-och-återupptagning).
 
 ## Luckan i talkontrollen
 
@@ -248,7 +236,7 @@ säkerhetsbrott före all lagring, katalogen nämner inte funktionen, och ett ö
 (`_run` nekar). Slås funktionen på ingår den i policyns kontrollsumma, så uppdrag som startats under en annan inställning
 kräver avstämning.
 
-**Nekas i E1 (ännu inte säkert).** `replaces` (finns inte i verktygskontraktet), beroenden på typade eller ofärdiga uppdrag,
+**Nekas (ännu inte säkert).** Beroenden på typade eller ofärdiga uppdrag, `replaces` på annat än öppna uppdrag,
 andra team än aktuarie och compliance, `source`/`basis` i öppna beställningar, och de öppna fälten i en vanlig `order`.
 
 **Delade kontrakt med C3 (webb, identitet, anslutningar).** Ändringarna rör inte webbidentitet, databasroller eller
@@ -268,17 +256,87 @@ anslutningar. Gemensamma ytor att samordna:
   2026-11-02). Det prövas först i ett betalt modellprov, som inte ingår här.
 - Ett säkerhetsnekande i `read_team_result` (del utanför `allowed_parts`) blockerar hela körningen och uppdraget går till
   `needs_human`, som för andra säkerhetsnekanden. Det är avsiktligt strängt.
-- `answer_actuarial_question` och öppna uppdrag till aktuarie överlappar. Förslag: samla dem i E2/E3 när öppna uppdrag är
-  aktiva.
-- Aktualitet kontrolleras vid läsning (D3) men ännu inte när orkestratorn bygger sitt slutsvar eller visar status.
+- `answer_actuarial_question` och öppna uppdrag till aktuarie överlappar. Se
+  [förslagen efter E2](#förslag-efter-e2).
 
-**Förslag till E2.** (1) `replaces` i verktygskontraktet med markering av det ersatta uppdraget, historik som visas och
-spärr för beslutsbundna underlag (`_check_replaced` finns). (2) Aktualitet i `status`-vyn och i orkestratorns talkontroll: ett
-slutsvar som hänvisar till ett inaktuellt eller ersatt resultat nekas. (3) Kontroll av beroenden före körning och efter
-omstart: ett uppdrag vars beroenden blivit inaktuella går till `needs_information` i stället för att köras. (4) Versionsbindning
-av källor och policy vid återupptagning. (5) Negativa prov för cykler, främmande uppdrag och samtidiga ändringar. (6)
-Beslut om att låta `answer_actuarial_question` gå upp i öppna uppdrag. Ett litet betalt prov av verktygsschemats storlek
-behöver ett eget beslut och hör till AP4.
+## E2: omplanering, beroenden och återupptagning
+
+Orkestratorn väljer hur planen ändras. Betrodd kod avgör vad som fortfarande gäller och vad som är tillåtet.
+Ingen regel i koden säger att ett visst team ska följa efter ett annat, och ingenting beställs automatiskt.
+Allt sparas i uppdragets versionshanterade JSON; inget databasschema har ändrats. Proven finns i
+[`test_company_replanning.py`](../tests/test_company_replanning.py).
+
+**När något är inaktuellt** (`company_open_tasks.stale_reasons`, räknas fram vid varje läsning och sparas inte):
+
+- det har ersatts,
+- en källa det bygger på har ändrats eller tagits bort, även en källa som teamet läste utan att citera,
+- det sparade resultatet stämmer inte med sin kontrollsumma,
+- ett underlag (`depends_on`, eller tolkningen under en premieeffekt) har ändrats, saknas eller är inaktuellt,
+  i hela kedjan,
+- kedjan är cirkulär eller för lång,
+- en kapitalrapport har fått en ny källversion.
+
+Kontrollen gäller även de typade uppdragen. Indirekta underlag påverkar aktualiteten men ger ingen läsrätt.
+
+**Var betrodd kod kontrollerar:**
+
+| Tillfälle | Vad som händer |
+|---|---|
+| Status | Varje deluppdrag visar `stale` med skäl, `replaces`, `superseded_by` och `depends_on`. Innehållet i ett inaktuellt resultat lämnas inte ut; beställningen visas så att orkestratorn kan planera om. |
+| Beställning | Ett beroende på ett inaktuellt resultat nekas. |
+| Före körning | Ett köat öppet uppdrag med inaktuellt underlag går till `needs_information` utan modellanrop. |
+| Läsning | `read_team_result` nekar med koden `stale`. |
+| Slutsvar | Ett svar som hänvisar till ett inaktuellt eller ersatt deluppdrag nekas. Ett `answered` måste redovisa allt utfört arbete som fortfarande gäller. |
+| När svaret sparas | Samma kontroll görs i sparningens transaktion. Har underlaget ändrats går uppdraget till `needs_human`. Inaktuellt arbete som inte använts noteras i `evidence.excluded`. |
+
+Slutsvarets text får vara kort. Vad svaret bygger på bärs av `assignment_refs` och beläggen (deluppdrag, team, körning,
+kontrollsummor, källor, beroenden och `excluded`), inte av att texten återger det.
+
+**Ersättning.** `order_open` tar `replaces`. Det ersatta deluppdraget får statusen `superseded` och behåller
+resultat, källor och körning som historik. Ersättningen nekas om det ersatta tillhör ett annat team eller en
+annan beställningsversion, körs eller har avbrutits, redan är ersatt, bär ett beslut eller en granskning, eller
+om den nya beställningen bygger på det ersatta. Ett köat ersatt uppdrag körs inte. Samma nyckel med samma
+innehåll ger det befintliga deluppdraget. Nya beställningar nekas som förut under granskning och extern åtgärd.
+En komplettering är en ny beställning med `depends_on` på det tidigare svaret; då gäller båda.
+
+**Omplanering.** Orkestratorn kan beställa en ny analys, ersätta, komplettera, ta in ett annat team, fråga
+operatören, återanvända det som fortfarande gäller eller låta bli att göra om inaktuellt arbete och säga det
+(`excluded`). Status bär beställningen, skälet och id:n, så att ett nytt segment inte behöver hela samtalet.
+
+**Återupptagning.** Ett sparat uppdrag behåller resultat och körningar; färdigt arbete körs inte igen och
+läsgränserna (`allowed_parts`) läses ur uppdraget vid varje anrop. Med öppna uppdrag på ingår även
+`TeamAnswer`, `CoordinationAnswer`, läsverktygets indata, `CoordinationInput`, verktygsbeskrivningarna, intaget,
+de fasta villkoren och gränserna i policyns kontrollsumma. Instruktioner, körpolicy och åtkomstregister ingick
+redan. Ändras något av det kräver uppdraget manuell avstämning. Med spärren av är kontrollsumman oförändrad.
+En avbruten agentkörning körs inte om utan kräver övertagande.
+
+**Ändrat beteende i det typade flödet.** Ett `answered` som utelämnar utfört, gällande arbete nekas nu även när
+öppna uppdrag är av. Två befintliga prov har fått redovisa alla deluppdrag.
+
+**Begränsningar.**
+
+- `replaces` gäller bara öppna uppdrag. En typad tolkning kan inte ersättas; en ny tolkning under en ny nyckel
+  lämnar den gamla gällande och båda måste redovisas.
+- Resultat från en tidigare beställningsversion (efter en uppföljning) kan inte återanvändas.
+- Ändrade databasvärden gör inte en tidigare läsning inaktuell. Bara källor, sparade resultat och beroenden följs.
+- Ett öppet uppdrag kan inte köra `estimate_parameter_change_impact` (parametermandat). En premieeffekt kräver
+  fortfarande den typade tolkningen.
+- Ersatta deluppdrag räknas mot taket på åtta per uppdrag.
+- Ett redan lämnat svar märks inte som inaktuellt på samtalssidan om en källa ändras efteråt.
+
+### Förslag efter E2
+
+Inget av detta är byggt. Varje punkt behöver ett eget uppdrag.
+
+1. **Dölj de öppna fälten när spärren är av.** Bygg verktygsschemat efter konfigurationen, så att `order_open`,
+   `replaces` och övriga öppna fält inte syns för modellen.
+2. **Håll verktygsschemat litet.** Indataschemat för `coordinate_company_work` är 2 851 tecken som JSON, varav
+   1 795 för de öppna fälten (344 för `replaces`). Följ storleken i ett prov och sätt ett tak. Nya val bör ligga i
+   katalogsvaret eller statusen. Leverantörens gräns kan bara prövas i ett betalt modellprov (AP4).
+3. **Låt `answer_actuarial_question` gå upp i öppna uppdrag** när de aktiveras, efter ett eget beslut.
+4. **Kostnad.** Mät antal körningar och tokens per omplanering i C5 innan mer optimeras.
+5. **Före aktivering.** Visa aktualitet på samtalssidan (E3), prova lagringen och `TeamResults` i Postgres med
+   roller (E3) och bygg `CompanyMissions` utan `open_tasks` tills aktivering beslutats.
 
 ## Historisk avgränsning för D1–D2
 
