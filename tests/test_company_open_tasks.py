@@ -514,12 +514,12 @@ def test_orkestratorn_kan_inte_stodja_ett_tal_pa_en_fraga_eller_fri_text_i_ett_d
 def test_orkestratorn_far_inte_omvandla_procent_och_decimaler(demo):
     _, refs = two_team_mission(demo)
     for summary in ("Premiesatsen blir 5 procent.", "Premiesatsen blir 4,5 procent."):
-        claim = answer("answered", assignments=refs[:1], summary=summary)
+        claim = answer("answered", assignments=refs, summary=summary)
         demo.process(tool("status"), *[claim] * (MAX_RESULT_CORRECTIONS + 1))
         assert demo.state["status"] == "needs_human", summary
         assert any("saknar stöd" in note for note in demo.state["messages"][-1]["answer"]["uncertainties"])
         _, refs = two_team_mission(demo)
-    ok = answer("answered", assignments=refs[:1], summary="Premiesatsen går från 0,045 till 0,05 den 2027-01-01.")
+    ok = answer("answered", assignments=refs, summary="Premiesatsen går från 0,045 till 0,05 den 2027-01-01.")
     demo.process(tool("status"), ok)
     assert demo.state["status"] == "answered", demo.state["messages"][-1]["answer"]
 

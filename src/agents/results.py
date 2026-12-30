@@ -21,7 +21,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any, Literal
@@ -234,9 +234,14 @@ def summary_of(result: BaseModel) -> str:
 
 
 def verify(
-    result: BaseModel, profile: EffectiveProfile, dispatches: Iterable[DispatchOutcome]
+    result: BaseModel, profile: EffectiveProfile, dispatches: Iterable[DispatchOutcome],
+    *, current: Callable[[BaseModel], Iterable[str]] | None = None,
 ) -> dict[str, Any]:
-    """Resultatet med harness bevis – eller ResultError med alla skäl."""
+    """Resultatet med harness bevis – eller ResultError med alla skäl.
+
+    `current` är betrodd kods kontroll mot läget utanför körningen (i dag orkestratörens sparade uppdrag): skäl att
+    neka som inte syns i körningens egna verktygssvar.
+    """
     operation_of = {d.skill: d.operation for d in profile.decisions}
     sources: dict[str, dict] = {}
     source_text: dict[str, list[str]] = {}
@@ -391,6 +396,8 @@ def verify(
             evidence["facts"] = facts
         else:
             evidence["facts"], evidence["facts_omitted"] = [], len(facts)
+        # Även källor som lästes utan att citeras bär talen: ändras någon av dem blir svaret inaktuellt (E2).
+        evidence["read_sources"] = [{"handle": h, "sha256": s["sha256"]} for h, s in sources.items()]
         evidence["team_results"] = team_results
         evidence["suggest_teams"] = list(dict.fromkeys(result.suggest_teams))
     if isinstance(result, ActuarialAnswer):
@@ -432,6 +439,8 @@ def verify(
         if estimate is None:
             problems.append("ingen beräkning med estimate_parameter_change_impact i körningen")
         evidence["estimate"] = estimate
+    if current is not None:
+        problems += current(result)
     if problems:
         raise ResultError(problems)
     return {
