@@ -2,14 +2,14 @@
 
 import json
 from pathlib import Path
-from subprocess import CompletedProcess
+from subprocess import CompletedProcess, TimeoutExpired
 from uuid import UUID, uuid4
 
 import pytest
 from argon2 import PasswordHasher
 from fastapi.testclient import TestClient
 
-from agents import development_claude
+from agents import development_claude, development_codex
 from agents.development import (
     CoderUsage,
     CodingError,
@@ -28,6 +28,7 @@ from agents.development_coder import (
 )
 from agents.development_codex import CodexCli
 from agents.journal import read_journal
+from ai.costs import normalize_cli_event
 from scripts.demo import run_development_case as demo_script
 from scripts.demo.run_development_case import DRAFT, FILE, SOURCE, verify_quote
 from scripts.demo.run_sandbox_policy import ScriptedCoder
@@ -226,18 +227,54 @@ def scripted(cost):
 
 def test_invalid_envelopes_are_blocked_and_still_counted(tmp_path, monkeypatch):
     proposal = ScriptedCoder().propose(task(), tmp_path, 10)
-    fake_cli(monkeypatch, "inte json", envelope(proposal, is_error=True, cost=0.2), (1, envelope(proposal)),
+    fake_cli(monkeypatch, envelope(proposal, is_error=True, cost=0.2), (1, envelope(proposal)),
              envelope(proposal, cost=None))
     coder = ClaudeCli(tmp_path / "claude.exe", isolated_env={}, auth="subscription", budget_usd=1.0)
-    for _ in range(3):
+    for _ in range(2):
         with pytest.raises(CodingError):
             coder.propose(task(), tmp_path, 10)
-    assert coder.usage.calls == 2 and coder.usage.cost_usd == pytest.approx(0.25)
-    # Saknad kostnadsuppgift räknas som att anropet tog resten av taket.
     assert coder.propose(task(), tmp_path, 10) == proposal
-    assert coder.usage.cost_usd == pytest.approx(1.0)
+    assert coder.usage.calls == 3 and coder.usage.cost_usd == pytest.approx(0.25)
+    assert coder.usage.unknown_calls == 1 and coder.usage.reserved_usd == pytest.approx(0.75)
+    assert coder.last_cost_record.basis == "unknown"
     with pytest.raises(CodingError, match="Kostnadstaket"):
         coder.propose(task(), tmp_path, 10)
+
+
+@pytest.mark.parametrize("failure", ["timeout", "invalid"])
+def test_cli_lost_response_retains_unknown_reservation(tmp_path, monkeypatch, failure):
+    def broken(args, **kwargs):
+        if failure == "timeout":
+            raise TimeoutExpired(args, 1)
+        return CompletedProcess(args, 1, "inte json", "")
+
+    monkeypatch.setattr(development_claude, "run", broken)
+    coder = ClaudeCli(tmp_path / "claude.exe", isolated_env={}, auth="api_key", budget_usd=1)
+    with pytest.raises((TimeoutExpired, CodingError)):
+        coder.propose(task(), tmp_path, 1)
+    assert coder.usage.calls == 1 and coder.usage.unknown_calls == 1
+    assert coder.usage.reserved_usd == 1 and coder.usage.cost_usd == 0
+    assert coder.last_cost_record.amount is None
+
+
+def test_codex_event_stream_records_tokens_and_unknown_cost(tmp_path, monkeypatch):
+    proposal = ScriptedCoder().propose(task(), tmp_path, 10)
+    events = [
+        {"type": "item.completed", "item": {"type": "agent_message", "text": proposal.model_dump_json()}},
+        {"type": "turn.completed", "usage": {"input_tokens": 100, "cached_input_tokens": 40,
+                                               "output_tokens": 20, "reasoning_output_tokens": 5}},
+    ]
+    def local_cli(args, **kwargs):
+        assert "--json" in args
+        return CompletedProcess(args, 0, "\n".join(map(json.dumps, events)), "")
+
+    monkeypatch.setattr(development_codex, "run", local_cli)
+    coder = CodexCli(tmp_path / "codex.exe", isolated_env={}, auth="api_key", budget_usd=1)
+    assert coder.propose(task(), tmp_path, 10) == proposal
+    assert coder.last_cost_record.basis == "unknown" and coder.usage.unknown_calls == 1
+    assert coder.last_cost_record.usage["cached_input_tokens"] == 40
+    assert coder.last_cost_record.usage["reasoning_tokens"] == 5
+    assert coder.last_cost_record.billing_route == "api"
 
 
 def test_claude_run_records_usage_and_keeps_keys_out(settings, tmp_path, monkeypatch):
@@ -255,7 +292,7 @@ def test_claude_run_records_usage_and_keeps_keys_out(settings, tmp_path, monkeyp
                                       verify=verify_quote, directory=tmp_path / "runs")
         assert result.outcome == "tests_passed"
         assert result.coder == CoderUsage(provider="claude", auth="api_key", model="claude-sonnet-syntetisk",
-                                          calls=2, cost_usd=0.2, budget_usd=1.0, estimated=False)
+                                          calls=2, cost_usd=0.2, budget_usd=1.0, estimated=True)
         # Andra anropet fick bara det som återstod av taket.
         budgets = [call["args"][call["args"].index("--max-budget-usd") + 1] for call in calls]
         assert budgets == ["1.0000", "0.8800"]
@@ -264,6 +301,10 @@ def test_claude_run_records_usage_and_keeps_keys_out(settings, tmp_path, monkeyp
         trace, _ = read_journal(tmp_path / "runs" / f"{scope.run_id}.jsonl")
         usage = [event for event in trace if event["type"] == "development_coder_usage"]
         assert [event["cost_usd"] for event in usage] == [0.12, 0.2] and usage[-1]["auth"] == "api_key"
+        attempts = [normalize_cli_event(event) for event in trace if event["type"] == "development_coder_attempt"]
+        assert len(attempts) == 2 and attempts[0].attempt_id != attempts[1].attempt_id
+        assert [str(a.amount) for a in attempts] == ["0.12", "0.08"]
+        assert all(a.basis == "price_estimate" and a.run_id == str(scope.run_id) for a in attempts)
         stored = (tmp_path / "runs" / str(scope.run_id) / "result.json").read_text(encoding="utf-8")
         journal = (tmp_path / "runs" / f"{scope.run_id}.jsonl").read_text(encoding="utf-8")
         for secret in (KEY, "sk-drift", "oauth-drift", "gh-las"):
@@ -272,7 +313,7 @@ def test_claude_run_records_usage_and_keeps_keys_out(settings, tmp_path, monkeyp
 
         page = client.get(detail)
         assert page.context["coder_usage"] == result.coder
-        assert "Kodare · Claude med API-nyckel · claude-sonnet-syntetisk · 2 anrop · debiterad kostnad 0.2000 av 1.00 USD" in page.text
+        assert "Kodare · Claude med API-nyckel · claude-sonnet-syntetisk · 2 anrop · prisuppskattning 0.2000 USD" in page.text
 
 
 def test_budget_stops_the_case_before_a_new_call(settings, tmp_path, monkeypatch):

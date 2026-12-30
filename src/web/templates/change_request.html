@@ -18,7 +18,7 @@
       <p><span class="pill">{{ statuses[item.status] }}</span></p>
       <p>Ansvarig · {{ item.assignee_id or 'Ingen tilldelad' }}{% if item.agent_run_id %} (agent){% endif %}</p>
       {% if coder_usage %}
-      <p data-coder-usage>Kodare · {{ coder_usage.provider|capitalize }} med {{ 'licens' if coder_usage.auth == 'subscription' else 'API-nyckel' }}{% if coder_usage.model %} · {{ coder_usage.model }}{% endif %} · {{ coder_usage.calls }} anrop · {{ 'beräknad' if coder_usage.estimated else 'debiterad' }} kostnad {{ '%.4f'|format(coder_usage.cost_usd) }} av {{ '%.2f'|format(coder_usage.budget_usd) }} USD</p>
+      <p data-coder-usage>Kodare · {{ coder_usage.provider|capitalize }} med {{ 'licens' if coder_usage.auth == 'subscription' else 'API-nyckel' }}{% if coder_usage.model %} · {{ coder_usage.model }}{% endif %} · {{ coder_usage.calls }} anrop · {% if coder_usage.auth == 'subscription' %}uppskattat användningsvärde{% else %}prisuppskattning{% endif %} {{ '%.4f'|format(coder_usage.cost_usd) }} USD{% if coder_usage.unknown_calls %} · {{ coder_usage.unknown_calls }} med okänd kostnad{% endif %} · ärendetak {{ '%.2f'|format(coder_usage.budget_usd) }} USD{% if coder_usage.reserved_usd %} · reservation {{ '%.4f'|format(coder_usage.reserved_usd) }} USD{% endif %}</p>
       {% endif %}
       {% if item.agent_run_id %}
       <form method="post" action="{{ base }}/{{ item.id }}/ta-over" class="form" hx-boost="false">

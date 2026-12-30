@@ -69,6 +69,8 @@ class CoderUsage(BaseModel):
     budget_usd: float
     # I licensläget är kostnaden CLI:ts beräkning, inte en faktisk debitering.
     estimated: bool
+    unknown_calls: int = 0
+    reserved_usd: float = 0.0
 
 
 class CodingAttempt(BaseModel):
@@ -153,7 +155,11 @@ def _usage(coder: Coder) -> CoderUsage | None:
     return usage if isinstance(usage, CoderUsage) else None
 
 
-def _journal_usage(journal: FileJournal, coder: Coder, attempt: int) -> None:
+def _journal_usage(journal: FileJournal, coder: Coder, attempt: int, previous_id: str | None) -> None:
+    record = getattr(coder, "last_cost_record", None)
+    if record is not None and record.attempt_id != previous_id:
+        journal.append("development_coder_attempt", attempt=attempt, attempt_id=record.attempt_id,
+                       cost_record=record.model_copy(update={"run_id": journal.run_id}).model_dump(mode="json"))
     if (usage := _usage(coder)) is not None:
         journal.append("development_coder_usage", attempt=attempt, **usage.model_dump())
 
@@ -229,10 +235,11 @@ def _run(store: ChangeRequests, scope: ChangeQueueRun, case_id: UUID, coder: Cod
                 task = CodingTask(case_id=case_id, goal=case.draft.need, acceptance=case.draft.acceptance,
                                   base_commit=base_commit, files=files, feedback=feedback)
                 journal.append("development_edit_requested", attempt=attempt_number, task_hash=digest(task.model_dump()))
+                previous_id = getattr(getattr(coder, "last_cost_record", None), "attempt_id", None)
                 try:
                     proposal = coder.propose(task, workspace, _remaining(deadline))
                 finally:
-                    _journal_usage(journal, coder, attempt_number)
+                    _journal_usage(journal, coder, attempt_number, previous_id)
                 _remaining(deadline)
                 store.check_claim(scope, case_id)
                 diff = _apply_proposal(workspace, files, proposal)

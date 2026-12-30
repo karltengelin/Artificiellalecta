@@ -11,19 +11,38 @@ import os
 import threading
 from collections.abc import Mapping
 from datetime import UTC, datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Any, Literal, Protocol
 
 from pydantic import BaseModel, Field
 
 from ai.config import TracingConfig
+from ai.types import CostCategory, Effort
 
 
 class CallRecord(BaseModel):
+    schema_version: Literal[2] = 2
     timestamp: str = Field(
         default_factory=lambda: datetime.now(UTC).isoformat(timespec="milliseconds")
     )
     outcome: Literal["ok", "error", "skipped"]
+    attempt_id: str | None = None
+    previous_attempt_id: str | None = None
+    environment_id: str | None = None
+    dataset_ref: str | None = None
+    cost_category: CostCategory | None = None
+    task_id: str | None = None
+    root_run_id: str | None = None
+    parent_run_id: str | None = None
+    continuation_of: str | None = None
+    effort: Effort | None = None
+    price_version: str | None = None
+    price_usd_per_million: dict[str, float | None] | None = None
+    cost_basis: Literal["price_estimate", "unknown", "not_sent"] = "unknown"
+    cost_amount: Decimal | None = None
+    currency: Literal["USD"] = "USD"
+    usage_known: bool = False
     requested: str
     model_ref: str
     provider: str
