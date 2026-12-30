@@ -79,7 +79,7 @@ dependents = []
 [suites.orchestration]
 description = "Dynamiska bolagsuppdrag och samverkan mellan team"
 status = "partial"
-tests = ["tests/test_company_missions.py", "tests/test_company_store.py", "tests/test_company_store_postgres.py", "tests/test_company_open_tasks.py", "tests/test_team_results.py", "tests/test_company_open_integration.py"]
+tests = ["tests/test_company_missions.py", "tests/test_company_store.py", "tests/test_company_metrics_view.py", "tests/test_company_store_postgres.py", "tests/test_company_open_tasks.py", "tests/test_team_results.py", "tests/test_company_open_integration.py"]
 dependents = ["agents", "web", "tooling"]
 
 [suites.services]
@@ -127,6 +127,7 @@ dependents = []
 # Filselektorer gäller alla testfall i filen; ::funktion gäller också parametriseringar.
 [markers]
 postgres = [
+  "tests/test_company_metrics_view.py::test_postgres_vyn_motsvarar_befintlig_berakning",
   "tests/test_web_company_c3.py::test_postgres_separata_roller_i_disponibelt_lokalt_kluster",
   "tests/test_company_store_postgres.py",
   "tests/test_premium_month.py::test_premium_journal_postgres_migration_and_concurrent_receipt",
