@@ -13,7 +13,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
-from agents.company_tools import SKILL, CoordinationInput
+from agents.company_tools import SKILL, CoordinationInput, TypedCoordinationInput
 from agents.gateways.common import GatewayError
 from agents.gateways.documents import (
     CreateDocumentationInput,
@@ -101,9 +101,11 @@ class GatewayTool:
     pii: bool
     input_model: type[BaseModel]
     call: Callable[[GatewayContext, Any], BaseModel]
+    #: Snävare schema som modellen ser så länge verktygets tillval är avstängt. Anropet prövas alltid mot input_model.
+    closed_model: type[BaseModel] | None = None
 
     def tool_spec(self) -> ToolSpec:
-        return ToolSpec.from_model(self.name, self.description, self.input_model)
+        return ToolSpec.from_model(self.name, self.description, self.closed_model or self.input_model)
 
     def invoke(self, ctx: GatewayContext, arguments: dict[str, Any]) -> BaseModel:
         """Validerar argumenten strikt (okända fält nekas) och anropar gatewayen."""
@@ -213,7 +215,7 @@ GATEWAY_TOOLS = {
                         "och stabil key. För Compliance anges source och goal. För Aktuarie anges basis "
                         "(granskad tolkning) och ett valfritt goal, eller bara goal för en öppen fråga. review tar review_kind och basis "
                         "(tolkningens deluppdrags-id).",
-            input_model=CoordinationInput, call=_coordination_call,
+            input_model=CoordinationInput, call=_coordination_call, closed_model=TypedCoordinationInput,
         ),
         GatewayTool(
             name=TEAM_RESULT_SKILL, pod="team_results", side_effect="read", pii=False,
