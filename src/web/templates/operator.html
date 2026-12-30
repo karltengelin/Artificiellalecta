@@ -97,12 +97,27 @@
 </div>
 {% endif %}
 {% if active_view == 'kostnader' %}
+<section class="panel" aria-labelledby="finops-budget-title">
+  <h2 id="finops-budget-title">Budgetuppföljning</h2>
+  <p>D10 · {{ d10_limit }} USD för bygge och prov från 12 december 2026 till genomgången 8 februari 2027.</p>
+  <p class="muted">Faktisk debitering och säkert restutrymme är okända tills fakturor, CLI och reservationer har stämts av. Prisuppskattningar nedan ingår inte som faktiska debiteringar.</p>
+  <p>Teamens periodtak · Godkänt periodunderlag saknas i denna vy.</p>
+</section>
 <section class="panel"><div class="panel__head"><h2>Agentkostnader</h2><span class="pill">{{ 'Ofullständig täckning' if telemetry.coverage == 'partial' else 'Underlag saknas' }}</span></div>
   <p class="oc-value">{% if telemetry.known is not none %}{{ '%.6f' | format(telemetry.known) }} <small>USD · känd del</small>{% else %}Okänd kostnad{% endif %}</p>
   <p>{% if telemetry.known is not none %}{{ telemetry.attempts }} synliga försök · {{ telemetry.unknown }} med okänd kostnad.{% else %}Antal försök är okänt.{% endif %} Rot, barn och fortsättningar summeras från originalförsöken en gång.</p>
   <p class="muted">Prisuppskattning i USD, inte leverantörsfaktura. Alla synliga fel-/reservförsök ingår när kostnaden är känd. Dolda SDK-omförsök och äldre prisversioner gör täckningen ofullständig.</p>
+  {% if cost_chart.days %}
+  <h3>Känd kostnad per dag · UTC</h3>
+  <p class="muted">Endast dagar med kända belopp visas. Luckor kan innehålla okänd förbrukning.</p>
+  <ul>{% for day, value, percent in cost_chart.days %}
+    <li>{{ day }} <meter min="0" max="100" value="{{ percent }}" aria-label="Relativ känd kostnad {{ day }}"></meter> {{ '%.6f'|format(value) }} USD</li>
+  {% endfor %}</ul>
+  <h3>Teamjämförelse</h3>
+  <ul>{% for team, totals in cost_chart.teams %}<li>{{ team }} · {{ '%.6f'|format(totals[0]) }} USD känd del · {{ totals[1] }} okända</li>{% endfor %}</ul>
+  {% endif %}
   {% if telemetry.rows %}<div class="oc-table"><table class="table"><caption>Känd kostnad per team, modell och uppdrag · {{ selected_month }}</caption><thead><tr><th>Team / modell</th><th>Uppdrag</th><th class="num">Försök</th><th class="num">Känd USD</th><th class="num">Okända</th></tr></thead><tbody>
-    {% for row in telemetry.rows %}<tr><td><strong>{{ row.team }}</strong><br><span class="muted">{{ row.model }}</span></td><td>{{ row.task }}</td><td class="num">{{ row.attempts }}</td><td class="num">{{ '%.6f' | format(row.known) }}</td><td class="num">{{ row.unknown }}</td></tr>{% endfor %}
+    {% for row in telemetry.rows %}<tr><td><strong>{{ row.team }}</strong><br><span class="muted">{{ row.model }}</span></td><td><details><summary>{{ row.task }}</summary><p>{{ row.team }} · {{ row.model }} · {{ row.attempts }} försök, varav {{ row.unknown }} okända. Känd prisuppskattning {{ '%.6f'|format(row.known) }} USD.</p></details></td><td class="num">{{ row.attempts }}</td><td class="num">{{ '%.6f' | format(row.known) }}</td><td class="num">{{ row.unknown }}</td></tr>{% endfor %}
   </tbody></table></div>{% else %}<p class="empty">Ingen avstämd försöksfördelning att visa för detta dataset och denna period.</p>{% endif %}
 </section>
 {% if telemetry.unallocated_known is not none %}<section class="panel"><h2>Oallokerat underlag – separat från vald miljö</h2>

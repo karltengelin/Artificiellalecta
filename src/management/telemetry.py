@@ -100,6 +100,7 @@ class Telemetry:
     unallocated_known: Decimal | None = None
     unallocated_unknown: int = 0
     rows: list[CostRow] = field(default_factory=list)
+    daily_known: dict[date, Decimal] = field(default_factory=dict)
     runs: dict[str, dict[str, int]] = field(default_factory=dict)
     issues: list[str] = field(default_factory=list)
     sources: int = 0
@@ -243,6 +244,9 @@ def read_telemetry(manifest_path: Path | None, *, environment_id: str, dataset_r
             result.unallocated_unknown += amount is None
             continue
         result.known = (result.known or Decimal(0)) + (amount or Decimal(0))
+        if amount is not None:
+            day = timestamp.date()
+            result.daily_known[day] = result.daily_known.get(day, Decimal(0)) + amount
         result.unknown = (result.unknown or 0) + (amount is None)
         result.attempts += 1
         result.last_event_at = max(result.last_event_at or timestamp, timestamp)

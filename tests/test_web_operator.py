@@ -73,3 +73,5 @@ def test_cost_view_renders_attempts_without_exposing_raw_log_fields(web, tmp_pat
     assert "Ofullständig täckning" in response.text and "Compliance" in response.text
     assert "PRIVATE_PROMPT" not in response.text and "PRIVATE_ERROR" not in response.text
     assert "unreviewed:model" not in response.text
+    assert "Känd kostnad per dag" in response.text and "Teamjämförelse" in response.text
+    assert "50 USD för bygge och prov" in response.text

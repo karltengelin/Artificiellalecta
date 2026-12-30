@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime
+from decimal import Decimal
 
 from fastapi import APIRouter, Request
 
 from agents.ecosystem import Ecosystem
 from ai import load_config
+from management.finops_budget import D10_LIMIT_USD
 from management.metrics import DEFINITIONS, company_observations, observation
 from management.telemetry import TEAM_NAMES, read_telemetry
 from web.handler import read, render, settings
@@ -19,6 +21,17 @@ router = APIRouter()
 def months(today: date) -> list[date]:
     index = today.year * 12 + today.month - 1
     return [date((index - i) // 12, (index - i) % 12 + 1, 1) for i in range(12)]
+
+
+def cost_chart(telemetry):
+    teams = {}
+    for row in telemetry.rows:
+        value, unknown = teams.get(row.team, (Decimal(0), 0))
+        teams[row.team] = (value + row.known, unknown + row.unknown)
+    maximum = max(telemetry.daily_known.values(), default=Decimal(0))
+    return {"days": [(day, value, int(value / maximum * 100) if maximum else 0)
+                     for day, value in sorted(telemetry.daily_known.items())],
+            "teams": sorted(teams.items(), key=lambda item: (-item[1][0], item[0]))}
 
 
 @router.get("/central")
@@ -77,6 +90,7 @@ def operator_overview(request: Request, month: str = "", matt: str = ""):
     response = render(request, "operator.html", {
         "operator_page": True, "active_view": request.url.path.rsplit("/", 1)[-1],
         "metrics": metrics, "cost_metrics": cost_metrics, "definitions": DEFINITIONS, "telemetry": telemetry, "teams": teams,
+        "cost_chart": cost_chart(telemetry), "d10_limit": D10_LIMIT_USD,
         "months": choices, "selected_month": selected.strftime("%Y-%m"), "selected_metric": matt, "period": period,
         "now": now, "source_failed": source_failed, "profile_error": profile_error, "profile_ref": profile_ref,
         "dataset_ref": config.dataset_ref,
