@@ -438,3 +438,33 @@ def test_filavvikelse_kan_inte_lamnas_till_agenten(env):
         session.commit()
     with pytest.raises(HarnessError, match="ingen verifierad agenthandläggning"):
         env.workspace.submit("CASE-000900", "Handlägg avvikelsen", actor=HUMAN, key="avvikelse")
+
+@pytest.mark.parametrize(("stage", "label"), [
+    ("tick", "köbearbetning"),
+    ("follow_up", "uppföljning"),
+])
+def test_arbetarens_fel_anger_steg_utan_råfel(env, monkeypatch, capsys, stage, label):
+    from scripts.agents.run_case_worker import run_cycle
+    from sqlalchemy import text
+
+    def fail_in_local_database():
+        with env.session_factory() as session:
+            session.execute(text("SELECT private_canary_connection_secret"))
+
+    monkeypatch.setattr(env.workspace, stage, fail_in_local_database)
+    with pytest.raises(SystemExit) as stopped:
+        run_cycle(env.workspace)
+    assert stopped.value.code == 1
+    output = capsys.readouterr()
+    assert label in output.out
+    assert "private_canary" not in output.out + output.err
+    assert "SELECT" not in output.out + output.err
+    assert "OperationalError" not in output.out + output.err
+
+
+def test_arbetarens_lyckade_varv_i_lokal_databas(env):
+    from scripts.agents.run_case_worker import run_cycle
+
+    count, waiting = run_cycle(env.workspace)
+    assert count == 0
+    assert not waiting
