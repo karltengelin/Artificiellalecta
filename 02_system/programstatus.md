@@ -162,8 +162,11 @@ debitering, CLI-användningsvärde och fördelad licenskostnad. [G4](finops_g4.m
 visar D10 och angivna teamtak per period. Okänd kostnad och öppna
 reservationer särredovisas. Ingen gemensam teknisk budgetspärr är införd.
 
-- **Nästa steg.** 03 har påbörjat G3. Följ rot, barn, fortsättningar och
-  omförsök utan dubbelräkning. G5 ger läsvyn. Samla underlag till G6 nu.
+- **G3** finns på `codex/finops-g3-arbete` (`1684e33`). 03 rapporterar 23
+  godkända riktade prov. Grenen skiljer rotens egen kostnad från hela
+  kedjans kostnad och räknar varje anrop en gång. Integrering återstår.
+- **Nästa steg.** Granska G3 inför merge och bygg sedan läsvyn G5.
+  Samla underlag till G6 nu.
 - **Karl.** Stäm av faktiska projekthänförliga debiteringar från 12 december
   per period och betalväg, inklusive externa CLI. D10 är 50 USD för bygge
   och prov. Restutrymmet är okänt. Nya betalda prov kräver avstämning och
@@ -334,7 +337,7 @@ Kortens verifiering gäller respektive revision. De ändrar ingen K-bedömning a
 | E1 | AP1 | K1, K15 | Integrerat i main `f84aa59`. Funktionen är avstängd som standard och inte aktiverad i drift. `order_open` och `TeamResults` per deluppdrag verifierades lokalt på `claude/e1-oppna-uppdrag` med 1 165 godkända, 92 bortvalda och 0 överhoppade prov utan Postgres. Följ [E2 och C3](oppna_bolagsuppdrag.md#integration) inför E3. Se [kontraktsdokumentet](oppna_uppdrag_kontrakt.md#e1-öppna-uppdrag-i-uppdragsflödet-bakom-en-avstängd-flagga). |
 | E2 | AP1 | K1, K15 | Mergat i main 2026-12-30: ersättning med `replaces`, aktualitet i flera led, kontroll före körning, läsning och slutsvar samt återupptagning. Spärren är fortsatt av och inget är aktiverat i drift. Kravet att `answered` redovisar allt gällande arbete gäller även det typade flödet. Full lokal svit på det sammanslagna läget: 2 597 godkända, 177 bortvalda och 0 överhoppade prov, utan Postgres och betalda anrop. Se [kontraktsdokumentet](oppna_uppdrag_kontrakt.md#e2-omplanering-beroenden-och-återupptagning). |
 | F | Projekt 12, AP5, AP12 | Indirekt K6, K20, K21 | Oberoende vy- och rollinventering. Ger inget komplett kund- eller compliancebygge. |
-| G | AP4 | K5 | G1 utrett. G2 integrerat i `d7c3c6e`. G4 integrerat i `bce2a5a` efter lokalt urval på arbetsgrenen med 1 601 godkända och 107 bortvalda. G3 påbörjat. Se [AP4](#ap4-finops). |
+| G | AP4 | K5 | G1 utrett. G2 integrerat i `d7c3c6e`. G4 integrerat i `bce2a5a` efter lokalt urval på arbetsgrenen med 1 601 godkända och 107 bortvalda. Se [AP4](#ap4-finops) för G3 och nästa steg. |
 | H | AP4, projekt 11/12 | Stöd för K1, K5 | Prov- och utvärderingsmall. Förslag, ingen modellkörning. |
 | I | AP4, projekt 11 | Indirekt K5 | Modellval och lokal spärr inför eventuell pilot. Ny ambition utanför direkt K-leverans. |
 | J | Projekt 12, dokumentation | Indirekt samtliga | Idéregister och dokumentationsgenomgång. Ingen obligatorisk driftleverans i sig. |
