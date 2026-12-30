@@ -124,7 +124,8 @@ class GatewaySkill:
     name: str
     pod: str
     tool: GatewayTool
-    action_model: type[BaseModel]
+    action_model: type[BaseModel]  # prövar anropet: hela kontraktet
+    shown_model: type[BaseModel] | None = None  # snävare schema som modellen ser; None visar hela kontraktet
 
     source = "gateway"
     pii = False  # gatewayerna i 3c-G är utan personuppgifter; ecosystem.yaml prövar mot verktyget
@@ -132,7 +133,9 @@ class GatewaySkill:
     @classmethod
     def wrap(cls, name: str, pod: str, tool: GatewayTool) -> GatewaySkill:
         kind = OperationKind(tool.side_effect)
-        return cls(name=name, pod=pod, tool=tool, action_model=_action_model(name, tool.input_model, kind))
+        shown = None if tool.closed_model is None else _action_model(name, tool.closed_model, kind)
+        return cls(name=name, pod=pod, tool=tool, action_model=_action_model(name, tool.input_model, kind),
+                   shown_model=shown)
 
     @property
     def target(self) -> str:
@@ -143,7 +146,7 @@ class GatewaySkill:
         return OperationKind(self.tool.side_effect)
 
     def tool_spec(self, *, proposes: bool = False) -> ToolSpec:
-        return ToolSpec.from_model(self.name, self.tool.description, self.action_model)
+        return ToolSpec.from_model(self.name, self.tool.description, self.shown_model or self.action_model)
 
     def parse(self, arguments: dict[str, Any]) -> BaseModel:
         return _parse(self.name, self.action_model, arguments)
@@ -236,6 +239,10 @@ class SkillRegistry:
                 else:
                     skills[skill] = ServiceSkill.wrap(skill, pod_name, registry.get(entry.service_operation))
         return cls(skills)
+
+    def with_full_contract(self, name: str) -> SkillRegistry:
+        """Samma register där gatewayskillen `name` visar hela sitt kontrakt. Bara betrodd konfiguration väljer det."""
+        return SkillRegistry({**self._skills, name: replace(self.get(name), shown_model=None)})
 
     def get(self, name: str) -> Skill:
         try:

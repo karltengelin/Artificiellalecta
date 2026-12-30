@@ -117,6 +117,8 @@ class CompanyMissions:
                 "contract": CONTRACT,
                 # Med öppna uppdrag på binds även deras kontrakt, så att ett återupptaget uppdrag inte fortsätter
                 # under andra svarsformat, gränser eller verktygsbeskrivningar än det startades med (E2).
+                # Med spärren av ingår verktygsschemat avsiktligt inte: det visar bara det som ändå är tillåtet, och
+                # sparade uppdrag ska inte behöva stämmas av för att schemat blir mindre.
                 **({"open_tasks": {
                     "contract": contract_fingerprint(), "input": CoordinationInput.model_json_schema(),
                     "tools": [GATEWAY_TOOLS[name].description for name in (SKILL, TEAM_RESULT_SKILL)],
@@ -392,7 +394,9 @@ class CompanyMissions:
                     "background": inputs.get("goal", ""),
                     "only_skills": ("estimate_parameter_change_impact", "write_draft"),
                 })
-        return run_assignment(self.ai, self.eco, self.skills, service, request, parameter_change=mandate,
+        # Samma spärr styr vad modellen ser: utan öppna uppdrag saknar samordningsverktyget de öppna fälten.
+        skills = self.skills.with_full_contract(SKILL) if self.open_tasks else self.skills
+        return run_assignment(self.ai, self.eco, skills, service, request, parameter_change=mandate,
                               gateways=gateways, run_id=claim, journal_dir=self.journal_dir)
 
     def _save_run(self, ident, actor, claim, outcome, item):
