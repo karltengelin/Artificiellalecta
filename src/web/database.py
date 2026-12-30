@@ -13,21 +13,65 @@ Den enda modulen i `web` som rör SQLAlchemy. Försäkringsärenden går sedan g
 from __future__ import annotations
 
 import os
+from collections.abc import Mapping
+from contextlib import contextmanager
+from dataclasses import dataclass
+from hashlib import sha256
 from pathlib import Path
 
-from sqlalchemy import create_engine, event, inspect
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.engine import Engine
 
 from services import ServiceLayer
-from services.change_requests import create_change_tables
-from services.db import session_factory_for
+from services.change_releases import ChangeReleases
+from services.change_requests import ChangeRequests, create_change_tables
+from services.db import AGENT_ROLES, SessionFactory, session_factory_for
+from services.errors import ServiceConfigError
 from utils.preview_environment import SCHEMA as PREVIEW_SCHEMA
-from utils.preview_environment import PreviewError, describe_copy
+from utils.preview_environment import CopyInfo, PreviewError, describe_copy
 from utils.preview_environment import database_url as preview_database_url
 from web.agent import CaseAgent
 from web.config import WebConfigError, WebSettings
 
 SVC_TEST_SCHEMA = PREVIEW_SCHEMA
+
+
+@dataclass(frozen=True)
+class CompanyMissionConnections:
+    missions: SessionFactory
+    aggregates: SessionFactory
+    teams: Mapping[str, SessionFactory]
+    validation: SessionFactory
+
+
+def preview_dataset(copy: CopyInfo) -> str:
+    """En återställd kopia får en egen referens även när samma backup läses in igen."""
+    digest = sha256(copy.as_json().encode("utf-8")).hexdigest()
+    return f"svc_test:{digest[:32]}"
+
+
+def preview_session_factory(source: SessionFactory, copy: CopyInfo, *, login: str | None = None) -> SessionFactory:
+    """Kontrollera databas, sökväg och kopia vid varje anslutning."""
+    @contextmanager
+    def scope():
+        with source() as session:
+            if session.get_bind().dialect.name != "postgresql":
+                raise ServiceConfigError("Bolagets förhandsanslutning kräver Postgres")
+            target = session.execute(text("""
+                SELECT current_database(), current_schemas(false),
+                       obj_description(oid, 'pg_namespace'), session_user, current_user
+                FROM pg_namespace WHERE nspname = current_schema()
+            """)).one_or_none()
+            if target is None:
+                raise ServiceConfigError("Bolagets förhandsschema saknas")
+            database, schemas, comment, session_user, current_user = target
+            if database != "svc_test" or list(schemas) != [SVC_TEST_SCHEMA] or CopyInfo.from_json(comment) != copy:
+                raise ServiceConfigError("Bolagsanslutningen hör till en annan miljö eller datasetkopia")
+            if login is not None and (session_user != login or current_user != login):
+                raise ServiceConfigError(f"Bolagsanslutningen kräver inloggningen {login}")
+            yield session
+
+    return scope
 
 
 def build_service(settings: WebSettings) -> ServiceLayer:
@@ -58,9 +102,71 @@ def _services_for(settings: WebSettings, session_factory):
     return service, agent
 
 
-def build_company_missions(settings, service, requests, releases, *, ai=None):
+def build_company_missions(settings, service, requests, releases, *, ai=None, connections=None):
     from agents.company_missions import CompanyMissions
     from capital.report_case import workspace_path
+
+    if settings.database == "demo":
+        if connections is not None:
+            raise WebConfigError("Separata bolagsanslutningar gäller förhandsmiljön")
+    elif connections is None:
+        return None
+    elif settings.database == "svc_test":
+        from agents.company_connections import company_session_factory
+
+        if not isinstance(connections, CompanyMissionConnections) or not isinstance(connections.teams, Mapping):
+            raise WebConfigError("Bolagets förhandsanslutningar är ofullständiga")
+        copy = settings.preview.copy if settings.preview else None
+        if (copy is None or settings.operator_dataset_id != preview_dataset(copy)
+                or settings.operator_password_hash is None):
+            raise WebConfigError("Bolagets förhandsmiljö kräver operatörsinloggning och kopians dataset-ID")
+        if (not callable(connections.missions) or not callable(connections.aggregates)
+                or not callable(connections.validation) or not {"aktuarie", "compliance"} <= connections.teams.keys()
+                or any(name not in AGENT_ROLES or not callable(factory)
+                       for name, factory in connections.teams.items())
+                or not callable(service._session_factory)):
+            raise WebConfigError("Bolagets förhandsanslutningar är ofullständiga")
+
+        if (service.agent_role is not None or (requests is not None and not isinstance(requests, ChangeRequests))
+                or (releases is not None and (not isinstance(releases, ChangeReleases)
+                                              or requests is None or releases.requests is not requests))
+                or (ai is not None and (requests is None or releases is None))):
+            raise WebConfigError("Bolagets betrodda tjänster och ändringsärenden hör inte ihop")
+
+        def guarded(factory, *, login=None):
+            return preview_session_factory(factory, copy, login=login)
+
+        trusted_factory = guarded(service._session_factory, login="app_backend")
+        # Kontrollera den betrodda tjänstens mål innan uppdraget byggs.
+        with trusted_factory():
+            pass
+        mission_factory = company_session_factory("missions", factory=guarded(connections.missions))
+        validation = guarded(connections.validation, login="app_backend")
+        trusted = ServiceLayer(
+            session_factory=trusted_factory, validation_session_factory=validation,
+            registry=service.registry, register=service.register, rules=service.rules,
+        )
+        if requests is not None:
+            requests = ChangeRequests(trusted_factory)
+            if releases is not None:
+                releases = ChangeReleases(requests, releases.delivery, sandbox=releases.sandbox)
+        team_services = {
+            name: ServiceLayer(
+                session_factory=company_session_factory(name, factory=guarded(factory)),
+                validation_session_factory=validation, agent_role=AGENT_ROLES[name][0],
+                registry=service.registry, register=service.register, rules=service.rules,
+            ) for name, factory in connections.teams.items()
+        }
+        reading_service = ServiceLayer(
+            session_factory=company_session_factory("aggregates", factory=guarded(connections.aggregates)),
+            registry=service.registry, register=service.register, rules=service.rules,
+        )
+        return CompanyMissions(
+            mission_factory, trusted, requests, releases, dataset=settings.dataset_ref,
+            environment=settings.database, team_services=team_services, reading_service=reading_service, ai=ai,
+        )
+    else:
+        raise WebConfigError("Bolagsanslutningar för Lakebase kräver separat införandebeslut")
 
     factory = service._session_factory
     with factory() as session:
