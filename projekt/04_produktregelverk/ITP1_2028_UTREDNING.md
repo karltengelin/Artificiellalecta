@@ -224,7 +224,7 @@ testdatabasen, men det är inte kontrollerat i Lakebase här.
 
 | När | Vad | Beslut eller grind |
 |---|---|---|
-| Nu till vecka 8 | Inget införande. Raden om 2028 i bevakningsunderlaget på grenen `claude/ap5-1-arsskifte` kompletteras med utbetalningsåldern när den mergas | Karls OK till merge |
+| Nu till vecka 8 | Inget införande. Raden om 2028 i bevakningsunderlaget (på `main` sedan 2027-01-01) kompletteras med utbetalningsåldern och en länk hit | Karls OK |
 | Mars–april 2027 | Registrera ny källa, förslagsvis **K-ITP-AVTAL-2028**, vid sidan av K-ITP-AVTAL-2026. Uppdatera tolkningarna. Besluta frågorna i avsnitt 8 | Nytt B-beslut |
 | April–juni 2027 | Bygg tidsstyrd pensionsålder, skild spärr för val av 66 och referensålder per garantidel. Prova i `svc_test` | Granskning av aktuarie och compliance |
 | **Senast 30 juni 2027** | Rätt information klar för dem som fyller 66 från januari 2028. Första i nuvarande kohort är född i februari 1962 och ska informeras i augusti 2027 | Karls OK till texten |
