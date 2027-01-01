@@ -11,6 +11,7 @@
 | 2024 | 76 200 | 47 625 | 190 500 | 2,48 % | 0,3720 % |
 | 2025 | 80 600 | 50 375 | 201 500 | 2,15 % | 0,3225 % |
 | 2026 | 83 400 | 52 125 | 208 500 | 2,36 % | 0,3540 % |
+| 2027 | 86 600 | 54 125 | 216 500 | öppen | öppen |
 
 Sista kolumnen är `15 % × max(SLR, 0,5 %)`. Den används för bolagets
 månadsvisa kundbelastning enligt PR-023; bolagets verkliga skatteunderlag
@@ -20,7 +21,11 @@ kapitalavräkningen läser; ett test kontrollerar att tabellens startrader och t
 [SLR 2024, SKV A 2025:1](https://www4.skatteverket.se/download/18.af8c508193bf21a0a6a369/1736323421343/SKV%20A%202025_1.pdf),
 [SLR 2025, SKV A 2026:1](https://www4.skatteverket.se/rattsligvagledning/edition/2026.13/468722.html)
 och [IBB 2026](https://www.riksdagen.se/sv/dokument-och-lagar/dokument/svensk-forfattningssamling/forordning-20251002-om-inkomstbasbelopp-for-ar_sfs-2025-1002/).
-IBB-historiken ska läsas tillsammans med K-IBB-HIST i källregistret.
+IBB-historiken ska läsas tillsammans med K-IBB-HIST i källregistret. IBB 2027 är fastställt i
+[SFS 2026:1870](https://svenskforfattningssamling.se/doc/20261870.html) (K-IBB-2027). Genomsnittlig SLR för
+2026 är inte fastställd, så 2027 års kundbelastning är öppen och får inte beräknas ur novemberräntan.
+Läget för alla årsparametrar 2027 står i
+[bevakningsrutinen](../../04_regulatoriskt/03_bevakning/kallandringar.md#årsskiftet-20262027).
 
 Ordinarie premiesatser är 4,5 % respektive 30 %. Ordinarie premieålder är
 25-årsmånaden till månaden före 66 år; ordinarie pensionsstart 66-årsmånaden

@@ -77,13 +77,15 @@ inte en universell ITP-garantiprocent.
 | 2024 | 76 200 | 47 625 | 190 500 |
 | 2025 | 80 600 | 50 375 | 201 500 |
 | 2026 | 83 400 | 52 125 | 208 500 |
+| 2027 | 86 600 | 54 125 | 216 500 |
 
 Exakta gränser används före öresavrundning av delpremier.
 Årsbelopp ska inte ersättas av senaste års värde vid historisk beräkning.
 [Parameterregistret](parametrar/PARAMETERREGISTER.md) och
 [källregistret](../04_regulatoriskt/kallregister.md) anger förordningar och
 övriga årsvärden. PR-032 skiljer verklig importerad rätt från uttryckligt
-omgenererad syntetisk mockhistorik. För 2027 används inte en gissad IBB.
+omgenererad syntetisk mockhistorik. IBB 2027 är fastställt i SFS 2026:1870 (K-IBB-2027).
+Ett år utan publicerad förordning får inte en gissad IBB.
 
 ## 6. Byggunderlag
 

@@ -47,7 +47,7 @@ CHEAP_MODEL = {"anthropic": "anthropic:claude-haiku-4-5", "openai": "openai:gpt-
 DEEP_MODEL = {"anthropic": "anthropic:claude-opus-5", "openai": "openai:gpt-6-astra"}
 
 #: Inkomstbasbelopp enligt scripts/setup/seed_base_amounts.py (ITP1_regelverk.md §6)
-IBB = {2023: 74300, 2024: 76200, 2025: 80600, 2026: 83400}
+IBB = {2023: 74300, 2024: 76200, 2025: 80600, 2026: 83400, 2027: 86600}
 
 
 class PremiumInput(BaseModel):

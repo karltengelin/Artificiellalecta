@@ -898,7 +898,7 @@ Tabellen är **append-only**: en rättelse är en ny version som pekar på den d
 **Designnoter:**
 - Naturlig nyckel (`year`) som PK – parametertabell, inget behov av surrogatnyckel
 - Brytpunkternas belopp lagras **inte** utan härleds i kod ur IBB – en enda sanning, ingen risk för inkonsekvent avrundning i data. Multiplarna (7,5 och 30 IBB) är produktparametrar i `product_parameters` (§9h, B-035)
-- Seedas med IBB 2023–2026 ur `01_domän/ITP1_regelverk.md` §6
+- Seedas med IBB 2023–2027 ur `01_domän/ITP1_regelverk.md` §5
 
 ---
 
