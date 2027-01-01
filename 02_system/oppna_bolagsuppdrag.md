@@ -195,6 +195,12 @@ enligt proven nedan. Spara ett tidigare osynligt fall för att mäta modellens
 självständiga teamval och omplanering. Redovisa skriptade prov, förhandsmiljö
 och faktisk Lakebase-verifiering separat inom beslutade mandat och budget.
 
+**K15 · Månadsrapport i två steg.** Följ [uppdraget för december](uppdrag_k15_december.md).
+Förbered mått, källor och oberoende kontrollunderlag efter stängningen.
+Vid C5 ska orkestratören själv ta fram rapporten ur behöriga källor.
+Upprepa för januari. [AP3](programstatus.md#decemberstängning-2026)
+samlar bokningsbeläggen. Skilj på schemalagd torrkörning och bokning.
+
 #### D1–D3 · Claude Code · Sonnet · medium
 
 **D1 · Isolerat kontrakt.** Prova flera nya mål genom samma öppna ingång
@@ -326,7 +332,7 @@ anger K5 och B-065 D10. [Programstatus](programstatus.md#arbetskort) samlar
 beläggen. G1 granskar och får föreslå ändringar av uppdelningen G2–G6.
 Startvärde för Codex är GPT-6 Luna med high för G1–G4 och G6, medium för G5.
 
-**Arbetsordning.** G1 → G2 → G3 → G4 → G5 → G6. Ta fram en första
+**Beroenden.** G1 → G2 → G3 och G4 → G5 → G6. Ta fram en första
 budgetavstämning redan i G1 före fler betalda jämförelser. G4 kan börja
 med D10 oberoende av G3 när anropskostnaderna kan följas. Skissa G5 med
 syntetiska data parallellt. Börja samla månadsunderlag tidigt. Invänta
@@ -410,6 +416,11 @@ till H för kvalitet, mänsklig tid och kostnad per godkänd leverans.
 Dessa tillägg utökar inte K5.
 
 #### G6 – Verifiera med verkliga underlag
+
+Använd [G3:s uppdragskedja](finops_g3.md) och [G5:s läsvy](finops_g5.md).
+Ta med K15 som prov när körningen finns. Skilj kostnaden för att skapa
+rapporten i januari från agenternas kostnader under december. Kontrollera
+att rapportens totalsumma inte räknar både barn och den summerade kedjan.
 
 Stäm av december 2026 till februari 2027 per team, modell och uppdrag
 mot tillåtna loggar för Lakebase-körningar. Följ ett urval från anrop
