@@ -255,6 +255,28 @@ i centralen och Compliance kan granska det oberoende. Se
   [Utvecklingsytans sandlådepolicy](../projekt/11_utveckling_och_andringshantering/U6_SANDLADEPOLICY.md)
   är en möjlig grund.
 
+## Jämför månadsstängningar med olika antaganden
+
+Idé från årsskiftet 2026–2027. Låt aktuarie och BI på uppdrag av operatören
+eller bolagsorkestratören besvara frågor som ”Hur hade december slutat om
+avkastningen varit −0,20 % i stället för +0,20 %?” Använd samma frysta
+underlag och ordinarie beräkningsregler för basfallet och alternativet.
+Visa skillnaden i kronor för kundkapital, avgifter, pensionsrätter och
+eventuellt bolagsstöd. Visa även vilka kontroller som faller och varför.
+
+Utgå från [decemberprototypen](https://github.com/karltengelin/Artificiellalecta/blob/daf9df5eb538be20d569e394d94ae8ffd83c71ef/scripts/simulation/paket_b_steg9/preview_december_close.py)
+på grenen `claude/decemberstangning-prognos`. Den anropar `plan_month` med
+en granskad avkastningsserie i minnet. Börja med valfri månad och avkastning.
+Pröva sedan lägre premieinflöde eller ändrade avgifter i en isolerad kopia
+inom [den digitala tvillingen](#digital-tvilling-för-förändringar-och-försök).
+
+Märk varje resultat som prognos och ange period, källversioner, kontrollsumma
+för underlaget och ändrade antaganden. Ett scenario får aldrig ändra
+driftdata eller anta en beräkningsgrund. Bokning kräver alltid en separat
+ordinarie granskning med egen granskningssumma.
+Första provet är att jämföra decemberprognosen med ordinarie granskning
+efter antagen avkastning. Vid identiska indata ska beloppen stämma på öret.
+
 ## Digital tvilling för förändringar och försök
 
 Ge Utveckling & plattform en möjlighet att starta en separat, produktionslik
