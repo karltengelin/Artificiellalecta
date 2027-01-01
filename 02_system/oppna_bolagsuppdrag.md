@@ -201,6 +201,9 @@ Vid C5 ska orkestratören själv ta fram rapporten ur behöriga källor.
 Upprepa för januari. [AP3](programstatus.md#decemberstängning-2026)
 samlar bokningsbeläggen. Skilj på schemalagd torrkörning och bokning.
 
+**Återkommande analys och prognos.** Följ [de två A8-korten](#a8-och-bi)
+för buffertavsnittet. De kan förberedas oberoende av C5.
+
 #### D1–D3 · Claude Code · Sonnet · medium
 
 **D1 · Isolerat kontrakt.** Prova flera nya mål genom samma öppna ingång
@@ -322,6 +325,60 @@ prövas med en riktig modell på nya exempel inom beslutad budget.
 K1 kräver särskilt ett relevant uppdrag med minst två team, rapport och
 beslutskort i Lakebase. K15 kräver rapporter för båda månaderna. En lyckad
 pilot med fasta svar visar inte att modellen klarar nya kombinationer.
+
+### A8 och BI
+
+Karl beställde båda analyserna den 1 januari 2027. Aktuarieområdet äger
+beräkningen enligt [PR-ITP1-028](../01_domän/produktregler/PR-ITP1-028-garantifinansiering.md).
+02 samordnar behöriga underlag. 04 ansvarar för avstämning och ledningstext.
+Använd aggregerade resultat med småcellsskydd. Ange period, källa, version,
+kontrollsumma och granskningsstatus. Redovisa luckor. Korten ger inget
+mandat att ansluta till drift, ändra pensionsplaner eller registrera beslut.
+
+#### A8-BI-1 – Förklara månadens förändring i E_min
+
+**När.** Efter varje stängning, först november v2 mot december v1.
+Jämför samma mått och avgränsning. Redovisa ändrade beräkningsgrunder
+eller rättelser separat. Hämta status från [AP14](programstatus.md#ap14-alm-och-solvens).
+
+**Gör.** Visa ingående nivå, förändring och utgående nivå för stressgap,
+likviditetsbehov, E_min, bolagskonto och marginal. Beräkna positiva gap
+per uttagsdel före summering. Låt aktuarien förklara ändringen med
+omräkningar i dokumenterad ordning för åldrande, bestånd, premier och
+garantier, avkastning, avgifter, skatt och pensionsrätter. Ange hur
+samverkande effekter fördelas. Saknas belägg, visa oförklarad rest.
+
+**Klart när.** 04 kan återge en tabell och en kort förklaring utan
+individdata. Första avstämningen ska visa 3 071 077,66 → 3 005 016,75 kr.
+Stressgapet minskade 66 060,91 kr och likviditetsbehovet var oförändrat.
+Summan av belagda bidrag och explicit rest ska stämma på öret. Första
+avstämningen är preliminär tills drivkrafterna har prövats.
+
+#### A8-BI-2 – Prognos inför pensionsstarter från februari 2027
+
+**När.** Ge Karl en första scenarioanalys före januaristängningen.
+Stäm av mot stängd januari och uppdatera när faktiska planer finns.
+
+**Gör.** Utgå från [kohorten om 24](../scripts/simulation/paket_b_steg9/RAPPORT.md).
+Verifiera när respektive del kan börja enligt 66-årsmånad, befintlig plan
+och startvillkor. Redovisa aggregerade antal, månadsbelopp och öppna
+undantag. Skilj första pensionsrätt från bankdag. Jämför samma januariläge
+utan nya starter, med väntade starter och med alla 24 samtidigt som ett
+uttryckligt hypotetiskt stresstest. Märk omöjliga starter som sådana.
+
+Räkna om stressgapet per del i varje scenario. Likviditetsbehovet är
+12 gånger summan av relevanta bruttobelopp för februari, varje rätt en
+gång. Visa hur beslutade belopp skiljs från antagna. För varje 1 000 kr
+i extra månadsbelopp ökar likviditetsdelen med 12 000 kr vid oförändrat
+övrigt underlag. Det säger inte hur stressgapet förändras.
+
+**Klart när.** Visa kapitalbehov, marginal eller brist och förändring
+mot basfallet per scenario. Använd samma daterade bolagskonto med
+redovisade justeringar. Ange när beslut behövs vid befarad brist.
+Vid saknade belopp redovisas känslighet och databehov i stället för en
+punktprognos. Kontrollera särskilt om en ny standardplan ännu saknas i
+den ordinarie [A8-beräkningen](../src/services/capital_buffer.py).
+Följ upp skillnaden mot verkligt utfall efter start.
 
 ## Uppföljning
 

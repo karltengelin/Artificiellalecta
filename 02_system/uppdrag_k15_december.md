@@ -31,6 +31,10 @@ relevanta team. [Programstatus](programstatus.md#kriterier) är statuskälla.
 | Vad kräver åtgärd? | Ärenden, avstämningskonto och SF10-kvitton. Skilj händelser efter periodens slut från decemberutfall. Ange nästa beslut, ansvarig och tidpunkt. |
 | Vad gjorde agenterna och vad kostade det? | Använd behöriga körspår och [FinOps](programstatus.md#ap4-finops). Visa täckning, uppskattningar och faktisk debitering var för sig. Ange okänt vid luckor. |
 
+Följ [A8-BI-1 och A8-BI-2](oppna_bolagsuppdrag.md#a8-och-bi). Visa
+förändringen mot november i decemberutfallet. Lägg möjliga pensionsstarter
+i en separat framåtblick. Ange vad som återstår att förklara eller verifiera.
+
 Källtabellen ska för varje nyckeltal ange mått, period eller avstämningsdag,
 värde, enhet, källa, version eller kvitto, beräkningsregel och osäkerhet.
 Hänvisa till underlaget utan personuppgifter. Markera saknade källor och

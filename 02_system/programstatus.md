@@ -329,7 +329,15 @@ FTA, E_min, kvartalsvärdering och känsligheter **byggda** enligt B-059. Aktuar
   `5bf2a6c0a5403428f44f480d4ef6bc7ae376ff4a76e1198ebac4a471f93b16ad`.
   4/4 kontroller godkända. Stressgap 2 745 041,19 kr och likviditetsbehov
   259 975,56 kr ger E_min 3 005 016,75 kr. Bolagskonto 10 520 000 kr,
-  brist 0 kr. Karls granskning av källor och belopp återstår.
+  brist 0 kr. Karl godkände granskningen i chatten 1 januari.
+  **G1 är inte registrerad.** Senast verifierad status är `draft`.
+  02 stoppade före skrivning. [Aktuarievyn](../src/web/routes/actuary.py)
+  är skrivskyddad. Mänsklig registrering av decemberkontrollen via
+  `review_capital_buffer_check` och efterkontroll återstår.
+- **04 och aktuarieområdet.** [A8-BI-1 och A8-BI-2](oppna_bolagsuppdrag.md#a8-och-bi)
+  följer upp stressgapet varje månad och möjliga februaristarter före
+  januaristängningen. Första jämförelsen visar korrekt totalskillnad.
+  Fördelningen på orsaker och startbelopp återstår.
 - **Återstår.** A8 och aktuarieytan. Tillgångssidan hämtas ur kapitaljournalen tills Codex har K16. Metod, beräkning, migration, granskning och januariunderlag återstår.
 - **Ansvar och tid.** Karl godkänner metod och införande, granskar per 31 januari. Decemberstängning ger första basen.
 - **Nästa steg.** Nytt kort för metod och datakontrakt nu. Separat beräknings- och granskningskort före januari. Codex äger projekt 5.
@@ -484,7 +492,7 @@ ingår. Vid otillräckligt underlag, flytta intaget och ompröva K3-prognosen.
 | Före nya betalda prov | Ge tillgång till fakturabelopp och besluta budgetfördelning inom D10:s 50 USD. Bekräfta eventuella nya modell- och provmandat. |
 | Före driftaktivering | Godkänna Postgres-roller, migrering och operatörsgräns för AP1. Besluta körjournalens lagring, complianceöversynens mandat och eventuell Lakebase-visning av utvecklingsytan. |
 | December/januari | Välja kopieringsplats och besluta schemalagd backup. Anta fyra styrdokument när underlagen finns. |
-| 1–4 januari | Granska [A8-utkast version 1](#ap14-alm-och-solvens). Pröva aktuellt pensionsunderlag och besluta separat om bankfil och utbetalning. Besluta SF11–SF17 efter januariutbetalningens kvitton. |
+| 1–4 januari | Registrera [G1 för A8 version 1](#ap14-alm-och-solvens) med egen identitet. Pröva aktuellt pensionsunderlag och besluta separat om bankfil och utbetalning. Besluta SF11–SF17 efter januariutbetalningens kvitton. |
 | Januari | Prova AP9-kandidaten i förhandsmiljön, ge uttryckligt OK för varje merge/införande och granska styrningsändringen. |
 | 1 februari | Godkänna bankfil och stängningssteg, jämföra etapp 2:s torrkörning mot handläggarfilen. |
 | 8 februari | Bedöma K1–K22, redovisa kostnadstaket och besluta om vecka 8 håller. |
