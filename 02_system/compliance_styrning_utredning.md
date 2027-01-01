@@ -2,6 +2,7 @@
 
 > **Status:** Utredning och planeringsunderlag 2027-01-01. Inga beslut är fattade och inget är byggt.
 > **Underlag:** `origin/main` på `98f298f`. Kod, dokument och Git-historik är lästa. Lakebase och `svc_test` har inte lästs.
+> **Kompletterad:** 2027-01-01 med §9, som skiljer våra egna driftstartskriterier från kraven på ett verkligt tjänstepensionsföretag.
 > **Gäller:** K6, K7, K8 och K12 i [driftplanen](driftstart_beslutsforslag.md) (B-065) inför genomgången vecka 8.
 > **Hör ihop med:** [programstatus](programstatus.md), [backupförslaget](backup_beslutsforslag.md), [styrdokumentshierarkin](../05_styrdokument/styrdokumentshierarki.md).
 
@@ -17,6 +18,11 @@ incidentlogg och en arbetsyta för compliance.
 | K7 AI- och behandlingsregister | Ej uppfyllt | Uppgifterna finns utspridda i konfigurationen, men inget register finns |
 | K8 IKT, kontinuitet, incidenter, återläsning | Delvis | Backup och återställning är byggda. Register, mål och incidentlogg saknas |
 | K12 fyra antagna styrdokument | Ej uppfyllt | Ett av fyra finns som utkast och gäller bara kapitalförvaltningen |
+
+**Uppfyllda kriterier betyder inte att lagen är uppfylld.** K1–K22 är Karls egna mål för vecka 8. Ett verkligt
+tjänstepensionsföretag måste därutöver ha tillstånd, lämplighetsprövade personer, fyra centrala funktioner och
+rapportering till Finansinspektionen. [§9](#9-interna-kriterier-och-kraven-på-ett-verkligt-företag) går igenom
+kraven ett för ett.
 
 Fyra iakttagelser påverkar planen mest:
 
@@ -175,7 +181,7 @@ ett lagkrav i den regim som simuleras. Den bör därför prioriteras efter de fy
 
 | # | Iakttagelse | Följd | Åtgärd |
 |---|---|---|---|
-| M1 | Inkomstbasbelopp 2027 saknas i källregistret och i `seed_base_amounts.py`. Koden gissar inte utan stoppar: "Inkomstbasbelopp saknas för 2027" | Januari 2027 kan inte premieberäknas. Om Lakebase redan har värdet är inte kontrollerat | AP5-1, sedan ett eget Lakebase-steg |
+| M1 | Inkomstbasbelopp 2027 saknas i källregistret och i `seed_base_amounts.py` på den granskade revisionen. Koden gissar inte utan stoppar: "Inkomstbasbelopp saknas för 2027" | Januari 2027 kan inte premieberäknas. Om Lakebase redan har värdet är inte kontrollerat | AP5-1, sedan ett eget Lakebase-steg |
 | M2 | Översynens årsskifteskontroll körs bara oktober–december och letar bara efter nästa år (`_check_year_end`) | Varningen försvann 1 januari utan att något åtgärdats | AP5-1 |
 | M3 | Översynen känner bara igen orden "utkast", "inte antaget" och "ej antaget" | SD-KAP-SIM-001 är inte antaget men rapporteras inte som det | AP5-1 |
 | M4 | Ändringar i `04_regulatoriskt/` och `05_styrdokument/` väljer inte testgruppen `compliance` (`tests/suites.toml`) | Dokumenten kan ändras utan att översynen körs | AP5-1 |
@@ -347,6 +353,9 @@ eller logg, relevanta tester gröna och redovisade, merge efter Karls OK.
 
 ### AP5-1 Täta complianceöversynen och årsskiftet
 
+> **Läge 2027-01-01:** byggt på grenen `claude/ap5-1-arsskifte`, inte mergat. IBB 2027 är kontrollerat mot den
+> officiella [SFS 2026:1870](https://svenskforfattningssamling.se/doc/20261870.html).
+
 - **Mål:** Översynen ska inte kunna visa grönt när årsskiftet är ogjort eller ett dokument saknar antagande.
 - **Gör:** Kontrollera både innevarande och nästa år (M2). Kräv ett av hierarkins statusvärden (M3). Låt ändringar i
   `04_regulatoriskt/`, `05_styrdokument/` och `01_domän/produktregler/` välja testgruppen `compliance` (M4). För in
@@ -440,7 +449,8 @@ eller logg, relevanta tester gröna och redovisade, merge efter Karls OK.
 
 - **Mål:** SD-STYR-001 v0.2 gäller hela bolaget.
 - **Gör:** Vidga omfattningen, för in ansvarslinjerna i §4.4, undantaget i M13 och ett styrdokumentsregister med lagens nio områden.
-- **Godkänt när:** Varje område har dokument, status och ägare eller en öppen lucka.
+- **Godkänt när:** Varje område har dokument, status och ägare eller en öppen lucka. Registret visar internt kriterium
+  och lagkrav i skilda kolumner (§9.5).
 - **Verifiering:** Översynen och AP8-3.
 
 ### AP8-2 Tre policyer
@@ -554,3 +564,101 @@ Beslut 1–3 kan fattas nu. Beslut 4 behövs före 11 januari och 5–7 före 18
 
 **Vid merge** behöver den som samordnar statusen länka utredningen från programstatus (AP5, AP6 och AP8), rätta M7 och
 lägga in de kort som godkänns i ATT_GORA. Mappstrukturen i MASTER_CONTEXT uppdateras först när registermappen skapas.
+
+## 9. Interna kriterier och kraven på ett verkligt företag
+
+### 9.1 Två olika måttstockar
+
+| | Internt driftstartskriterium (K1–K22) | Krav på ett verkligt tjänstepensionsföretag |
+|---|---|---|
+| Källa | Driftplanen, beslutad i B-065 | Lag, EU-förordning och Finansinspektionens föreskrifter |
+| Vem bestämmer nivån | Karl | Lagstiftaren och FI |
+| Vem bedömer | Karl vid genomgången vecka 8 | Styrelsen, de centrala funktionerna, revisorn och FI |
+| Kan det ändras eller skjutas upp | Ja, genom ett nytt beslut | Nej. Lättnader finns bara där regelverket anger dem |
+| Vad *uppfyllt* betyder | Förmågan finns och är visad i simuleringen | Kravet följs löpande, av behöriga personer och med bevis |
+| Följden av en lucka | Kriteriet underkänns eller senareläggs | Överträdelse som kan leda till ingripande (LTF 15 kap.) |
+
+Därför används tre skilda uttryck i register, styrdokument och genomgång:
+
+- **Kriteriet är uppfyllt:** K-numret är godkänt med sitt belägg.
+- **Kravet simuleras:** arbetssättet finns, men personen, avtalet eller myndigheten är inte verklig.
+- **Kravet uppfylls inte:** det saknas, eller kan inte finnas i en simulering.
+
+"Bolaget följer LTF" ska inte skrivas någonstans, inte heller när alla kriterier är gröna.
+
+### 9.2 Kraven i LTF och FFFS 2019:21
+
+Kolumnen *I simuleringen* visar hur långt det går att komma utan verkliga personer, avtal och myndigheter.
+
+| Krav | Internt kriterium | Läge vid vecka 8 enligt planen | Så uppfyller ett verkligt företag kravet | I simuleringen |
+|---|---|---|---|---|
+| **Tillstånd.** LTF 2 kap. 1 och 4 §§, FFFS 2 kap. | Inget | Saknas | Ansökan till FI med bolagsordning, verksamhetsplan, minst tre års prognoser och kapital | Nej |
+| **Lämpliga ägare, styrelse, VD och funktionsansvariga.** LTF 9 kap. 3 §, FFFS 8 kap. 3–4 §§ och 9 kap. | Inget | Karl har alla roller | Prövning av kunskap, erfarenhet, ärlighet och ekonomi. Styrelsens samlade kompetens bedöms. Ändringar anmäls till FI | Nej |
+| **Företagsstyrningssystem.** LTF 9 kap. 1 § | K9, K11, K12 delvis | Beslutsrätt och spårbarhet är byggda. Hierarkin antas | Dokumenterad organisation med ansvar, rapportvägar och regelbunden översyn | Delvis |
+| **Nio styrdokument.** LTF 9 kap. 4 § | K12 kräver fyra andra | Lagens nio visas med status (§3.4) | Alla nio fastställs av styrelsen och ses över minst varje år | Ja, som dokument |
+| **Försäkringstekniska riktlinjer och beräkningsunderlag.** LTF 9 kap. 5 §, FFFS 8 kap. 29–30 och 37–38 §§ | Inget | Innehållet finns i aktuariell grund och produktreglerna | Ges in till FI senast när de börjar användas, med konsekvensredogörelse | Ja, utom ingivandet |
+| **Investeringsriktlinjer.** LTF 9 kap. 7 §, FFFS 8 kap. 44–49 §§ | Frivilligt i K12 | Placeringsriktlinjen är utkast | Ges in till FI och offentliggörs, med konsekvensredogörelse | Ja, utom ingivandet |
+| **Ersättningar.** LTF 9 kap. 6 och 19 §§, FFFS 8 kap. 42–43 §§ | Inget | Saknas | Styrdokument och system för ersättning, information på webbplatsen | Ja, som kort dokument |
+| **Funktion för regelefterlevnad.** LTF 9 kap. 11 § | K6, K7 | Agent, yta och översyn. Karl beslutar | Ansvarig person som rapporterar till styrelse och VD, ger råd och bedömer regeländringar | Delvis |
+| **Funktion och system för riskhantering.** LTF 9 kap. 10 och 14–17 §§, FFFS 8 kap. 16, 59–61 §§ | K22 delvis | ALM och solvens beräknas. Ingen har den samlade riskbilden | Ansvarig person, risktolerans, strategier och rapportering för alla riskområden i 15 § | Delvis |
+| **Internrevision.** LTF 9 kap. 12 §, FFFS 8 kap. 6 § | Inget | Saknas. Annan modell granskar de fyra dokumenten | Oberoende funktion med egen kompetens som rapporterar direkt till styrelsen. Läggs ofta ut i små företag | Bara som övning |
+| **Aktuariefunktion.** LTF 9 kap. 13 §, FFFS 8 kap. 8–15 och 53–57 §§ | K22 delvis | Agenten beräknar. Karl granskar | Ansvarig aktuarie med föreskriven utbildning och minst tre års praktik av de senaste sju. Årlig skriftlig rapport | Arbetet ja, behörigheten nej |
+| **Anmälan från funktionsansvarig till FI.** LTF 9 kap. 9 § | Inget | Saknas | En personlig skyldighet när ledningen inte åtgärdar en allvarlig brist | Nej |
+| **Internkontroll.** LTF 9 kap. 18 § | K2, K11, K18 | Spärrar, avstämningar och godkännanden är byggda | Ramar, metoder och rapportering samlade i ett system som internrevisionen prövar | Ja, till stor del |
+| **Egen risk- och solvensbedömning.** LTF 9 kap. 20–22 §§, FFFS 8 kap. 64–68 §§ | K22 ger underlag | Saknas som helhet | Görs minst varje år och vid väsentlig förändring, används i besluten och rapporteras till FI | Ja, utom rapporteringen |
+| **Uppdragsavtal.** LTF 9 kap. 23–26 §§, FFFS 8 kap. 69–71 §§ | K8 delvis | Leverantörerna står i IKT-registret | Skriftliga avtal, anmälan till FI innan de börjar gälla, uppföljning samt insyn för FI och revisor | Delvis |
+| **Kontinuitet och beredskapsplan.** LTF 9 kap. 2 § | K8 | Mål, register, incidentlogg och prövad återläsning | Beredskapsplan för hela verksamheten, övad och beslutad, och DORA för IKT | Ja, till stor del |
+| **Avsättningar, kapitalbas och kapitalkrav.** LTF 5, 7 och 8 kap. | K22 | Förenklad standardformel per 2027-01-31 | Löpande beräkning enligt föreskrifterna, granskad av aktuariefunktionen | Delvis |
+| **Uppgifter till FI.** LTF 14 kap. 5 §, FFFS 2019:22 | Inget | Saknas. K15 är en intern rapport | Återkommande rapporter med kvalitetskontroll | Underlaget ja, inlämningen nej |
+| **Revision.** LTF 14 kap. 9 § | Inget | Saknas | Extern revisor som ska rapportera allvarliga förhållanden till FI | Nej |
+| **Information till försäkrade.** LTF 4 kap., FFFS 3 kap. | K19, K20 | Besked och portal för syntetiska kunder | Lagstadgat innehåll vid rätt tidpunkt till verkliga personer | Ja, till stor del |
+
+### 9.3 Andra regelverk
+
+Här är kraven sammanfattade från känd rätt och från §3.6. Lydelsen ska kontrolleras mot officiell text i AP5-2.
+
+| Regelverk | Internt kriterium | Vad kriteriet visar | Vad ett verkligt företag behöver därutöver |
+|---|---|---|---|
+| DORA | K8 | Fem leverantörer, mål, incidentlogg och en provåterläsning | Ledningens ansvar för IKT-risker, en full ram för riskhantering, tester, avtalsvillkor, register i FI:s format som lämnas årligen och rapportering av allvarliga incidenter inom korta tidsfrister |
+| GDPR | K7, K12 | Register för fem områden och en policy | Biträdesavtal med varje leverantör, prövad grund för överföring utanför EU/EES, konsekvensbedömning för profilering och AI, rutin för registrerades rättigheter, anmälan av incidenter inom 72 timmar och bedömning av om dataskyddsombud krävs |
+| AI-förordningen | K7, K21 | Register, riskklass och att boten säger att den är en AI | Rättslig klassning per användning. För högrisk även dokumentation, loggning, tillsyn och kvalitetsstyrning |
+| Redovisning (FFFS 2019:23) | K15 | En intern månadsrapport | Årsredovisning enligt lagen om årsredovisning i försäkringsföretag, reviderad och fastställd |
+| Distribution och klagomål | K20, K21 delvis | Frågor och ärenden tas emot | Klagomålsansvarig och rutin. Distributionsreglerna i den omfattning som gäller kollektivavtalad pension |
+
+### 9.4 Vad storleken ändrar
+
+Lagen kräver att styrningen står i proportion till verksamheten. Det ger lättnader, men färre än man kan tro:
+
+- **FI:s detaljregler är lättare för små företag.** FFFS 2019:21 8 kap. 2 § undantar företag med mindre än fem miljarder
+  kronor i tillgångar från bland annat 17–19, 22–25, 31–36, 51, 52, 56, 58 och 67 §§. Bolagets kundkapital var 74 miljoner
+  kronor vid novemberstängningen, så undantaget skulle gälla. Styrdokumentet för riskhantering kan då göras betydligt kortare.
+- **Lagens krav finns kvar.** Undantaget tar inte bort de nio styrdokumenten, de fyra funktionerna, den årliga
+  risk- och solvensbedömningen eller anmälningarna till FI.
+- **DORA mäter något annat.** Där räknas antalet medlemmar. Med omkring 500 försäkrade gäller varken undantaget eller den
+  förenklade ramen (M9). Bolaget är alltså litet enligt FI:s styrningsregler men inte enligt DORA.
+
+### 9.5 Vad ett verkligt företag skulle behöva bygga om
+
+Om Certa skulle bli ett verkligt företag räcker det inte att skriva fler dokument. Fyra saker saknas i grunden:
+
+1. **Människor.** En styrelse med samlad kompetens, en VD och ansvariga för fyra funktioner. Små företag kan lägga ut
+   funktioner, men ansvaret ligger kvar. Internrevisionen måste vara oberoende av det den granskar.
+2. **Mänskligt ansvar för AI-agenternas arbete.** Lämplighetskravet prövar utbildning, erfarenhet, ärlighet och ekonomi.
+   Min läsning är att en agent därför kan utföra arbete åt en funktion men aldrig vara den som ansvarar för den.
+3. **Avtal.** Molntjänster och AI-leverantörer på kostnadsfria eller vanliga kundvillkor ger knappast den insyn, den
+   uppföljning och det utträde som reglerna kräver. Villkoren är inte granskade.
+4. **Relationen till FI.** Tillstånd, ingivna riktlinjer, anmälda avtal, återkommande rapporter och incidenter.
+
+Det mesta som byggs i AP5, AP6 och AP8 går att återanvända: register, spårbarhet, spärrar, översyn och kvitton. Det är
+bevisen ett verkligt företag behöver, men inte organisationen bakom dem.
+
+**Så hålls måttstockarna isär i arbetet:**
+
+- Styrdokumentsregistret (AP8-1) får två kolumner: *internt kriterium* och *krav i LTF*, med egen status för var och en.
+- Varje styrdokument får en kort rad om vad som är simulerat och vilket krav som inte uppfylls.
+- Genomgången vecka 8 redovisar först K1–K22 och därefter tabellen i §9.2 som egen punkt utan godkänt eller underkänt.
+- Ett område utan internt kriterium, till exempel internrevision, redovisas som lucka även om alla kriterier är gröna.
+
+**Underlag:** LTF lästes i [lagen.nu](https://lagen.nu/2019:742), ändrad till och med SFS 2026:641. FFFS 2019:21 lästes i
+[FI:s konsoliderade utgåva](https://www.fi.se/contentassets/77f3d56daed74051aed8044001cdcd37/fs1921k-250221.pdf) från
+2025-02-21. Senare ändringar av föreskriften är inte kontrollerade. Genomgången är ett utredningsunderlag och ingen juridisk bedömning.
