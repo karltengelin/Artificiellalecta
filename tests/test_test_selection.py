@@ -157,6 +157,24 @@ def test_produktregel_i_markdown_ar_systemindata(small):
     assert changed_plan(catalog, ["01_domän/produktregler/regel.md"]).tests == catalog.tests
 
 
+@pytest.mark.parametrize("path", [
+    "01_domän/produktregler/PR-ITP1-001-premietrappa.md", "01_domän/parametrar/PARAMETERREGISTER.md",
+    "04_regulatoriskt/kallregister.md", "04_regulatoriskt/03_bevakning/kallandringar.md",
+    "05_styrdokument/styrdokumentshierarki.md", "05_styrdokument/03_riktlinjer/placeringsriktlinje.md",
+    "scripts/setup/seed_base_amounts.py",
+])
+def test_dokument_som_complianceoversynen_laser_valjer_dess_tester(path):
+    plan = changed_plan(load_catalog(), [path])
+    assert not plan.full and "tests/test_compliance_review.py" in plan.tests
+
+
+def test_styrdokumenten_valjer_bara_compliance_och_agentgruppen_ar_kvar_for_regelverket():
+    catalog = load_catalog()
+    assert "agents" not in changed_plan(catalog, ["05_styrdokument/styrdokumentshierarki.md"]).suites
+    assert "agents" in changed_plan(catalog, ["04_regulatoriskt/kallregister.md"]).suites
+    assert not changed_plan(catalog, ["02_system/programstatus.md"]).tests
+
+
 def test_andrad_testfil_valjs_direkt_utan_att_kora_hela_omradet(small):
     _, catalog = small
     assert changed_plan(catalog, ["tests/test_a.py"]).tests == ("tests/test_a.py",)

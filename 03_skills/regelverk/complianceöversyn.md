@@ -27,10 +27,10 @@ inga personuppgifter, och skriver ingenting utom rapporten på begäran.
 | regelverkskarta | Regelverksdokument och bevakningsrutinen tas upp i regelverkskartan | varning |
 | tolkningar | Tolkningar har version, status och ägare i huvudet och anger minst ett käll-ID | varning |
 | styrdokument-metadata | Styrdokument har standardmetadata enligt SD-STYR-001 §4 och en versionshistorik | varning |
-| styrdokument-status | Styrdokument som inte är antagna. Passerad gäller-från-dag för ett icke antaget dokument. Passerad översynsdag | info / varning |
+| styrdokument-status | Styrdokument som inte är antagna. Bara statusvärdena *antagen, kommande*, *gällande* och *ersatt* (SD-STYR-001 §2) räknas som beslutade. Annan status än dessa och *utkast* ska rättas. Antaget dokument utan besluts- eller gäller-från-datum, eller med status som inte stämmer med datumet. Passerad gäller-från-dag för ett icke antaget dokument. Passerad översynsdag | info / varning |
 | styrdokument-täckning | Regelverk som inget styrdokument hänvisar till. Mappar i `05_styrdokument/` utan dokument | info |
 | källkontroll | Källkontrolldatum äldre än gränsen (standard 180 dagar) | varning |
-| årsskifte | Källregistret saknar nästa års IBB (`K-IBB-<år>`) från och med oktober, enligt rutinen i `03_bevakning/kallandringar.md` punkt 1 | info |
+| årsskifte | Källregistret saknar IBB (`K-IBB-<år>`) för innevarande år, hela året, eller för nästa år från och med oktober. Rutinen står i `03_bevakning/kallandringar.md` punkt 1. IBB är markör för året; övriga årsparametrar följs i tabellen där | varning / info |
 
 `styrdokument-täckning` utgår från att ett styrdokument länkar till regelverket det bygger på. Ett regelverk som
 täcks utan länk syns som fynd. Det är då en dokumentationslucka och inte nödvändigtvis en saknad policy.
@@ -59,6 +59,16 @@ metadata stämmer. Informationsfynden är de verkliga luckorna:
   `K-FFFS-REDOVISNING` och `K-GARANTI-AMF`.
 - Källregistret saknar `K-IBB-2027`, och årsskiftesrutinen kräver att nästa års IBB, SLR, pensionsskattetabell,
   SINK och bankkalender fastställs.
+
+## Ändrad 2027-01-01 (AP5-1)
+
+Årsskifteskontrollen tittade bara på nästa år och bara i oktober–december. Varningen om IBB 2027 försvann därför vid
+nyår utan att värdet lagts in. Den kände inte heller igen ett styrdokument med egen statusformulering som icke antaget.
+Båda är rättade. Ändringar i `01_domän/`, `04_regulatoriskt/` och `05_styrdokument/` väljer nu testgruppen
+`compliance`, där ett test stoppar brutna länkar och okända käll- och regel-ID i repot.
+
+Körning 2027-01-01 efter ändringen: **0 fel, 3 varningar och 18 informationsfynd**. Varningarna gäller alla
+`aktiv_simulerad_forvaltning.md`: metadata, versionshistorik och en status utanför hierarkins värden.
 
 ## Att göra
 

@@ -10,9 +10,9 @@ struktur och spårbarhet, till exempel:
 - länkar som pekar ut i intet,
 - hänvisningar till käll-ID eller produktregler som inte finns,
 - regelverksdokument som regelverkskartan inte tar upp,
-- styrdokument som saknar standardmetadata eller har passerat sin giltighets- eller översynsdag,
+- styrdokument som saknar standardmetadata, inte är antagna eller har passerat sin översynsdag,
 - regelverk som inget styrdokument hänvisar till,
-- källkontroller som är gamla och årsskiftesrutinen i bevakningsunderlaget.
+- källkontroller som är gamla och inkomstbasbelopp som saknas för innevarande eller kommande år.
 
 Den bedömer inte om en tolkning är juridiskt riktig, om ett styrdokument räcker eller om en källa
 fortfarande gäller i sak. Ett fynd är ett skäl att titta, inte ett avgörande. Resultatet är
@@ -54,7 +54,9 @@ _SOURCE_ID = re.compile(r"\bK-[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+")
 _RULE_ID = re.compile(r"\bPR-ITP1-(\d{3})\b")
 _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 _CONTROL_DATE = re.compile(r"\*\*(?:Kontrolldatum|Källkontroll):\*\*\s*(\d{4}-\d{2}-\d{2})")
-_DRAFT = re.compile(r"utkast|inte antaget|ej antaget", re.IGNORECASE)
+_DRAFT = re.compile(r"utkast|(?:inte|ej) antag", re.IGNORECASE)
+#: Statusvärdena för beslutade styrdokument enligt SD-STYR-001 §2. Allt annat räknas som inte antaget.
+_DECIDED = re.compile(r"(antagen, kommande|gällande|ersatt)\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -195,7 +197,7 @@ def _defined_sources(root: Path) -> set[str]:
             if stripped.startswith("|"):
                 cells = stripped.split("|")
                 head = cells[1] if len(cells) > 1 else ""  # första kolumnen; kan ha flera ID med snedstreck
-            elif stripped.startswith("K-"):
+            elif stripped.startswith("K-") and ":" in stripped:
                 head = stripped.split(":", 1)[0]  # "K-A / K-B: beskrivning" eller "K-A: beskrivning"
             else:
                 continue
@@ -282,23 +284,42 @@ def _check_policy_metadata(root: Path, findings: list[Finding], checked: dict[st
     checked["styrdokument-metadata"] = len(docs)
 
 
+def _decided_status(status: str) -> str | None:
+    """`antagen, kommande`, `gällande` eller `ersatt`; None om dokumentet inte är antaget.
+
+    Statusen måste börja med ett av hierarkins värden. Ett okänt värde är alltså inte antaget, så att
+    till exempel "beslutsunderlag och provpolicy" inte tyst tolkas som ett gällande styrdokument.
+    """
+    match = _DECIDED.match(status)
+    return match.group(1).lower() if match and not _DRAFT.search(status) else None
+
+
 def _check_policy_status(root: Path, today: date, findings: list[Finding], checked: dict[str, int]) -> None:
     docs = _policy_docs(root)
+
+    def add(path: Path, severity: Severity, message: str) -> None:
+        findings.append(Finding("styrdokument-status", severity, _rel(root, path), message))
+
     for path in docs:
         header = _header(_read(path))
         status = _field(header, "Status") or ""
-        draft = bool(_DRAFT.search(status))
+        decided = _decided_status(status)
         effective = _iso(_field(header, "Gäller från"))
         review = _iso(_field(header, "Nästa översyn"))
-        if draft:
-            findings.append(Finding("styrdokument-status", "info", _rel(root, path),
-                                    f"är inte antaget (status: {status}); gäller inte som beslutat styrdokument"))
-        if draft and effective is not None and effective <= today:
-            findings.append(Finding("styrdokument-status", "varning", _rel(root, path),
-                                    f"anger gäller-från {effective.isoformat()} som har passerat, men dokumentet är inte antaget"))
-        if review is not None and review < today:
-            findings.append(Finding("styrdokument-status", "varning", _rel(root, path),
-                                    f"nästa översyn {review.isoformat()} har passerat"))
+        if decided is None:
+            add(path, "info", f"är inte antaget (status: {status or 'saknas'}); gäller inte som beslutat styrdokument")
+            if status and not _DRAFT.search(status):
+                add(path, "varning", f"statusen \"{status}\" är inte ett av styrdokumentshierarkins värden "
+                                     "(utkast / antagen, kommande / gällande / ersatt)")
+            if effective is not None and effective <= today:
+                add(path, "varning", f"anger gäller-från {effective.isoformat()} som har passerat, men dokumentet är inte antaget")
+        elif decided != "ersatt":
+            if effective is None or _iso(_field(header, "Beslutsreferens")) is None:
+                add(path, "varning", f"har status {decided} men saknar datum för beslut eller gäller-från")
+            if effective is not None and (effective <= today) != (decided == "gällande"):
+                add(path, "varning", f"har status {decided} men gäller-från är {effective.isoformat()}")
+        if decided != "ersatt" and review is not None and review < today:
+            add(path, "varning", f"nästa översyn {review.isoformat()} har passerat")
     checked["styrdokument-status"] = len(docs)
 
 
@@ -351,20 +372,27 @@ def _check_control_dates(root: Path, today: date, stale_days: int, findings: lis
 
 
 def _check_year_end(root: Path, today: date, findings: list[Finding], checked: dict[str, int]) -> None:
-    """Årsskiftesrutinen i `03_bevakning/kallandringar.md` punkt 1: nya årets IBB m.m. ska fastställas."""
+    """Årsskiftesrutinen i `03_bevakning/kallandringar.md` punkt 1, med IBB som markör för året.
+
+    Innevarande år kontrolleras hela året: saknas dess IBB är årsskiftet redan missat (varning).
+    Nästa år kontrolleras från oktober, när förordningen brukar vara på väg (info).
+    """
     register = root / REGULATORY / "kallregister.md"
     checked["årsskifte"] = 0
-    if not register.is_file() or today.month < 10:
+    if not register.is_file():
         return
-    checked["årsskifte"] = 1
-    next_year = today.year + 1
-    if f"K-IBB-{next_year}" not in _read(register):
-        findings.append(Finding(
-            "årsskifte", "info", f"{REGULATORY}/kallregister.md",
-            f"källregistret saknar K-IBB-{next_year}. Bevakningsrutinen (kallandringar.md punkt 1) kräver att "
-            f"IBB, SLR/avkastningsskattesats, pensionsskattetabell, SINK och bankkalender för {next_year} "
-            "fastställs inför årsskiftet",
-        ))
+    years: list[tuple[int, Severity, str]] = [(today.year, "varning", "innevarande år")]
+    if today.month >= 10:
+        years.append((today.year + 1, "info", "nästa år"))
+    checked["årsskifte"] = len(years)
+    defined = _defined_sources(root)
+    for year, severity, label in years:
+        if f"K-IBB-{year}" not in defined:
+            findings.append(Finding(
+                "årsskifte", severity, f"{REGULATORY}/kallregister.md",
+                f"källregistret saknar K-IBB-{year} för {label}. Bevakningsrutinen (kallandringar.md punkt 1) kräver att "
+                f"IBB, SLR/avkastningsskattesats, pensionsskattetabell, SINK och bankkalender för {year} fastställs",
+            ))
 
 
 def review_compliance(root: Path, today: date | None = None, stale_days: int = DEFAULT_STALE_DAYS) -> ReviewReport:

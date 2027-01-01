@@ -297,6 +297,11 @@ suites = ["simulation"]
 paths = ["src/compliance/**", "src/skills/regulatory/**", "scripts/compliance/**"]
 suites = ["compliance"]
 
+# Dokumenten som complianceöversynen läser. Övriga grupper för samma sökvägar väljs av reglerna ovan.
+[[rules]]
+paths = ["01_domän/**", "04_regulatoriskt/**", "05_styrdokument/**", "scripts/setup/seed_base_amounts.py"]
+suites = ["compliance"]
+
 [[rules]]
 paths = ["src/communication/**"]
 suites = ["communication"]
